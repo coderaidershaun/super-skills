@@ -1,6 +1,6 @@
 {
   "version": "2",
-  "about": "The shared vocabulary of skill libraries: every term a skill's metadata header or a search request may use. Each group names the header field and the request field that take its terms. docs/skill-library-vocabulary.md maps each criterion of plugin/assign/table.json to these terms and gives the rules that rex skills check applies.",
+  "about": "The shared vocabulary of skill libraries: every term a skill's metadata header or a search request may use. Each group names the header field and the request field that take its terms.",
   "kinds": {
     "header": "kind",
     "request": "kinds",
@@ -30,7 +30,7 @@
     "request": "facts",
     "terms": [
       { "term": "writes_code", "type": "boolean", "values": "closed", "allowed": [true, false], "supplied_by": "decision-agent", "claimable": true, "about": "The task writes or changes code." },
-      { "term": "languages", "type": "list", "values": "closed", "allowed": ["rust", "go", "c", "cpp", "python", "js", "ts", "shell", "java", "kotlin", "scala", "csharp", "swift", "objc", "dart", "php", "ruby", "lua", "haskell", "elixir", "r", "sql", "zig", "perl"], "supplied_by": "decision-agent", "claimable": true, "about": "The languages of the task's code, as rex codebase --only names them." },
+      { "term": "languages", "type": "list", "values": "closed", "allowed": ["rust", "go", "c", "cpp", "python", "js", "ts", "shell", "java", "kotlin", "scala", "csharp", "swift", "objc", "dart", "php", "ruby", "lua", "haskell", "elixir", "r", "sql", "zig", "perl"], "supplied_by": "decision-agent", "claimable": true, "about": "The languages of the task's code, each by its short name, such as rust or ts." },
       { "term": "role", "type": "string", "values": "open", "pattern": "^[a-z0-9][a-z0-9-]*$", "supplied_by": "decision-agent", "claimable": true, "about": "The role of the agent the request is for, as the plan names it, such as plan-reviewer." },
       { "term": "repo_has", "type": "list", "values": "open", "pattern": null, "supplied_by": "mod", "claimable": true, "about": "Paths of files present in the repo, relative to its root, such as Cargo.toml." },
       { "term": "repo_dependencies", "type": "list", "values": "open", "pattern": null, "supplied_by": "mod", "claimable": true, "about": "Names of the packages the repo depends on, as its manifests name them." },

@@ -1,0 +1,347 @@
+//! Lookups A and B: the facts and terms a request form asks for, matched only against what each
+//! skill's author claimed, with the scope check of B and no corpus statistics.
+
+use super::index::{Claims, Index, Kind, Scope, SkillEntry};
+use super::request::{AskedTerm, Facts, FormTerms, Need, TermField, words};
+use super::response::{Candidate, Found, Gap, Question, Tier};
+
+/// Lookup A: the skills whose `claims.facts` hold for the form.
+#[must_use]
+pub fn lookup_a(index: &Index, form: &FormTerms) -> Found {
+    let mut found = Found::default();
+    for (position, entry) in index.skills.iter().enumerate() {
+        found
+            .candidates
+            .extend(rule_candidate(position, entry, form));
+    }
+    found
+}
+
+/// Lookup B: the skills that claim a term the form asks for, after the
+/// scope check. A skill that only its scope leaves out is a gap.
+#[must_use]
+pub fn lookup_b(index: &Index, form: &FormTerms) -> Found {
+    let mut found = Found::default();
+    for (position, entry) in index.skills.iter().enumerate() {
+        let Some(metadata) = entry.metadata.as_ref() else {
+            continue;
+        };
+        let claimed =
+            |asked: &&AskedTerm| claimed_terms(&metadata.claims, asked.field).contains(&asked.term);
+        let matched: Vec<&AskedTerm> = form.terms.iter().filter(claimed).collect();
+        if matched.is_empty() {
+            continue;
+        }
+        let checks = scope_checks(&metadata.scope, &form.facts);
+        if checks.iter().all(|check| check.answer() != Answer::No) {
+            let candidate = declared_candidate(position, &matched, &checks);
+            found.candidates.push(candidate);
+        } else if index.is_served(position) {
+            let gaps = scope_gaps(entry, &matched, &checks);
+            found.gaps.extend(gaps);
+        }
+    }
+    found
+}
+
+/// The skills that a found skill requires and `found` does not hold, each with one
+/// `Need::Required` per requirer in candidate order, and a gap for each name no served skill has.
+#[must_use]
+pub fn required_skills(index: &Index, found: &[Candidate]) -> Found {
+    let mut requirers: Vec<Candidate> = found.to_vec();
+    let mut added = Found::default();
+    let mut next = 0;
+    while let Some(requirer) = requirers.get(next).cloned() {
+        next += 1;
+        let entry = &index.skills[requirer.skill];
+        let metadata = entry.metadata.iter();
+        for name in metadata.flat_map(|metadata| &metadata.requires) {
+            let Some(position) = served_position(index, name) else {
+                let reason = format!("required by {}, and no served library holds it", entry.name);
+                added.gaps.push(Gap {
+                    skill: Some(entry.name.clone()),
+                    ..gap(format!("requires:{name}"), reason)
+                });
+                continue;
+            };
+            let need = Need::Required(entry.name.clone());
+            let mut added_before = added.candidates.iter_mut();
+            if let Some(known) = added_before.find(|known| known.skill == position) {
+                if !known.needs.contains(&need) {
+                    known.needs.push(need);
+                }
+                continue;
+            }
+            if found.iter().any(|known| known.skill == position) {
+                continue;
+            }
+            let needs = vec![need];
+            let why = format!("required by {}", entry.name);
+            let candidate = Candidate {
+                questions: requirer.questions.clone(),
+                ..candidate(position, requirer.tier, needs, why)
+            };
+            requirers.push(candidate.clone());
+            added.candidates.push(candidate);
+        }
+    }
+    added
+}
+
+/// A gap for each language of the form that no served skill covers.
+#[must_use]
+pub fn language_gaps(index: &Index, form: &FormTerms) -> Vec<Gap> {
+    if form.facts.writes_code != Some(true) {
+        return Vec::new();
+    }
+    let languages = form.facts.languages.iter();
+    languages
+        .filter(|language| !language_is_covered(index, language))
+        .map(|language| {
+            let reason = format!("no skill claims the language {language}");
+            gap(format!("languages:{language}"), reason)
+        })
+        .collect()
+}
+
+/// True when a served skill names `language` in `claims.facts.languages`,
+/// in `scope.languages`, or as the `language` of one of its files.
+fn language_is_covered(index: &Index, language: &str) -> bool {
+    (0..index.skills.len()).any(|position| {
+        let entry = &index.skills[position];
+        let names = |languages: &[String]| languages.iter().any(|named| named == language);
+        let in_header = entry.metadata.as_ref().is_some_and(|metadata| {
+            names(&metadata.claims.facts.languages) || names(&metadata.scope.languages)
+        });
+        let in_file = entry
+            .files
+            .iter()
+            .any(|file| file.language.as_deref() == Some(language));
+        (in_header || in_file) && index.is_served(position)
+    })
+}
+
+fn served_position(index: &Index, name: &str) -> Option<usize> {
+    (0..index.skills.len())
+        .find(|&position| index.skills[position].name == name && index.is_served(position))
+}
+
+fn gap(need: String, reason: String) -> Gap {
+    Gap {
+        need,
+        reason,
+        skill: None,
+        library: None,
+        not_when: None,
+    }
+}
+
+fn candidate(skill: usize, tier: Tier, needs: Vec<Need>, why: String) -> Candidate {
+    Candidate {
+        skill,
+        tier,
+        needs,
+        why,
+        questions: Vec::new(),
+        through_alias: false,
+        relevance: None,
+        keyword_score: None,
+    }
+}
+
+/// One fact of a claim, and `<fact>=<shared values>` when it holds for the
+/// form, or `None` when it does not hold.
+#[derive(Debug)]
+struct ClaimedFact {
+    name: &'static str,
+    held: Option<String>,
+}
+
+impl ClaimedFact {
+    fn is_evidence(&self) -> bool {
+        matches!(self.name, "repo_has" | "repo_dependencies")
+    }
+}
+
+/// Each fact as a list of value texts, in the order writes_code, languages,
+/// role, repo_has, repo_dependencies. A fact left out is an empty list.
+fn fact_values(facts: &Facts) -> [(&'static str, Vec<String>); 5] {
+    [
+        ("writes_code", texts(facts.writes_code)),
+        ("languages", facts.languages.clone()),
+        ("role", texts(&facts.role)),
+        ("repo_has", facts.repo_has.clone()),
+        ("repo_dependencies", facts.repo_dependencies.clone()),
+    ]
+}
+
+/// The facts a claim names. One holds when the form's values share at least
+/// one with the claim's, so a fact the form leaves out does not hold.
+fn claimed_facts(claimed: &Facts, form: &Facts) -> Vec<ClaimedFact> {
+    let pairs = fact_values(claimed).into_iter().zip(fact_values(form));
+    pairs
+        .filter(|((_, claimed), _)| !claimed.is_empty())
+        .map(|((name, claimed), (_, sent))| {
+            let shared = claimed.into_iter().filter(|value| sent.contains(value));
+            let shared: Vec<String> = shared.collect();
+            let held = (!shared.is_empty()).then(|| format!("{name}={}", shared.join(",")));
+            ClaimedFact { name, held }
+        })
+        .collect()
+}
+
+fn rule_candidate(position: usize, entry: &SkillEntry, form: &FormTerms) -> Option<Candidate> {
+    let metadata = entry.metadata.as_ref()?;
+    let facts = claimed_facts(&metadata.claims.facts, &form.facts);
+    let is_tool = metadata.kind == Kind::Tool;
+    let mut required = facts.iter().filter(|fact| !(is_tool && fact.is_evidence()));
+    if facts.is_empty() || !required.all(|fact| fact.held.is_some()) {
+        return None;
+    }
+    let mut evidence = facts.iter().filter(|fact| fact.is_evidence());
+    let named_in_task = if is_tool && !evidence.any(|fact| fact.held.is_some()) {
+        Some(tool_named_in_task(entry, form)?)
+    } else {
+        None
+    };
+    let held: Vec<&ClaimedFact> = facts.iter().filter(|fact| fact.held.is_some()).collect();
+    let names: Vec<&str> = held.iter().map(|fact| fact.name).collect();
+    let shown = held.iter().filter_map(|fact| fact.held.as_deref());
+    let shown: Vec<&str> = shown.collect();
+    let need = Some(names.join("+")).filter(|need| !need.is_empty());
+    let need = need.unwrap_or_else(|| "named".to_owned());
+    let mut reasons = Vec::from_iter((!shown.is_empty()).then(|| shown.join(", ")));
+    reasons.extend(named_in_task.map(|name| format!("tool named in the task: {name}")));
+    let why = format!("rule: {}", reasons.join("; "));
+    Some(candidate(position, Tier::A, vec![Need::Fact(need)], why))
+}
+
+/// The first name of a tool, its skill name and then each dependency it
+/// claims, whose words occur as a run in the task's words.
+fn tool_named_in_task<'a>(entry: &'a SkillEntry, form: &FormTerms) -> Option<&'a str> {
+    let metadata = entry.metadata.iter();
+    let dependencies = metadata.flat_map(|metadata| &metadata.claims.facts.repo_dependencies);
+    let mut names = std::iter::once(&entry.name).chain(dependencies);
+    let name = names.find(|name| {
+        let name_words = words(name);
+        let mut runs = form.task_words.windows(name_words.len().max(1));
+        !name_words.is_empty() && runs.any(|run| run == name_words.as_slice())
+    });
+    name.map(String::as_str)
+}
+
+fn claimed_terms(claims: &Claims, field: TermField) -> &[String] {
+    match field {
+        TermField::Quality => &claims.quality,
+        TermField::Artefact => &claims.artefact,
+        TermField::Activity => &claims.activity,
+        TermField::Touches => &claims.touches,
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Answer {
+    Yes,
+    Unknown,
+    No,
+}
+
+/// The scope check of one key: what the scope allows and what the form
+/// sent for it.
+#[derive(Debug)]
+struct ScopeCheck {
+    key: &'static str,
+    allowed: Vec<String>,
+    sent: Vec<String>,
+}
+
+impl ScopeCheck {
+    fn answer(&self) -> Answer {
+        if self.sent.is_empty() {
+            Answer::Unknown
+        } else if self.sent.iter().any(|value| self.allowed.contains(value)) {
+            Answer::Yes
+        } else {
+            Answer::No
+        }
+    }
+
+    fn refusal(&self) -> String {
+        let sent = self.sent.join(",");
+        format!("{} {sent} not in {}", self.key, self.allowed.join(","))
+    }
+}
+
+/// One check for each scope key with a non-empty list, in the order
+/// writes_code, languages, latency_scale.
+fn scope_checks(scope: &Scope, form: &Facts) -> Vec<ScopeCheck> {
+    let (code, sent_code) = (texts(&scope.writes_code), texts(form.writes_code));
+    let (scale, sent_scale) = (scope.latency_scale.clone(), texts(&form.latency_scale));
+    let mut keys = vec![
+        ("writes_code", code, sent_code),
+        ("languages", scope.languages.clone(), form.languages.clone()),
+        ("latency_scale", scale, sent_scale),
+    ];
+    keys.retain(|(_, allowed, _)| !allowed.is_empty());
+    keys.into_iter()
+        .map(|(key, allowed, sent)| ScopeCheck { key, allowed, sent })
+        .collect()
+}
+
+fn texts<T: ToString>(values: impl IntoIterator<Item = T>) -> Vec<String> {
+    values.into_iter().map(|value| value.to_string()).collect()
+}
+
+fn scope_gaps(entry: &SkillEntry, matched: &[&AskedTerm], checks: &[ScopeCheck]) -> Vec<Gap> {
+    let not_when = entry
+        .metadata
+        .as_ref()
+        .and_then(|metadata| metadata.not_when.clone());
+    let refused = checks.iter().filter(|check| check.answer() == Answer::No);
+    let refusals: Vec<String> = refused.map(ScopeCheck::refusal).collect();
+    let reason = format!("scope: {}", refusals.join("; "));
+    let gaps = matched.iter().map(|asked| {
+        let need = format!("{}:{}", asked.field.request_name(), asked.term);
+        Gap {
+            skill: Some(entry.name.clone()),
+            library: Some(entry.library.clone()),
+            not_when: not_when.clone(),
+            ..gap(need, reason.clone())
+        }
+    });
+    gaps.collect()
+}
+
+fn declared_candidate(position: usize, matched: &[&AskedTerm], checks: &[ScopeCheck]) -> Candidate {
+    let declared: Vec<String> = matched
+        .iter()
+        .map(|asked| match &asked.from_alias {
+            Some(word) => format!("{} {} (from {word})", asked.field.claim_name(), asked.term),
+            None => format!("{} {}", asked.field.claim_name(), asked.term),
+        })
+        .collect();
+    let unknown = checks
+        .iter()
+        .filter(|check| check.answer() == Answer::Unknown);
+    let unknown: Vec<&ScopeCheck> = unknown.collect();
+    let mut why = format!("declared: {}", declared.join(", "));
+    if !unknown.is_empty() {
+        let keys: Vec<&str> = unknown.iter().map(|check| check.key).collect();
+        why.push_str(&format!("; scope unknown: {}", keys.join(", ")));
+    } else if !checks.is_empty() {
+        why.push_str("; scope met");
+    }
+    let questions = unknown.iter().map(|check| Question::Scope {
+        fact: check.key.to_owned(),
+        values: check.allowed.clone(),
+    });
+    let needs = matched.iter().map(|asked| Need::Term {
+        field: asked.field,
+        term: asked.term.clone(),
+    });
+    Candidate {
+        questions: questions.collect(),
+        through_alias: matched.iter().all(|asked| asked.from_alias.is_some()),
+        ..candidate(position, Tier::B, needs.collect(), why)
+    }
+}
