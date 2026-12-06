@@ -2,5 +2,36 @@
 name = "super-skills"
 version = "0.1.0"
 edition = "2024"
+# `rusqlite` asks for 1.89, the highest of any package in the build.
+rust-version = "1.89"
+description = "A skill library with a deterministic search, served to any agent harness over MCP"
+license = "MIT"
+repository = "https://github.com/coderaidershaun/super-skills"
+readme = "README.md"
+keywords = ["agent", "skills", "mcp", "search", "cli"]
+categories = ["command-line-utilities", "development-tools"]
+
+[workspace]
+members = ["client"]
 
 [dependencies]
+clap = { version = "4.6.7", default-features = false, features = ["derive", "error-context", "help", "std", "usage"] }
+ignore = { version = "0.4.34", default-features = false }
+include_dir = { version = "0.7.4", default-features = false }
+# Direct dependency only to fix the SQLite version that `rusqlite` links, because the version decides the bytes of an answer.
+libsqlite3-sys = "=0.39.1"
+rmcp = { version = "=3.12.1", default-features = false, features = ["server", "transport-io"] }
+rusqlite = { version = "=0.41.1", default-features = false, features = ["bundled"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", default-features = false, features = ["std", "preserve_order"] }
+sha2 = { version = "0.11.1", default-features = false }
+thiserror = { version = "2.0.21", default-features = false }
+tokio = { version = "1.54.1", default-features = false, features = ["io-std", "macros", "rt"] }
+toml_edit = "0.25.21"
+yaml-rust2 = { version = "0.13.0", default-features = false }
+
+[dev-dependencies]
+assert_cmd = { version = "2.2.2", default-features = false }
+regex = { version = "1.13.1", default-features = false, features = ["std", "unicode-perl"] }
+super-skills-client = { path = "client" }
+tempfile = { version = "3.27.0", default-features = false }

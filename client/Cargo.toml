@@ -1,0 +1,13 @@
+[package]
+name = "super-skills-client"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+description = "Test client that starts super-skills mcp as a child process and speaks MCP to it"
+license = "MIT"
+
+[dependencies]
+rmcp = { version = "=3.12.1", default-features = false, features = ["client", "transport-child-process"] }
+serde_json = { version = "1.0.154", default-features = false, features = ["std", "preserve_order"] }
+tokio = { version = "1.54.1", default-features = false, features = ["macros", "process", "rt"] }
