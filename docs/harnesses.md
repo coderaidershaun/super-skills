@@ -1,0 +1,175 @@
+# Set up super-skills for a harness
+
+This page tells you how to set up `super-skills` in a project for Claude Code, Codex or Antigravity. `super-skills init` does most of the work. Then you must take one step by hand in your harness: approve, trust or allow the server. This page gives that step for each harness.
+
+`super-skills` is an MCP server that serves a library of skills. It has four tools: `head` describes the library, `search` finds skills for a task, `describe` gives the detail of a skill, and `ingest` copies chosen skill files into a folder of the project, the store. The callers of these tools are orchestrators, programs such as super-rex that plan a job and start other agents, their workers. An orchestrator passes each worker the paths of the files that `ingest` wrote. The store is on purpose a folder that the harness does not scan. So the harness never lists these files as skills of its own, and an agent reads one only when it is given the path.
+
+## What `init` does
+
+Run `super-skills init <claude|codex|agy>` in the root folder of the project. It takes three actions:
+
+1. It registers the server for this project only. It writes the harness's project file, which tells the harness to start `super-skills mcp --store <store>`: `.mcp.json` for Claude Code, `.codex/config.toml` for Codex, `.agents/mcp_config.json` for Antigravity. If the file already exists, `init` adds the `super-skills` entry and keeps every other server and key.
+2. It makes the store folder: `.claude/super-skills/` for Claude Code, `.agents/super-skills/` for Codex and Antigravity. It puts a `.gitignore` that holds the one line `*` in it, so Git ignores everything in the store.
+3. It prints the steps that only you can take, under the line `Steps that init does not take:`. It runs none of them.
+
+For each file it prints `wrote <path>`, or `unchanged <path>` when the file already holds the entry. `--dry-run` writes nothing and prints `would write <path>` for each file that a real run would write. A second run changes no byte.
+
+If `init` cannot parse the project file, it changes nothing and exits with code 1. It prints one line that names the file, for example:
+
+```
+super-skills init: cannot parse .mcp.json, left as it is: `mcpServers` is not an object
+```
+
+`init` writes only inside the project. It never writes under your home folder, never writes an instruction file (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`), and never writes in a folder that a harness scans. So it never makes a user-scope registration. Each harness has its own command for that, given below.
+
+The registration starts the command `super-skills` by name. So `super-skills` must be on the `PATH` of the harness, whichever harness it is. Check with `command -v super-skills` in the shell where you start the harness.
+
+Each harness fact below names its source: a documentation page, the harness's source code, or a run of the installed CLI. The versions checked were Claude Code 2.1.337, codex-cli 0.171.0 and agy 1.5.16. "Proven" means a run of that CLI showed the fact. "Not proven" marks a fact that a run could check and no run has checked yet.
+
+## Claude Code
+
+**What `init claude` writes.** It writes `.mcp.json` and makes `.claude/super-skills/` with its `.gitignore`. `.mcp.json` holds:
+
+```json
+{
+  "mcpServers": {
+    "super-skills": {
+      "type": "stdio",
+      "command": "super-skills",
+      "args": [
+        "mcp",
+        "--store",
+        ".claude/super-skills"
+      ],
+      "env": {}
+    }
+  }
+}
+```
+
+Source: in an empty project, `claude mcp add -s project super-skills -- super-skills mcp --store .claude/super-skills` (Claude Code 2.1.337) wrote this same entry. The project scope is documented at https://code.claude.com/docs/en/mcp.
+
+**What you must still do.** `init claude` prints:
+
+```
+Steps that init does not take:
+  Claude Code asks you to approve the project server super-skills at the next interactive start of `claude` in this folder.
+  To register the server for your user instead, in every project: claude mcp add --scope user super-skills -- super-skills mcp --store .claude/super-skills
+```
+
+Start `claude` in the project folder and approve the server. Until you do, `claude mcp list` shows the server as ``⏸ Pending approval (run `claude` to approve)`` and does not connect to it. Source: proven with Claude Code 2.1.337, by `claude mcp list` in a project just after `init claude`; also `claude mcp list --help`.
+
+A headless `claude -p` run is different: it connects the servers in `.mcp.json` with no approval prompt. Source: https://code.claude.com/docs/en/headless.
+
+**The store.** The store is `.claude/super-skills/`. Claude Code scans only fixed folders under `.claude/`: `skills/`, `commands/`, `agents/`, `rules/`, `output-styles/`, `workflows/` and `agent-memory/`. `super-skills/` is not one of them. So Claude Code lists no skill from the store, and it reads a file there only when a prompt or a tool result names its path. Source: https://code.claude.com/docs/en/claude-directory and https://code.claude.com/docs/en/skills. Not proven in a live session.
+
+**Register for your user instead.** Run:
+
+```
+claude mcp add --scope user super-skills -- super-skills mcp --store .claude/super-skills
+```
+
+It writes `~/.claude.json`, and the server then loads in all your projects. Source: https://code.claude.com/docs/en/mcp (the scope table). Proven with Claude Code 2.1.337 and a temporary home folder; it printed `Added stdio MCP server super-skills with command: super-skills mcp --store .claude/super-skills to user config`.
+
+**Size of a tool result.** A text result over 50,000 characters is saved to a file in the session's `tool-results` folder, and only the file's path reaches the model. A tool can raise this limit with `_meta["anthropic/maxResultSizeChars"]` in its `tools/list` entry. Apart from that, `MAX_MCP_OUTPUT_TOKENS` caps a result at 25,000 tokens by default, with a warning at 10,000. Source: https://code.claude.com/docs/en/mcp and https://code.claude.com/docs/en/env-vars. Not proven at runtime.
+
+## Codex
+
+**What `init codex` writes.** It writes `.codex/config.toml` and makes `.agents/super-skills/` with its `.gitignore`. The file holds:
+
+```toml
+[mcp_servers.super-skills]
+command = "super-skills"
+args = ["mcp", "--store", ".agents/super-skills"]
+```
+
+`init` keeps the comments and layout of a file that exists. Source: `codex mcp add super-skills -- super-skills mcp --store .agents/super-skills` (codex-cli 0.171.0) wrote these same three lines to the user file. The project file is documented at https://learn.chatgpt.com/docs/extend/mcp.
+
+**What you must still do.** Codex reads `.codex/config.toml` only in a trusted project. `init codex` prints:
+
+```
+Steps that init does not take:
+  Codex loads .codex/config.toml only in a trusted project. Trust this one: start `codex` here and accept the trust prompt, or add these lines to ~/.codex/config.toml:
+    [projects."<project>"]
+    trust_level = "trusted"
+  To register the server for your user instead, in every project: codex mcp add super-skills -- super-skills mcp --store .agents/super-skills
+```
+
+In place of `<project>`, `init` prints the absolute path of the project. `codex exec --trust` also saves trust for the project (source: `codex exec --help`, codex-cli 0.171.0).
+
+Source: https://learn.chatgpt.com/docs/config-file/config-advanced and https://learn.chatgpt.com/docs/extend/mcp ("trusted projects only"). Proven with codex-cli 0.171.0 and a temporary `CODEX_HOME`. With the trust lines, `codex mcp list` showed `super-skills` as `enabled`. Without them it printed `No MCP servers configured yet.`
+
+**The store.** The store is `.agents/super-skills/`. Inside `.agents/`, Codex reads only `skills/` and the plugin lists `plugins/marketplace.json` and `plugins/api_marketplace.json`. It also scans `.codex/skills/`. `super-skills/` is none of these, so Codex lists no skill from the store. Source: https://learn.chatgpt.com/docs/build-skills, and the Codex source at tag `rust-v0.171.0`, file `codex-rs/ext/skills/src/host_roots.rs`. Not proven in a live session.
+
+**Register for your user instead.** Run:
+
+```
+codex mcp add super-skills -- super-skills mcp --store .agents/super-skills
+```
+
+It writes `~/.codex/config.toml`, which Codex reads in every project, trusted or not. Source: `codex mcp add --help` (codex-cli 0.171.0) and https://learn.chatgpt.com/docs/config-file/config-advanced. Proven with codex-cli 0.171.0 and a temporary home folder.
+
+**Size of a tool result.** Codex does not move a large result to a file. It cuts the result to about 48,000 bytes (10,000 tokens, times 1.2, at 4 bytes a token). It drops the middle and starts the result with `Warning: truncated output (original token count: N)`. You can raise the limit for one tool with `output_token_limit` in `[mcp_servers.super-skills.tools.<tool>]`, or for all tools with the top-level `tool_output_token_limit`. Source: the Codex source at tag `rust-v0.171.0`, files `codex-rs/core/src/tools/context.rs` and `codex-rs/utils/output-truncation/src/lib.rs`. Not proven at runtime.
+
+## Antigravity
+
+**What `init agy` writes.** It writes `.agents/mcp_config.json` and makes `.agents/super-skills/` with its `.gitignore`. The file holds:
+
+```json
+{
+  "mcpServers": {
+    "super-skills": {
+      "command": "super-skills",
+      "args": [
+        "mcp",
+        "--store",
+        ".agents/super-skills"
+      ]
+    }
+  }
+}
+```
+
+Source: https://antigravity.google/docs/mcp, section "Global and workspace server configs", which says the workspace file `<workspace>/.agents/mcp_config.json` "applies only to that workspace". https://antigravity.google/docs/cli/gcli-migration says the same.
+
+Not proven: no live session loaded this file. `agy mcp list` (agy 1.5.16) reads only the user-level file, so after `init agy` it prints `No MCP servers configured.` Only a live agent session reads the workspace file, and none was started. In your first session, check that the agent has the `super-skills` tools.
+
+Antigravity accepts comments and trailing commas in `mcp_config.json` (https://antigravity.google/docs/changelog, version 1.1.24). `init agy` does not: it refuses such a file and leaves it as it is, for example:
+
+```
+super-skills init: cannot parse .agents/mcp_config.json, left as it is: trailing comma at line 1 column 19
+```
+
+Remove the comments and trailing commas, then run `init agy` again.
+
+**What you must still do.** Antigravity asks before each MCP tool call. `init agy` prints:
+
+```
+Steps that init does not take:
+  Antigravity asks before each call of an MCP tool, and a headless `agy -p` run denies it. Allow the server: add "mcp(super-skills/*)" to permissions.allow in ~/.gemini/antigravity-cli/settings.json, or pass --settings '{"permissions":{"allow":["mcp(super-skills/*)"]}}' to one session.
+  To register the server for your user instead, in every project: agy mcp add super-skills -- super-skills mcp --store .agents/super-skills
+```
+
+Source: https://antigravity.google/docs/permissions and https://antigravity.google/docs/mcp for the rule; `agy --help` (agy 1.5.16) for `--settings`; https://antigravity.google/docs/cli/headless for the headless denial.
+
+**The store.** The store is `.agents/super-skills/`. Antigravity reads only fixed names one level under `.agents/`: `skills`, `rules`, `agents`, `plugins`, `workflows`, `hooks.json`, `mcp_config.json`, `AGENTS.md`, `GEMINI.md`, and the lists `skills.json`, `rules.json`, `agents.json`, `plugins.json`, `workflows.json`. `super-skills` is none of these, so Antigravity lists no skill from the store. Source: https://antigravity.google/docs/customization-discovery. Not proven in a live session.
+
+**Register for your user instead.** Run:
+
+```
+agy mcp add super-skills -- super-skills mcp --store .agents/super-skills
+```
+
+It writes `~/.gemini/config/mcp_config.json`, which the Antigravity App, CLI and IDE all read. Source: https://antigravity.google/docs/mcp. Proven with agy 1.5.16 and a temporary home folder: `agy mcp list` then listed the server.
+
+**Size of a tool result.** A result over 10,240 bytes is written to a file, and the agent must read that file in an extra step. The SDK option for this limit is `mcp_max_output_bytes`. Source: https://antigravity.google/docs/sdk/mcp ("Control large MCP output spillover") and https://antigravity.google/docs/changelog, version 1.4.7. Not proven at runtime.
+
+This is the smallest limit of the three harnesses. `head`, `describe` and `ingest` answer at most 10,000 bytes, so they stay under it. A `search` can be larger. It takes one request for each task, and each request may take up to 2.5 bytes for each token of the call's `token_budget`, which is 5,000 bytes at the default. Source: rule D4 of `docs/design.md`, the design contract beside this page.
+
+## Notes
+
+**Antigravity's strict mode cannot read the store.** In strict mode the agent respects `.gitignore` and cannot open ignored files. Source: https://antigravity.google/docs/settings, section "Strict mode". The store's `.gitignore` holds `*`, so every file in the store is ignored. An agent in strict mode therefore cannot read the skill files that `ingest` wrote. Run an agent that must read them without strict mode. That settings page does not name the key that turns strict mode on or off. Not proven in a live session.
+
+**Codex gives the server a filtered environment.** Codex starts a server with only some variables of its own environment: `HOME`, `LOGNAME`, `PATH`, `SHELL`, `USER`, `__CF_USER_TEXT_ENCODING`, `LANG`, `LC_ALL`, `TERM`, `TMPDIR` and `TZ`, plus the variables that the server's entry names in its optional keys `env_vars` and `env`. Source: the Codex source at tag `rust-v0.171.0`, file `codex-rs/rmcp-client/src/utils.rs`. Not proven at runtime. The registration names `super-skills` with no folder, so `super-skills` must be on the `PATH` that Codex itself runs with.
+
+**An Antigravity worker in its own working copy cannot see the parent's store.** Antigravity starts a worker in one of three workspaces: the parent's own folder (`inherit`), a new Git worktree (`branch`), or a new working copy that shares the repository storage (`share`). Source: https://antigravity.google/docs/subagents and https://antigravity.google/docs/dynamic-workflows. A new worktree or working copy holds only files that Git tracks. The store is ignored, so a `branch` or `share` worker does not see it. This follows from how Git works and is not proven in a live session. So the orchestrator calls `ingest` with that worker's own folder as `root`, the argument that names the project folder. `ingest` writes the files to the store under `root`, where the worker can read them. Source: rules D3 and D8 of `docs/design.md`. The Antigravity pages do not say how an orchestrator learns the folder of a worker; not proven.
