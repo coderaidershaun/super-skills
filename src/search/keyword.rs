@@ -7,7 +7,7 @@ use rusqlite::Connection;
 
 use super::index::Index;
 use super::request::{FormTerms, Need, TextQuery};
-use super::response::{Candidate, Found, KeywordScore, Question, SearchError, Tier};
+use super::response::{Candidate, Found, Question, SearchError, Tier};
 use crate::vocabulary::{TermGroup, Vocabulary};
 
 /// The bm25 weight of each column of the keyword table.
@@ -19,69 +19,8 @@ const INTENTS_WEIGHT: f64 = 3.0;
 const MAX_KEYWORD_CANDIDATES: usize = 5;
 
 /// A candidate is kept only when its relevance is at least this share of the
-/// best one of its query. The value is provisional: [`KeywordSettings`]
-/// measures another.
+/// best one of its query.
 pub(super) const KEYWORD_SCORE_RATIO: f64 = 0.5;
-
-/// How lookup C cuts its candidates, and whether an answer shows their
-/// scores. Only a measurement of the keyword search changes them; the
-/// default is the built-in ratio with no scores.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) struct KeywordSettings {
-    ratio: f64,
-    shows_scores: bool,
-}
-
-impl Default for KeywordSettings {
-    fn default() -> Self {
-        KeywordSettings {
-            ratio: KEYWORD_SCORE_RATIO,
-            shows_scores: false,
-        }
-    }
-}
-
-impl KeywordSettings {
-    /// Settings with `ratio` in place of [`KEYWORD_SCORE_RATIO`] at the cut
-    /// of each need's candidates, when it is given.
-    ///
-    /// # Errors
-    /// [`SearchError::BadKeywordRatio`] when `ratio` is not above 0 and at
-    /// most 1.
-    #[expect(
-        dead_code,
-        reason = "no flag of this crate sets a ratio or asks for scores; the search keeps the parameters it had in rex 0.18.0, for a measurement of the keyword search"
-    )]
-    fn new(ratio: Option<f64>, shows_scores: bool) -> Result<KeywordSettings, SearchError> {
-        let ratio = ratio.unwrap_or(KEYWORD_SCORE_RATIO);
-        let is_share = ratio > 0.0 && ratio <= 1.0;
-        if !is_share {
-            return Err(SearchError::BadKeywordRatio { ratio });
-        }
-        Ok(KeywordSettings {
-            ratio,
-            shows_scores,
-        })
-    }
-
-    #[must_use]
-    pub(super) fn ratio(&self) -> f64 {
-        self.ratio
-    }
-
-    #[must_use]
-    pub(super) fn shows_scores(&self) -> bool {
-        self.shows_scores
-    }
-
-    /// The ratio when it is not the built-in one. A cursor binds it, so that
-    /// a cursor never continues a list that another ratio cut.
-    #[must_use]
-    pub(super) fn changed_ratio(&self) -> Option<f64> {
-        let is_built_in = self.ratio == KEYWORD_SCORE_RATIO;
-        (!is_built_in).then_some(self.ratio)
-    }
-}
 
 /// The groups whose terms widen a keyword query, in the order of the
 /// vocabulary.
@@ -94,17 +33,17 @@ const WIDENING_GROUPS: [TermGroup; 4] = [
 
 /// One skill that a keyword query matches.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Ranked {
+pub(crate) struct Ranked {
     /// The position of the skill in `Index::skills`.
-    pub skill: usize,
+    pub(crate) skill: usize,
     /// Minus the bm25 score: higher is better.
-    pub relevance: f64,
+    pub(crate) relevance: f64,
 }
 
 /// The keyword table of one index, built in memory once and queried many
 /// times.
 #[derive(Debug)]
-pub struct KeywordTable {
+pub(crate) struct KeywordTable {
     connection: Connection,
     /// The name and library priority of each entry, by position, to break
     /// ties of relevance.
@@ -114,7 +53,7 @@ pub struct KeywordTable {
 impl KeywordTable {
     /// # Errors
     /// [`SearchError::KeywordSearch`] when SQLite cannot build the table.
-    pub fn build(index: &Index) -> Result<KeywordTable, SearchError> {
+    pub(crate) fn build(index: &Index) -> Result<KeywordTable, SearchError> {
         let connection = Connection::open_in_memory().map_err(keyword_error)?;
         connection
             .execute_batch("CREATE VIRTUAL TABLE skills USING fts5(name, card, intents);")
@@ -150,7 +89,7 @@ impl KeywordTable {
     ///
     /// # Errors
     /// [`SearchError::KeywordSearch`] when SQLite fails.
-    pub fn rank(&self, text: &str) -> Result<Vec<Ranked>, SearchError> {
+    pub(crate) fn rank(&self, text: &str) -> Result<Vec<Ranked>, SearchError> {
         let Some(query) = match_query(text) else {
             return Ok(Vec::new());
         };
@@ -182,19 +121,7 @@ impl KeywordTable {
 ///
 /// # Errors
 /// [`SearchError::KeywordSearch`] when SQLite fails.
-pub fn lookup_c(index: &Index, form: &FormTerms) -> Result<Found, SearchError> {
-    lookup_c_at_ratio(index, form, KEYWORD_SCORE_RATIO)
-}
-
-/// Lookup C with `ratio` in place of [`KEYWORD_SCORE_RATIO`].
-///
-/// # Errors
-/// [`SearchError::KeywordSearch`] when SQLite fails.
-pub(super) fn lookup_c_at_ratio(
-    index: &Index,
-    form: &FormTerms,
-    ratio: f64,
-) -> Result<Found, SearchError> {
+pub(crate) fn lookup_c(index: &Index, form: &FormTerms) -> Result<Found, SearchError> {
     let mut found = Found::default();
     if form.keyword_queries.is_empty() {
         return Ok(found);
@@ -202,36 +129,30 @@ pub(super) fn lookup_c_at_ratio(
     let table = KeywordTable::build(index)?;
     for query in &form.keyword_queries {
         let ranked = table.rank(&query.text)?;
-        let Some((best, kept)) = cut(index, &ranked, ratio) else {
-            continue;
-        };
-        for kept in kept {
-            let score = KeywordScore {
-                score: kept.relevance,
-                best,
-            };
-            found
-                .candidates
-                .push(keyword_candidate(index, query, kept, score));
+        for kept in cut(index, &ranked) {
+            found.candidates.push(keyword_candidate(index, query, kept));
         }
     }
     Ok(found)
 }
 
-/// The best relevance of one query and the head of its ranked list that it
-/// keeps, or `None` when nothing matched. Only served entries count toward
-/// the limit and set the best relevance; the others met on the way are kept,
-/// so the answer can report them as dropped.
-fn cut(index: &Index, ranked: &[Ranked], ratio: f64) -> Option<(f64, Vec<Ranked>)> {
-    let best = ranked
+/// The head of the ranked list of one query that it keeps, empty when nothing
+/// matched. Only served entries count toward the limit and set the best
+/// relevance; the others met on the way are kept, so the answer can report
+/// them as dropped.
+fn cut(index: &Index, ranked: &[Ranked]) -> Vec<Ranked> {
+    let Some(best) = ranked
         .iter()
         .find(|entry| index.is_served(entry.skill))
         .or(ranked.first())
-        .map(|entry| entry.relevance)?;
+        .map(|entry| entry.relevance)
+    else {
+        return Vec::new();
+    };
     let mut kept = Vec::new();
     let mut served = 0;
     for entry in ranked {
-        if entry.relevance < ratio * best || served == MAX_KEYWORD_CANDIDATES {
+        if entry.relevance < KEYWORD_SCORE_RATIO * best || served == MAX_KEYWORD_CANDIDATES {
             break;
         }
         if index.is_served(entry.skill) {
@@ -239,15 +160,10 @@ fn cut(index: &Index, ranked: &[Ranked], ratio: f64) -> Option<(f64, Vec<Ranked>
         }
         kept.push(*entry);
     }
-    Some((best, kept))
+    kept
 }
 
-fn keyword_candidate(
-    index: &Index,
-    query: &TextQuery,
-    kept: Ranked,
-    score: KeywordScore,
-) -> Candidate {
+fn keyword_candidate(index: &Index, query: &TextQuery, kept: Ranked) -> Candidate {
     let why = match &query.need {
         Need::Text(position) => format!("keyword: need {}", position + 1),
         Need::Word(word) => format!("keyword: {word}"),
@@ -264,7 +180,6 @@ fn keyword_candidate(
         }],
         through_alias: false,
         relevance: Some(kept.relevance),
-        keyword_score: Some(score),
     }
 }
 
@@ -376,4 +291,149 @@ pub(super) fn ranked_rows(
 
 pub(super) fn keyword_error(source: rusqlite::Error) -> SearchError {
     SearchError::KeywordSearch { source }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::search::index::{Kind, SkillEntry, SkillMetadata};
+
+    fn entry(name: &str, card: &str, intents: &[&str]) -> SkillEntry {
+        let mut entry = SkillEntry::new(name, "main");
+        entry.card = card.to_owned();
+        let mut metadata = SkillMetadata::new(Kind::Method, "testing");
+        metadata.intents = intents.iter().map(|intent| (*intent).to_owned()).collect();
+        entry.metadata = Some(metadata);
+        entry
+    }
+
+    fn needs(texts: &[&str]) -> FormTerms {
+        FormTerms {
+            id: "T1".to_owned(),
+            needs: texts.iter().map(|text| (*text).to_owned()).collect(),
+            keyword_queries: texts
+                .iter()
+                .enumerate()
+                .map(|(position, text)| TextQuery {
+                    need: Need::Text(position),
+                    text: (*text).to_owned(),
+                })
+                .collect(),
+            ..FormTerms::default()
+        }
+    }
+
+    /// A candidate as its skill name and library, tier, needs, `why` and
+    /// questions: everything but the relevance, which is a float.
+    type Step = (String, String, Tier, Vec<Need>, String, Vec<Question>);
+
+    fn trace(index: &Index, candidates: &[Candidate]) -> Vec<Step> {
+        candidates
+            .iter()
+            .map(|candidate| {
+                let entry = &index.skills[candidate.skill];
+                (
+                    entry.name.clone(),
+                    entry.library.clone(),
+                    candidate.tier,
+                    candidate.needs.clone(),
+                    candidate.why.clone(),
+                    candidate.questions.clone(),
+                )
+            })
+            .collect()
+    }
+
+    fn keyword_question(skill: &str, need: Need) -> Vec<Question> {
+        vec![Question::Keyword {
+            skill: skill.to_owned(),
+            need,
+        }]
+    }
+
+    #[test]
+    fn fts5_syntax_in_a_need_is_plain_text() {
+        let index = Index {
+            skills: vec![
+                entry("plain-skill", "foo bar baz", &["read a fault"]),
+                entry("other-skill", "draw a chart", &["sum a column"]),
+            ],
+        };
+        let need = r#"foo* AND (bar OR "baz") NEAR/2 -x ^y :z {a b}"#;
+
+        let found = lookup_c(&index, &needs(&[need]));
+
+        let found = found.expect("FTS5 syntax in a need must not reach the query syntax");
+        assert_eq!(
+            trace(&index, &found.candidates),
+            [(
+                "plain-skill".to_owned(),
+                "main".to_owned(),
+                Tier::C,
+                vec![Need::Text(0)],
+                "keyword: need 1".to_owned(),
+                keyword_question("plain-skill", Need::Text(0)),
+            )]
+        );
+    }
+
+    #[test]
+    fn shadowed_copy_takes_no_place_of_the_five() {
+        let mut skills: Vec<SkillEntry> = [
+            "alpha-a", "alpha-b", "alpha-c", "alpha-d", "alpha-e", "alpha-f",
+        ]
+        .iter()
+        .map(|name| entry(name, "alpha tools", &["use alpha"]))
+        .collect();
+        let mut shadowed = entry("alpha-a", "alpha tools", &["use alpha"]);
+        shadowed.library = "other".to_owned();
+        shadowed.library_priority = 1;
+        shadowed.shadowed_by = Some("main".to_owned());
+        skills.push(shadowed);
+        let index = Index { skills };
+
+        let found = lookup_c(&index, &needs(&["alpha"])).expect("lookup C");
+
+        let kept: Vec<(String, String)> = trace(&index, &found.candidates)
+            .into_iter()
+            .map(|(name, library, ..)| (name, library))
+            .collect();
+        let expected: Vec<(String, String)> = [
+            ("alpha-a", "main"),
+            ("alpha-a", "other"),
+            ("alpha-b", "main"),
+            ("alpha-c", "main"),
+            ("alpha-d", "main"),
+            ("alpha-e", "main"),
+        ]
+        .iter()
+        .map(|(name, library)| ((*name).to_owned(), (*library).to_owned()))
+        .collect();
+        assert_eq!(kept, expected);
+        let served = found
+            .candidates
+            .iter()
+            .filter(|candidate| index.is_served(candidate.skill))
+            .count();
+        assert_eq!(served, 5);
+    }
+
+    #[test]
+    fn not_when_text_is_never_searched() {
+        let mut fenced = SkillEntry::new("road-safety", "main");
+        fenced.description = "How to cross a street.".to_owned();
+        fenced.card = fenced.description.clone();
+        fenced.when_to_use = "Use when you walk to work.".to_owned();
+        let mut metadata = SkillMetadata::new(Kind::Reference, "testing");
+        metadata.not_when = Some("A zebra at the zoo.".to_owned());
+        metadata.intents = vec!["cross a busy street".to_owned()];
+        fenced.metadata = Some(metadata);
+        let index = Index {
+            skills: vec![fenced],
+        };
+
+        let found = lookup_c(&index, &needs(&["zebra"])).expect("lookup C");
+
+        assert_eq!(found.candidates, []);
+    }
 }

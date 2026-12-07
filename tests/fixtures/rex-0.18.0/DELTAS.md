@@ -46,6 +46,7 @@ Nothing else is set aside. The test applies these to the answer of rex, then com
 - The places that `check` read from a repo's config (`list::places`, the repo's `.rex/skills`, `plugin/skills`): a check knows the embedded library and the neighbours of the checked skill.
 - `search/cli.rs`, `index_file::run` and the command `rex skills index`: the `call` door replaces the commands.
 - The flags `--name`, `--listed`, `--keyword-ratio` and `--keyword-scores`: the request leaves them out. `search_with` and `KeywordSettings` keep their parameters.
+- Later, at the request of the owner, `search_with`, `KeywordSettings`, `lookup_c_at_ratio`, the score display (`Item.score`, `Item.best_score`, `Candidate.keyword_score`, `KeywordScore`) and the `keyword_ratio` of a cursor are removed after all: no flag reached them, so the ratio was always 0.5, no score showed and a cursor never bound a ratio. No answer and no cursor changes. `lookup_c` is the one function of lookup C. Git keeps the code for a measurement of the keyword search.
 - The model of `--listed`: `Library::Folder.listed`, `path_from_root`, `relative_path`, `declares_metadata`, `text_declares_metadata`, `SkillSource.folder`, `SkillEntry.folder` and `SkillEntry::path_from_library`: with `--listed` gone they mean nothing. Urls of `IndexFile` are `<skill>/SKILL.md`.
 - `label_with_served_name` of the serve tool, with its `SMELL`: it served only `--name`.
 - `FailureClass`, `CommandError`, `RexError` and `SearchError::failure_class`: they were the exit codes of rex; the `call` door chooses its own.
@@ -69,7 +70,11 @@ Nothing else is set aside. The test applies these to the answer of rex, then com
 - `--store` is read and not used until the tool `ingest` exists.
 - `Index::from_folders(&[])` gives an empty index. In rex it gave the embedded library.
 - The static `IndexFile` document still says `protocol: "skills/1"`: nothing serves it yet, and the tool `describe` will decide.
+- `IndexFile`, with its file `search/index_file.rs` and the `Serialize` of `SkillMetadata` that only it used, is removed, later than the line above: no tool serves the static index document, and the owner asked to remove code that no caller reaches. Its tests now read the `Index` that the loader builds.
 - The message of `SearchError::BadKeywordRatio` no longer names the flag `--keyword-ratio`: no call can reach it.
+- `SearchError::BadKeywordRatio` is removed, later than the line above: with `KeywordSettings` gone nothing builds it, and no call could reach it.
+- The module `search` is private, and `Index::from_folders` and `SkillEntry::new`, which no call of the binary reaches, are test code. The lines above about `Index::from_folders` hold for the tests alone.
+- `Vocabulary::aliases_version`, the field that it read and the `version` field of the alias file as the vocabulary reads it are removed: only a test read them. `vocab/aliases.json` keeps its `version` line, which the reader now leaves aside.
 
 ## Tests not ported
 

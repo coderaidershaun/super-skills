@@ -8,104 +8,98 @@ use crate::library::{SKILL_FILE, library_version};
 
 /// The skills of one or more library folders, for one search.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct Index {
+pub(crate) struct Index {
     /// One entry for each skill folder of each library, shadowed copies too,
     /// in library order and then name order. A lookup names an entry by its
     /// position here.
-    pub skills: Vec<SkillEntry>,
+    pub(crate) skills: Vec<SkillEntry>,
 }
 
 /// The `version` that `head` reports for the same folders: `sha256:` and 64
 /// lower-case hex digits. Every answer carries it, and a cursor is bound to it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
-pub struct IndexVersion(pub String);
+pub(crate) struct IndexVersion(pub String);
 
 /// One skill folder of one library.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct SkillEntry {
-    pub name: String,
+pub(crate) struct SkillEntry {
+    pub(crate) name: String,
     /// The folder name of its library, or `super-skills` for the embedded one.
-    pub library: String,
+    pub(crate) library: String,
     /// 0 for the first `--library` folder, 1 for the next, and so on.
-    pub library_priority: usize,
+    pub(crate) library_priority: usize,
     /// The library of the earlier copy of the same name that hides this one.
     /// A shadowed entry takes part in lookups A and B only to be reported
     /// under `dropped`.
-    pub shadowed_by: Option<String>,
+    pub(crate) shadowed_by: Option<String>,
     /// The header `description`, as one line.
-    pub description: String,
+    pub(crate) description: String,
     /// The header `when_to_use`, as one line.
-    pub when_to_use: String,
+    pub(crate) when_to_use: String,
     /// The `description` cut to at most 30 words: the one line a card shows.
-    pub card: String,
+    pub(crate) card: String,
     /// The SHA-256 of `SKILL.md`, in lower-case hex.
-    pub sha256: String,
+    pub(crate) sha256: String,
     /// The words of `SKILL.md` after its header, as `wc -w` counts them.
-    pub words: usize,
+    pub(crate) words: usize,
     /// `None` when the header has no `metadata` map that a search can read.
     /// Such a skill is found by lookup C only.
-    pub metadata: Option<SkillMetadata>,
+    pub(crate) metadata: Option<SkillMetadata>,
     /// Every served file of the skill folder but `SKILL.md`, in path order.
-    pub files: Vec<FileEntry>,
+    pub(crate) files: Vec<FileEntry>,
 }
 
 /// The `metadata` map of a skill header. Its `files` items are on each
 /// [`FileEntry`].
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct SkillMetadata {
-    pub kind: Kind,
-    pub category: String,
-    pub claims: Claims,
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct SkillMetadata {
+    pub(crate) kind: Kind,
+    pub(crate) category: String,
+    pub(crate) claims: Claims,
     /// `full` when the header leaves it out.
-    pub placement: Placement,
-    pub scope: Scope,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub not_when: Option<String>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub intents: Vec<String>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub open_when: Vec<OpenWhen>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub requires: Vec<String>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub replaces: Vec<String>,
+    pub(crate) placement: Placement,
+    pub(crate) scope: Scope,
+    pub(crate) not_when: Option<String>,
+    pub(crate) intents: Vec<String>,
+    pub(crate) open_when: Vec<OpenWhen>,
+    pub(crate) requires: Vec<String>,
+    pub(crate) replaces: Vec<String>,
     /// `None` when the header leaves it out.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub max_topics: Option<usize>,
+    pub(crate) max_topics: Option<usize>,
 }
 
 /// What the author says a skill is for. Only these claims select a skill in
 /// lookups A and B.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
-pub struct Claims {
+pub(crate) struct Claims {
     /// Matched by lookup A. `latency_scale` is never claimed.
-    pub facts: Facts,
+    pub(crate) facts: Facts,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub activity: Vec<String>,
+    pub(crate) activity: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub touches: Vec<String>,
+    pub(crate) touches: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub quality: Vec<String>,
+    pub(crate) quality: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub artefact: Vec<String>,
+    pub(crate) artefact: Vec<String>,
 }
 
 /// The conditions of lookup B. An empty list means the key is not in the
 /// scope.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
-pub struct Scope {
+pub(crate) struct Scope {
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub writes_code: Vec<bool>,
+    pub(crate) writes_code: Vec<bool>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub languages: Vec<String>,
+    pub(crate) languages: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub latency_scale: Vec<String>,
+    pub(crate) latency_scale: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Kind {
+pub(crate) enum Kind {
     Rule,
     Method,
     Tool,
@@ -113,7 +107,7 @@ pub enum Kind {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
-pub enum Placement {
+pub(crate) enum Placement {
     #[serde(rename = "full")]
     Full,
     #[serde(rename = "open-when")]
@@ -123,31 +117,31 @@ pub enum Placement {
 /// One item of `open_when`: another skill, a file of this skill, or a file of
 /// another skill, and the case in which to open it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct OpenWhen {
+pub(crate) struct OpenWhen {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub skill: Option<String>,
+    pub(crate) skill: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub file: Option<String>,
-    pub when: String,
+    pub(crate) file: Option<String>,
+    pub(crate) when: String,
 }
 
 /// One served file of a skill folder, other than `SKILL.md`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct FileEntry {
+pub(crate) struct FileEntry {
     /// The path inside the skill folder, with `/` between folders.
-    pub path: String,
-    pub sha256: String,
+    pub(crate) path: String,
+    pub(crate) sha256: String,
     /// `None` when `metadata.files` does not list the file.
-    pub role: Option<FileRole>,
-    pub language: Option<String>,
+    pub(crate) role: Option<FileRole>,
+    pub(crate) language: Option<String>,
     /// The router case of a topic file.
-    pub when: Option<String>,
-    pub intents: Vec<String>,
+    pub(crate) when: Option<String>,
+    pub(crate) intents: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "lowercase")]
-pub enum FileRole {
+pub(crate) enum FileRole {
     Topic,
     Language,
     Code,
@@ -157,7 +151,7 @@ impl Index {
     /// The entry at `position` that no earlier library hides and no served
     /// skill replaces: one a search may return as an item.
     #[must_use]
-    pub fn is_served(&self, position: usize) -> bool {
+    pub(crate) fn is_served(&self, position: usize) -> bool {
         self.skills[position].shadowed_by.is_none() && self.replaced_by(position).is_none()
     }
 
@@ -180,7 +174,7 @@ impl IndexVersion {
     /// `SKILL.md` and every other file of each served entry, then
     /// `vocabulary`, the version of the vocabulary that the caller holds.
     #[must_use]
-    pub fn of(index: &Index, vocabulary: Option<&str>) -> IndexVersion {
+    pub(crate) fn of(index: &Index, vocabulary: Option<&str>) -> IndexVersion {
         let mut files = Vec::new();
         for entry in index
             .skills
@@ -198,9 +192,9 @@ impl IndexVersion {
 }
 
 impl SkillEntry {
-    /// An entry with a name and a library and nothing else, to fill by field.
-    #[must_use]
-    pub fn new(name: &str, library: &str) -> SkillEntry {
+    /// An entry with a name and a library and nothing else, for a test to fill by field.
+    #[cfg(test)]
+    pub(super) fn new(name: &str, library: &str) -> SkillEntry {
         SkillEntry {
             name: name.to_owned(),
             library: library.to_owned(),
@@ -230,7 +224,7 @@ pub(super) fn skill_url(library: &str, category: Option<&str>, skill: &str) -> S
 impl SkillMetadata {
     /// A map with a kind and a category and nothing else, to fill by field.
     #[must_use]
-    pub fn new(kind: Kind, category: &str) -> SkillMetadata {
+    pub(crate) fn new(kind: Kind, category: &str) -> SkillMetadata {
         SkillMetadata {
             kind,
             category: category.to_owned(),

@@ -40,7 +40,6 @@ static VOCABULARY: LazyLock<Vocabulary> = LazyLock::new(|| {
     );
     Vocabulary {
         terms_version: terms.version,
-        aliases_version: aliases.version,
         kinds: terms.kinds,
         categories: terms.categories,
         activities: terms.activities,
@@ -60,7 +59,6 @@ static VOCABULARY: LazyLock<Vocabulary> = LazyLock::new(|| {
 #[derive(Debug)]
 pub(crate) struct Vocabulary {
     terms_version: String,
-    aliases_version: String,
     kinds: Group,
     categories: Group,
     activities: Group,

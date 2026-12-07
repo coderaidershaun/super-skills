@@ -5,7 +5,7 @@ mod crate_confinement;
 mod differential;
 mod module_direction;
 mod public_surface;
+mod search;
 mod served_library;
-mod skills_search;
 mod source;
 mod tree_shape;

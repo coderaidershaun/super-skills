@@ -210,16 +210,15 @@ fn the_root_of_the_crate_has_no_other_name_than_crate() {
 }
 
 #[test]
-fn every_module_below_the_root_of_the_crate_is_private() {
-    // The one module with a path from outside: the door that `search` lends to the tests (D2).
-    let lent = ("src/lib.rs", "pub mod search;");
+fn every_module_of_the_crate_is_private() {
+    // The root holds `mod` lines too: a `pub mod` there would make a promise of a whole module (D2).
     let declaration =
         Regex::new(r"^\s*pub(?:\([^)]*\))?\s+mod\s+\w+").expect("the pattern is valid");
 
     let mut broken = Vec::new();
     for file in rust_files("src") {
         for (number, line) in file.code_lines() {
-            if declaration.is_match(line) && (file.path.as_str(), line) != lent {
+            if declaration.is_match(line) {
                 broken.push(format!("{}:{number} writes `{}`", file.path, line.trim()));
             }
         }

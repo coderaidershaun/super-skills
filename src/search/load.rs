@@ -12,36 +12,32 @@ use super::index::{
 use super::request::Facts;
 use super::response::SearchError;
 use crate::library::{
-    Embedded, Header, Libraries, Library, Metadata, Parts, ReadError, SKILL_FILE, one_line,
+    Header, Libraries, Library, Metadata, Parts, ReadError, SKILL_FILE, one_line,
 };
 
 /// The most words of the one line a card shows.
-pub const CARD_WORDS: usize = 30;
+const CARD_WORDS: usize = 30;
 
 /// One skill folder to read into an index entry.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct SkillSource {
-    pub name: String,
-    pub library: String,
-    pub library_priority: usize,
+pub(crate) struct SkillSource {
+    pub(crate) name: String,
+    pub(crate) library: String,
+    pub(crate) library_priority: usize,
     /// The library of the earlier copy of the same name, when one hides it.
-    pub shadowed_by: Option<String>,
+    pub(crate) shadowed_by: Option<String>,
     /// The whole text of `SKILL.md`.
-    pub skill_md: String,
+    pub(crate) skill_md: String,
     /// Every served file of the folder, `SKILL.md` too, as `(path, sha256)`.
-    pub files: Vec<(String, String)>,
+    pub(crate) files: Vec<(String, String)>,
 }
 
 impl Index {
     /// The index of the skills in `folders`, in priority order, with no
-    /// embedded library.
-    ///
-    /// # Errors
-    /// [`SearchError::Library`] for a folder that is missing, and
-    /// [`SearchError::ReadFolder`] or [`SearchError::UnreadableFile`] when a
-    /// library cannot be read.
-    pub fn from_folders(folders: &[PathBuf]) -> Result<Index, SearchError> {
-        let libraries = Libraries::open(folders, Embedded::Left)?;
+    /// embedded library: the loader that a test runs over a fixture folder.
+    #[cfg(test)]
+    pub(super) fn from_folders(folders: &[PathBuf]) -> Result<Index, SearchError> {
+        let libraries = Libraries::open(folders, crate::library::Embedded::Left)?;
         Index::load(&libraries)
     }
 
@@ -112,7 +108,7 @@ impl SkillEntry {
     /// The entry of one skill. A header that cannot be read gives an entry
     /// with no `metadata`, never an error.
     #[must_use]
-    pub fn read(source: SkillSource) -> SkillEntry {
+    pub(crate) fn read(source: SkillSource) -> SkillEntry {
         let header = Header::of_skill_file(&source.skill_md);
         let text = |key: &str| {
             header
@@ -337,4 +333,108 @@ fn listed_files(raw: &Metadata) -> Vec<FileEntry> {
             })
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::path::Path;
+
+    use super::*;
+
+    fn fixture() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/skills-search")
+    }
+
+    fn index_of(folder: &Path) -> Index {
+        Index::from_folders(&[folder.to_path_buf()]).expect("the index loads")
+    }
+
+    fn skill<'a>(index: &'a Index, name: &str) -> &'a SkillEntry {
+        index
+            .skills
+            .iter()
+            .find(|skill| skill.name == name)
+            .unwrap_or_else(|| panic!("{name} is not in the index"))
+    }
+
+    fn names(index: &Index) -> Vec<&str> {
+        index
+            .skills
+            .iter()
+            .map(|skill| skill.name.as_str())
+            .collect()
+    }
+
+    const FIXTURE_SKILLS: [&str; 15] = [
+        "fx-coding-rules",
+        "fx-debugging",
+        "fx-design-sketch",
+        "fx-diagrams",
+        "fx-failure-policy",
+        "fx-gap-ts",
+        "fx-latency",
+        "fx-old-diagrams",
+        "fx-proptest",
+        "fx-release-notes",
+        "fx-test-doubles",
+        "fx-test-first",
+        "fx-ts-errors",
+        "fx-unit-tests",
+        "fx-validation-plan",
+    ];
+
+    #[test]
+    fn index_has_an_entry_for_each_skill_and_each_file() {
+        let library = fixture();
+
+        let index = index_of(&library);
+
+        assert_eq!(names(&index), FIXTURE_SKILLS);
+        let file_count = |name: &str| skill(&index, name).files.len();
+        assert_eq!(file_count("fx-latency"), 5);
+        assert_eq!(file_count("fx-coding-rules"), 2);
+        assert_eq!(file_count("fx-release-notes"), 0);
+        assert!(skill(&index, "fx-release-notes").metadata.is_none());
+        let mut libraries = index.skills.iter().map(|skill| skill.library.as_str());
+        assert!(libraries.all(|library| library == "skills-search"));
+    }
+
+    #[test]
+    fn malformed_header_gives_an_entry_with_no_metadata() {
+        let temp = tempfile::tempdir().expect("temp folder");
+        let copy = temp.path().join("skills-search");
+        copy_tree(&fixture(), &copy);
+        fs::create_dir(copy.join("fx-broken")).expect("make skill folder");
+        fs::write(
+            copy.join("fx-broken/SKILL.md"),
+            "---\nname: fx-broken\ndescription: A header with a tab.\nmetadata:\n\tkind: rule\n---\nBody.\n",
+        )
+        .expect("write SKILL.md");
+
+        let index = index_of(&copy);
+
+        let mut expected_names = FIXTURE_SKILLS.to_vec();
+        expected_names.insert(0, "fx-broken");
+        assert_eq!(names(&index), expected_names);
+        assert!(skill(&index, "fx-broken").metadata.is_none());
+        let original = index_of(&fixture());
+        for name in FIXTURE_SKILLS {
+            assert_eq!(skill(&index, name), skill(&original, name), "{name}");
+        }
+    }
+
+    /// A copy of the folder `from` at `to`, with every file and folder below it.
+    fn copy_tree(from: &Path, to: &Path) {
+        fs::create_dir_all(to).expect("make folder");
+        for entry in fs::read_dir(from).expect("read folder") {
+            let entry = entry.expect("entry");
+            let target = to.join(entry.file_name());
+            if entry.file_type().expect("file type").is_dir() {
+                copy_tree(&entry.path(), &target);
+            } else {
+                fs::copy(entry.path(), target).expect("copy file");
+            }
+        }
+    }
 }

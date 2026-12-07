@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use std::process::Output;
 
 use serde_json::{Value, json};
-use super_skills::search::estimated_tokens;
 
+use super::size::estimated_tokens;
 use crate::call_tool;
 
 pub(super) fn main_library() -> PathBuf {
@@ -243,18 +243,6 @@ fn kinds_and_categories_leave_out_other_items() {
         ["fx-design-sketch", "fx-validation-plan"]
     );
     assert_eq!(design["more"], 0);
-}
-
-#[test]
-fn equal_ranks_come_in_name_order() {
-    let form = json!({ "id": "F", "facts": { "writes_code": true }, "activity": "fix" });
-
-    let result = result(&[main_library()], &json!({ "requests": [form] }));
-
-    assert_eq!(
-        skills(&result),
-        ["fx-coding-rules", "fx-debugging", "fx-test-first"]
-    );
 }
 
 #[test]

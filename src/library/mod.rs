@@ -24,7 +24,7 @@ pub(crate) const SKILL_FILE: &str = "SKILL.md";
 
 /// Why the libraries could not be opened.
 #[derive(thiserror::Error, Debug)]
-pub enum LibraryError {
+pub(crate) enum LibraryError {
     #[error("library folder {} does not exist or is not a folder", path.display())]
     NoLibrary { path: PathBuf },
 }

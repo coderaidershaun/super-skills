@@ -17,7 +17,7 @@ const HASH_DIGITS: usize = 64;
 
 /// The tokens that the compact JSON `text` costs a caller, rounded up.
 #[must_use]
-pub fn estimated_tokens(text: &str) -> usize {
+pub(crate) fn estimated_tokens(text: &str) -> usize {
     let mut hash_bytes = 0;
     let mut run = 0;
     for byte in text.bytes().chain(std::iter::once(b' ')) {

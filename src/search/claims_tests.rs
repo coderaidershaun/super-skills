@@ -1,22 +1,23 @@
-//! Lookup B on hand-built index values: declared terms, aliases, the scope
-//! check and its gaps, `requires`, and unrecognised words.
+//! Lookups A and B and the skills that a found skill requires, on index values built by hand:
+//! declared terms, aliases, the scope check and its gaps, and entries that claim nothing asked.
 
 use serde_json::{Value, json};
-use super_skills::search::{
-    AskedTerm, FormTerms, Found, Gap, Index, Kind, Need, Placement, Question, RequestForm,
-    SkillEntry, SkillMetadata, TermField, TextQuery, Tier, lookup_b, required_skills,
-};
+
+use super::claims::{language_gaps, lookup_a, lookup_b, required_skills};
+use super::index::{Index, Kind, Placement, SkillEntry, SkillMetadata};
+use super::request::{AskedTerm, FormTerms, Need, RequestForm, TermField, TextQuery};
+use super::response::{Found, Gap, Question, Tier};
 
 const LIBRARY: &str = "skills-search";
 const LATENCY_NOT_WHEN: &str = "Latency in milliseconds from a database or web call.";
 
 /// One candidate as a trace step shows it: skill name, tier, needs, `why`
 /// and questions.
-pub(super) type Step = (String, Tier, Vec<Need>, String, Vec<Question>);
+type Step = (String, Tier, Vec<Need>, String, Vec<Question>);
 
 /// The skills of the fixture library `skills-search`, built by hand with the
 /// claims their headers hold, in name order.
-pub(super) fn main_index() -> Index {
+fn main_index() -> Index {
     let skills = vec![
         entry("fx-coding-rules", Kind::Rule, "coding-standards", |m| {
             m.claims.facts.writes_code = Some(true);
@@ -70,7 +71,7 @@ pub(super) fn main_index() -> Index {
 
 /// The form of `value`, with the id `T` when it names none, read against
 /// the vocabulary.
-pub(super) fn read(value: Value) -> FormTerms {
+fn read(value: Value) -> FormTerms {
     let mut value = value;
     if value.get("id").is_none() {
         value["id"] = json!("T");
@@ -79,7 +80,7 @@ pub(super) fn read(value: Value) -> FormTerms {
     FormTerms::read(&form)
 }
 
-pub(super) fn steps(index: &Index, found: &Found) -> Vec<Step> {
+fn steps(index: &Index, found: &Found) -> Vec<Step> {
     found
         .candidates
         .iter()
@@ -95,7 +96,7 @@ pub(super) fn steps(index: &Index, found: &Found) -> Vec<Step> {
         .collect()
 }
 
-pub(super) fn names(index: &Index, found: &Found) -> Vec<String> {
+fn names(index: &Index, found: &Found) -> Vec<String> {
     found
         .candidates
         .iter()
@@ -103,7 +104,7 @@ pub(super) fn names(index: &Index, found: &Found) -> Vec<String> {
         .collect()
 }
 
-pub(super) fn step(skill: &str, tier: Tier, needs: Vec<Need>, why: &str) -> Step {
+fn step(skill: &str, tier: Tier, needs: Vec<Need>, why: &str) -> Step {
     (skill.to_owned(), tier, needs, why.to_owned(), Vec::new())
 }
 
@@ -314,4 +315,172 @@ fn unknown_words_are_unrecognised_and_aliases_map_onto_terms() {
             "declared: quality latency; scope met",
         )]
     );
+}
+
+#[test]
+fn tool_skill_needs_evidence_in_the_repo_or_the_task() {
+    let index = main_index();
+    let on_dependency = read(json!({
+        "facts": {"writes_code": true, "languages": ["rust"], "repo_dependencies": ["proptest"]}
+    }));
+    let on_task_words = read(json!({
+        "facts": {"writes_code": true, "languages": ["rust"]},
+        "needs": ["write a property test with proptest"]
+    }));
+    let on_nothing = read(json!({"facts": {"writes_code": true, "languages": ["rust"]}}));
+
+    let by_dependency = lookup_a(&index, &on_dependency);
+    let by_name = lookup_a(&index, &on_task_words);
+    let without = lookup_a(&index, &on_nothing);
+
+    let coding_rules = step(
+        "fx-coding-rules",
+        Tier::A,
+        vec![Need::Fact("writes_code".to_owned())],
+        "rule: writes_code=true",
+    );
+    assert_eq!(
+        steps(&index, &by_dependency),
+        [
+            coding_rules.clone(),
+            step(
+                "fx-proptest",
+                Tier::A,
+                vec![Need::Fact(
+                    "writes_code+languages+repo_dependencies".to_owned()
+                )],
+                "rule: writes_code=true, languages=rust, repo_dependencies=proptest",
+            ),
+        ]
+    );
+    assert_eq!(
+        steps(&index, &by_name),
+        [
+            coding_rules,
+            step(
+                "fx-proptest",
+                Tier::A,
+                vec![Need::Fact("writes_code+languages".to_owned())],
+                "rule: writes_code=true, languages=rust; tool named in the task: proptest",
+            ),
+        ]
+    );
+    assert_eq!(names(&index, &without), ["fx-coding-rules"]);
+
+    let mut metadata = SkillMetadata::new(Kind::Tool, "testing");
+    metadata.claims.facts.repo_dependencies = vec!["tokio".to_owned()];
+    let mut tokio = SkillEntry::new("fx-tokio", "skills-search");
+    tokio.metadata = Some(metadata);
+    let only_named = Index {
+        skills: vec![tokio],
+    };
+    let named_in_need = read(json!({"needs": ["build the server on tokio"]}));
+    assert_eq!(
+        steps(&only_named, &lookup_a(&only_named, &named_in_need)),
+        [step(
+            "fx-tokio",
+            Tier::A,
+            vec![Need::Fact("named".to_owned())],
+            "rule: tool named in the task: tokio",
+        )]
+    );
+}
+
+const NOISE_ENTRIES: usize = 50;
+
+/// What a lookup found, with each skill named instead of placed, so that two
+/// indexes of different sizes can be compared.
+type Named = (Vec<(Step, bool)>, Vec<Gap>);
+
+#[derive(Debug, PartialEq)]
+struct Lookups {
+    a: Named,
+    b: Named,
+    required: Named,
+    language_gaps: Vec<Gap>,
+}
+
+/// An entry that claims only terms and facts no test form asks for, while
+/// its card and intents repeat every word of those forms.
+fn noise(number: usize) -> SkillEntry {
+    let mut entry = entry(
+        &format!("fx-noise-{number:02}"),
+        Kind::Method,
+        "testing",
+        |m| {
+            m.claims.activity = strings(&["review"]);
+            m.claims.touches = strings(&["retry"]);
+            m.claims.quality = strings(&["readability"]);
+            m.claims.artefact = strings(&["brief"]);
+            m.claims.facts.role = Some("noise-reviewer".to_owned());
+            m.intents = strings(&["latency threads build design rust go writes code proptest"]);
+        },
+    );
+    entry.card = "latency of threads in a rust build, design of go code with proptest".to_owned();
+    entry.description = entry.card.clone();
+    entry
+}
+
+/// The index of the fixture with the noise entries placed among its entries in
+/// name order, so every position of a claiming entry moves.
+fn noisy_index() -> Index {
+    let mut skills = main_index().skills;
+    skills.extend((0..NOISE_ENTRIES).map(noise));
+    skills.sort_by(|left, right| left.name.cmp(&right.name));
+    Index { skills }
+}
+
+fn named(index: &Index, found: &Found) -> Named {
+    let through_alias = found
+        .candidates
+        .iter()
+        .map(|candidate| candidate.through_alias);
+    let candidates = steps(index, found).into_iter().zip(through_alias).collect();
+    (candidates, found.gaps.clone())
+}
+
+fn lookups(index: &Index, form: &FormTerms) -> Lookups {
+    let a = lookup_a(index, form);
+    let b = lookup_b(index, form);
+    let mut found = a.candidates.clone();
+    found.extend(b.candidates.iter().cloned());
+    let required = required_skills(index, &found);
+    Lookups {
+        a: named(index, &a),
+        b: named(index, &b),
+        required: named(index, &required),
+        language_gaps: language_gaps(index, form),
+    }
+}
+
+#[test]
+fn unrelated_entries_change_no_a_or_b_candidate() {
+    let forms = [
+        read(json!({
+            "facts": {"writes_code": true, "languages": ["rust"], "latency_scale": "ns_us"},
+            "activity": "build", "touches": ["threads"], "must_have": ["latency"]
+        })),
+        read(json!({
+            "facts": {"writes_code": true, "languages": ["go"], "latency_scale": "ms"},
+            "must_have": ["latency"]
+        })),
+        read(
+            json!({"facts": {"writes_code": true, "languages": ["rust"]}, "must_have": ["latency"]}),
+        ),
+        read(json!({"facts": {"writes_code": true}, "activity": "design"})),
+    ];
+    let small = main_index();
+    let large = noisy_index();
+    assert_eq!(large.skills.len(), small.skills.len() + NOISE_ENTRIES);
+
+    for form in &forms {
+        let before = lookups(&small, form);
+        let after = lookups(&large, form);
+
+        assert!(
+            !before.a.0.is_empty() || !before.b.0.is_empty() || !before.b.1.is_empty(),
+            "the form must find something, or the test proves nothing: {form:?}"
+        );
+        assert_eq!(before, after, "form {form:?}");
+    }
 }

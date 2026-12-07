@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use super::claims::{language_gaps, lookup_a, lookup_b, required_skills};
 use super::index::{Index, IndexVersion, SkillEntry, skill_url};
-use super::keyword::{KeywordSettings, lookup_c_at_ratio};
+use super::keyword::lookup_c;
 use super::page::{CursorKey, first_kept_requirer, fit, item, order, write_confirms};
 use super::request::{FormTerms, MAX_NEEDS, Need, RequestForm, SearchRequest, TextQuery};
 use super::response::{
@@ -20,29 +20,15 @@ use crate::vocabulary::{TermGroup, Vocabulary};
 /// form, [`SearchError::BadCursor`] or [`SearchError::StaleCursor`] for a
 /// cursor that cannot continue, and [`SearchError::KeywordSearch`] when
 /// SQLite fails.
-pub fn search(
+pub(crate) fn search(
     index: &Index,
     version: &IndexVersion,
     request: &SearchRequest,
-) -> Result<SearchResponse, SearchError> {
-    search_with(index, version, request, &KeywordSettings::default())
-}
-
-/// [`search`] with keyword settings other than the built-in ones, to measure
-/// the keyword search.
-///
-/// # Errors
-/// The errors of [`search`].
-fn search_with(
-    index: &Index,
-    version: &IndexVersion,
-    request: &SearchRequest,
-    settings: &KeywordSettings,
 ) -> Result<SearchResponse, SearchError> {
     check_arguments(request)?;
     let results = request.requests.iter().map(|form| {
-        let key = CursorKey::new(version, request, form, settings);
-        answer_form(index, request, form, &key, settings)
+        let key = CursorKey::new(version, request, form);
+        answer_form(index, request, form, &key)
     });
     Ok(SearchResponse {
         index_version: version.clone(),
@@ -103,14 +89,13 @@ fn answer_form(
     request: &SearchRequest,
     form: &RequestForm,
     key: &CursorKey,
-    settings: &KeywordSettings,
 ) -> Result<RequestResult, SearchError> {
     let offset = match &request.cursor {
         Some(cursor) => key.read(cursor)?,
         None => 0,
     };
     let terms = FormTerms::read(form);
-    let found = find(index, request, &terms, settings.ratio())?;
+    let found = find(index, request, &terms)?;
     let ordered = order(index, &terms, &found.kept);
     if offset > ordered.len() {
         return Err(SearchError::BadCursor {
@@ -135,9 +120,6 @@ fn answer_form(
     };
     fit(&mut result, key, offset, request);
     write_urls(&mut result.items);
-    if settings.shows_scores() {
-        show_scores(&mut result.items, &ordered[offset..]);
-    }
     Ok(result)
 }
 
@@ -150,31 +132,15 @@ fn write_urls(page: &mut [Item]) {
     }
 }
 
-/// Add the keyword scores to each tier C item, after the size limit, so that
-/// they never change which items the page holds.
-fn show_scores(page: &mut [Item], candidates: &[Candidate]) {
-    for (item, candidate) in page.iter_mut().zip(candidates) {
-        if let (Tier::C, Some(score)) = (candidate.tier, candidate.keyword_score) {
-            item.score = Some(score.score);
-            item.best_score = Some(score.best);
-        }
-    }
-}
-
 /// Steps 2 to 7 of the answer: lookups, merge, drops, required skills, gaps
 /// and filters.
-fn find(
-    index: &Index,
-    request: &SearchRequest,
-    terms: &FormTerms,
-    keyword_ratio: f64,
-) -> Result<Found, SearchError> {
+fn find(index: &Index, request: &SearchRequest, terms: &FormTerms) -> Result<Found, SearchError> {
     let declared = lookup_b(index, terms);
     let mut merged = Vec::new();
     let all = lookup_a(index, terms).candidates.into_iter();
     let all = all
         .chain(declared.candidates)
-        .chain(lookup_c_at_ratio(index, terms, keyword_ratio)?.candidates);
+        .chain(lookup_c(index, terms)?.candidates);
     for candidate in all {
         absorb(&mut merged, candidate);
     }

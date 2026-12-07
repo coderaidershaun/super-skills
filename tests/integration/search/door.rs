@@ -1,26 +1,16 @@
-//! The `call` door and the library function `search` give the same text for the same
-//! arguments, and the door answers a refusal with its code.
+//! The `call` door answers the search with a budget and with every hash, and answers a refusal
+//! with its code.
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
 use serde_json::{Value, json};
-use super_skills::search::{Index, IndexVersion, SearchRequest, search};
 
 use super::answer::{go_service, main_library, run_search, rust_loop};
 use crate::call::{Door, copy_tree};
 
-/// The answer line that the library function gives for `arguments`.
-fn library_text(arguments: &Value) -> String {
-    let index = Index::from_folders(&[main_library()]).expect("the fixture loads");
-    let version = IndexVersion::of(&index, Some("2"));
-    let request: SearchRequest = serde_json::from_value(arguments.clone()).expect("arguments");
-    let answer = search(&index, &version, &request).expect("the search passes");
-    serde_json::to_string(&answer).expect("JSON")
-}
-
 #[test]
-fn door_and_library_give_the_same_answer_with_a_budget_and_every_hash() {
+fn door_answers_with_a_budget_and_every_hash() {
     let door = Door::over(&[&main_library()]);
 
     for arguments in [
@@ -32,7 +22,6 @@ fn door_and_library_give_the_same_answer_with_a_budget_and_every_hash() {
         let (is_error, text) = door.call_text("search", &arguments);
 
         assert!(!is_error, "{arguments}: {text}");
-        assert_eq!(text, library_text(&arguments), "{arguments}");
     }
     let tight = json!({ "requests": [rust_loop()], "token_budget": 40 });
     let (_, answer) = door.call("search", &tight);

@@ -7,7 +7,7 @@ use super::response::{Candidate, Found, Gap, Question, Tier};
 
 /// Lookup A: the skills whose `claims.facts` hold for the form.
 #[must_use]
-pub fn lookup_a(index: &Index, form: &FormTerms) -> Found {
+pub(crate) fn lookup_a(index: &Index, form: &FormTerms) -> Found {
     let mut found = Found::default();
     for (position, entry) in index.skills.iter().enumerate() {
         found
@@ -20,7 +20,7 @@ pub fn lookup_a(index: &Index, form: &FormTerms) -> Found {
 /// Lookup B: the skills that claim a term the form asks for, after the
 /// scope check. A skill that only its scope leaves out is a gap.
 #[must_use]
-pub fn lookup_b(index: &Index, form: &FormTerms) -> Found {
+pub(crate) fn lookup_b(index: &Index, form: &FormTerms) -> Found {
     let mut found = Found::default();
     for (position, entry) in index.skills.iter().enumerate() {
         let Some(metadata) = entry.metadata.as_ref() else {
@@ -47,7 +47,7 @@ pub fn lookup_b(index: &Index, form: &FormTerms) -> Found {
 /// The skills that a found skill requires and `found` does not hold, each with one
 /// `Need::Required` per requirer in candidate order, and a gap for each name no served skill has.
 #[must_use]
-pub fn required_skills(index: &Index, found: &[Candidate]) -> Found {
+pub(crate) fn required_skills(index: &Index, found: &[Candidate]) -> Found {
     let mut requirers: Vec<Candidate> = found.to_vec();
     let mut added = Found::default();
     let mut next = 0;
@@ -90,7 +90,7 @@ pub fn required_skills(index: &Index, found: &[Candidate]) -> Found {
 
 /// A gap for each language of the form that no served skill covers.
 #[must_use]
-pub fn language_gaps(index: &Index, form: &FormTerms) -> Vec<Gap> {
+pub(crate) fn language_gaps(index: &Index, form: &FormTerms) -> Vec<Gap> {
     if form.facts.writes_code != Some(true) {
         return Vec::new();
     }
@@ -145,7 +145,6 @@ fn candidate(skill: usize, tier: Tier, needs: Vec<Need>, why: String) -> Candida
         questions: Vec::new(),
         through_alias: false,
         relevance: None,
-        keyword_score: None,
     }
 }
 

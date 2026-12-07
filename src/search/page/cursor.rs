@@ -6,7 +6,6 @@ use serde_json::Value;
 
 use crate::library::sha256_hex;
 use crate::search::index::IndexVersion;
-use crate::search::keyword::KeywordSettings;
 use crate::search::request::{RequestForm, SearchRequest};
 use crate::search::response::SearchError;
 
@@ -22,24 +21,15 @@ pub(crate) struct CursorKey {
 
 /// The part of a request that the cursor binds, in this field order. The
 /// `facts` of the form are sorted by name, so their order as sent does not count.
-/// A keyword ratio other than the built-in one is bound too, since it cuts
-/// another list.
 #[derive(Serialize)]
 struct Bound<'a> {
     form: Value,
     kinds: &'a Option<Vec<String>>,
     categories: &'a Option<Vec<String>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    keyword_ratio: Option<f64>,
 }
 
 impl CursorKey {
-    pub(crate) fn new(
-        version: &IndexVersion,
-        request: &SearchRequest,
-        form: &RequestForm,
-        settings: &KeywordSettings,
-    ) -> Self {
+    pub(crate) fn new(version: &IndexVersion, request: &SearchRequest, form: &RequestForm) -> Self {
         let mut form = serde_json::to_value(form).expect("a request form is JSON");
         if let Some(facts) = form.get_mut("facts").and_then(Value::as_object_mut) {
             facts.sort_keys();
@@ -48,7 +38,6 @@ impl CursorKey {
             form,
             kinds: &request.kinds,
             categories: &request.categories,
-            keyword_ratio: settings.changed_ratio(),
         };
         let text = serde_json::to_string(&bound).expect("a request form is JSON");
         let digest = sha256_hex(text.as_bytes());

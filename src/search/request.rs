@@ -19,114 +19,114 @@ const DEFAULT_TOKENS_PER_ITEM: usize = 200;
 /// The arguments of the `search` tool.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct SearchRequest {
-    pub requests: Vec<RequestForm>,
+pub(crate) struct SearchRequest {
+    pub(crate) requests: Vec<RequestForm>,
     /// Applies to each request. `None` means `DEFAULT_LIMIT`.
     #[serde(default)]
-    pub limit: Option<usize>,
+    pub(crate) limit: Option<usize>,
     /// Continues an earlier answer for one request. `requests` must then
     /// hold exactly that one request, as it was sent.
     #[serde(default)]
-    pub cursor: Option<String>,
+    pub(crate) cursor: Option<String>,
     #[serde(default)]
-    pub kinds: Option<Vec<String>>,
+    pub(crate) kinds: Option<Vec<String>>,
     #[serde(default)]
-    pub categories: Option<Vec<String>>,
+    pub(crate) categories: Option<Vec<String>>,
     /// The most tokens that one result may cost. `None` means
     /// `DEFAULT_TOKENS_PER_ITEM` for each item of `limit`.
     #[serde(default)]
-    pub token_budget: Option<usize>,
+    pub(crate) token_budget: Option<usize>,
     /// Keep the hash of every item and file, whatever the size. Items still
     /// move to the next page to keep the budget.
     #[serde(default)]
-    pub keep_hashes: bool,
+    pub(crate) keep_hashes: bool,
 }
 
 /// One request form: what one task or role asks of the library.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct RequestForm {
-    pub id: String,
+pub(crate) struct RequestForm {
+    pub(crate) id: String,
     /// Fact names of the vocabulary and their values. Kept as sent, so that
     /// a name the vocabulary does not hold can be reported, not refused.
     #[serde(default)]
-    pub facts: Map<String, Value>,
+    pub(crate) facts: Map<String, Value>,
     #[serde(default)]
-    pub activity: Option<String>,
+    pub(crate) activity: Option<String>,
     #[serde(default)]
-    pub touches: Vec<String>,
+    pub(crate) touches: Vec<String>,
     #[serde(default)]
-    pub must_have: Vec<String>,
+    pub(crate) must_have: Vec<String>,
     #[serde(default)]
-    pub artefacts: Vec<String>,
+    pub(crate) artefacts: Vec<String>,
     /// Free text, at most `MAX_NEEDS` items.
     #[serde(default)]
-    pub needs: Vec<String>,
+    pub(crate) needs: Vec<String>,
     #[serde(default)]
-    pub evidence: Vec<Evidence>,
+    pub(crate) evidence: Vec<Evidence>,
 }
 
 /// A quote from the task that justifies one tick of the form.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Evidence {
-    pub term: String,
-    pub quote: String,
+pub(crate) struct Evidence {
+    pub(crate) term: String,
+    pub(crate) quote: String,
 }
 
 /// The facts of the vocabulary. A request states them; a skill claims all
 /// but `latency_scale`, which only a scope reads.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Facts {
+pub(crate) struct Facts {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub writes_code: Option<bool>,
+    pub(crate) writes_code: Option<bool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub languages: Vec<String>,
+    pub(crate) languages: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub role: Option<String>,
+    pub(crate) role: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub repo_has: Vec<String>,
+    pub(crate) repo_has: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub repo_dependencies: Vec<String>,
+    pub(crate) repo_dependencies: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub latency_scale: Option<String>,
+    pub(crate) latency_scale: Option<String>,
 }
 
 /// One request form read against the vocabulary. Lookups take this, never
 /// the form as sent.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct FormTerms {
-    pub id: String,
+pub(crate) struct FormTerms {
+    pub(crate) id: String,
     /// Only the facts the vocabulary holds, with values it allows.
-    pub facts: Facts,
+    pub(crate) facts: Facts,
     /// The terms of `must_have`, `artefacts`, `activity` and `touches`, in
     /// that order and then in the order sent.
-    pub terms: Vec<AskedTerm>,
-    pub needs: Vec<String>,
+    pub(crate) terms: Vec<AskedTerm>,
+    pub(crate) needs: Vec<String>,
     /// The lower-case words of `needs` and of each evidence quote, in order:
     /// the task's own words, which name a tool skill.
-    pub task_words: Vec<String>,
+    pub(crate) task_words: Vec<String>,
     /// `<field>:<word>` for each word the vocabulary does not hold, in the
     /// order of the form.
-    pub unrecognised: Vec<String>,
+    pub(crate) unrecognised: Vec<String>,
     /// One keyword query for each need and each unrecognised word of
     /// `must_have`, `artefacts`, `activity` and `touches`, in that order.
-    pub keyword_queries: Vec<TextQuery>,
+    pub(crate) keyword_queries: Vec<TextQuery>,
 }
 
 /// One vocabulary term that a form asks for.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AskedTerm {
-    pub field: TermField,
-    pub term: String,
+pub(crate) struct AskedTerm {
+    pub(crate) field: TermField,
+    pub(crate) term: String,
     /// The word of the form that the alias table mapped onto `term`, or
     /// `None` when the form named the term itself.
-    pub from_alias: Option<String>,
+    pub(crate) from_alias: Option<String>,
 }
 
 /// A field of a form that takes the terms that lookup B matches.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum TermField {
+pub(crate) enum TermField {
     Quality,
     Artefact,
     Activity,
@@ -136,7 +136,7 @@ pub enum TermField {
 /// One need of a form that a found skill fills. The first need of a
 /// candidate gives its slot.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Need {
+pub(crate) enum Need {
     /// Lookup A: the claimed facts that hold, joined by `+`, such as
     /// `writes_code+languages`.
     Fact(String),
@@ -152,9 +152,9 @@ pub enum Need {
 
 /// The text of one keyword query and the need it serves.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TextQuery {
-    pub need: Need,
-    pub text: String,
+pub(crate) struct TextQuery {
+    pub(crate) need: Need,
+    pub(crate) text: String,
 }
 
 impl SearchRequest {
@@ -197,7 +197,7 @@ impl TermField {
 
     /// The group of the vocabulary whose terms this field takes.
     #[must_use]
-    pub fn group(self) -> TermGroup {
+    pub(crate) fn group(self) -> TermGroup {
         match self {
             TermField::Quality => TermGroup::Qualities,
             TermField::Artefact => TermGroup::Artefacts,
@@ -211,7 +211,7 @@ impl FormTerms {
     /// The form read against the embedded vocabulary. A word the vocabulary
     /// does not hold is listed under `unrecognised`, never refused.
     #[must_use]
-    pub fn read(form: &RequestForm) -> FormTerms {
+    pub(crate) fn read(form: &RequestForm) -> FormTerms {
         let vocabulary = Vocabulary::embedded();
         let mut unrecognised = Vec::new();
         let facts = read_facts(vocabulary, &form.facts, &mut unrecognised);

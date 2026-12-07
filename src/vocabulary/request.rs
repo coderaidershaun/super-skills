@@ -12,17 +12,6 @@ impl Vocabulary {
         &self.terms_version
     }
 
-    /// The `version` of aliases.json. A change to the table changes keyword
-    /// results, though `head` does not report it.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "only a test reads the version of the alias table")
-    )]
-    #[must_use]
-    fn aliases_version(&self) -> &str {
-        &self.aliases_version
-    }
-
     #[must_use]
     pub(crate) fn has_term(&self, group: TermGroup, term: &str) -> bool {
         self.group(group).has(term)
@@ -119,10 +108,9 @@ mod tests {
     }
 
     #[test]
-    fn both_embedded_files_load_and_name_their_versions() {
+    fn the_embedded_terms_file_loads_and_names_its_version() {
         let vocabulary = Vocabulary::embedded();
         assert!(!vocabulary.terms_version().is_empty());
-        assert!(!vocabulary.aliases_version().is_empty());
     }
 
     #[test]

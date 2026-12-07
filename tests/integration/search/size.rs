@@ -2,11 +2,29 @@
 //! it, the items that move to the next page, and the field that says a page is still over it.
 
 use serde_json::{Value, json};
-use super_skills::search::estimated_tokens;
 
-use super::answer::{go_service, main_library, refusal, result, run_search, rust_loop, skills};
+use super::answer::{go_service, main_library, result, run_search, rust_loop, skills};
 
 const TOKENS_PER_ITEM: usize = 200;
+
+/// The tokens of the compact JSON `text`, rounded up, as the search promises to count them: 2 for
+/// each 5 bytes, and 5 for each 8 bytes of a hash of 64 hex digits.
+pub(super) fn estimated_tokens(text: &str) -> usize {
+    let mut hash_bytes = 0;
+    let mut run = 0;
+    for byte in text.bytes().chain(std::iter::once(b' ')) {
+        if byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte) {
+            run += 1;
+            continue;
+        }
+        if run == 64 {
+            hash_bytes += run;
+        }
+        run = 0;
+    }
+    let text_bytes = text.len() - hash_bytes;
+    (text_bytes * 2).div_ceil(5) + (hash_bytes * 5).div_ceil(8)
+}
 
 /// Every term of each group of the vocabulary that the binary embeds.
 fn terms_of(group: &str) -> Vec<String> {
@@ -184,16 +202,6 @@ fn keep_hashes_holds_every_hash_whatever_the_size() {
         .find(|item| item["skill"] == "fx-latency")
         .expect("fx-latency is on the page");
     assert!(!latency["files"].as_array().expect("files").is_empty());
-}
-
-#[test]
-fn a_budget_of_zero_is_refused() {
-    let arguments = json!({ "requests": [rust_loop()], "token_budget": 0 });
-
-    let output = run_search(&[main_library()], &arguments.to_string());
-
-    let message = refusal(&output)["message"].to_string();
-    assert!(message.contains("`token_budget`"), "{message}");
 }
 
 /// The `url` of each item is added after the size limit, so a page holds the

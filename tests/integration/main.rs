@@ -4,7 +4,7 @@
 mod call;
 mod check;
 mod head_include;
-mod skills_search;
+mod search;
 
 use std::io::Write;
 use std::path::Path;

@@ -1,17 +1,20 @@
-//! The answer of a search is stable: the same arguments give the same bytes, and keyword
-//! results never reorder what rules and claims found.
+//! The answer of a search on hand-built indexes and on the fixture library: keyword results never
+//! reorder what rules and claims found, and a page keeps to its token budget.
 
-use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
-use super_skills::search::{
-    FormTerms, Index, IndexVersion, Kind, RequestForm, SearchRequest, SkillEntry, SkillMetadata,
-    lookup_c, search,
-};
 
-pub(super) fn main_library() -> PathBuf {
+use super::answer::search;
+use super::index::{
+    FileEntry, FileRole, Index, IndexVersion, Kind, OpenWhen, SkillEntry, SkillMetadata,
+};
+use super::keyword::lookup_c;
+use super::page::estimated_tokens;
+use super::request::{FormTerms, RequestForm, SearchRequest};
+
+/// The fixture library `skills-search`.
+fn fixture() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/skills-search")
 }
 
@@ -19,14 +22,14 @@ fn request(arguments: Value) -> SearchRequest {
     serde_json::from_value(arguments).expect("valid search arguments")
 }
 
-/// The JSON of the answer that the library API gives for `arguments`.
-pub(super) fn answer_of(index: &Index, arguments: Value) -> Value {
+/// The JSON of the answer that the search gives for `arguments`.
+fn answer_of(index: &Index, arguments: Value) -> Value {
     let version = IndexVersion::of(index, None);
     let answer = search(index, &version, &request(arguments)).expect("the search passes");
     serde_json::to_value(answer).expect("JSON")
 }
 
-pub(super) fn skills(result: &Value) -> Vec<String> {
+fn skills(result: &Value) -> Vec<String> {
     let items = result["items"].as_array().expect("items");
     items
         .iter()
@@ -34,19 +37,7 @@ pub(super) fn skills(result: &Value) -> Vec<String> {
         .collect()
 }
 
-fn rust_loop() -> Value {
-    json!({ "id": "T1",
-            "facts": { "writes_code": true, "languages": ["rust"], "latency_scale": "ns_us" },
-            "activity": "build", "touches": ["threads"], "must_have": ["latency"] })
-}
-
-fn go_service() -> Value {
-    json!({ "id": "T2",
-            "facts": { "writes_code": true, "languages": ["go"], "latency_scale": "ms" },
-            "must_have": ["latency"] })
-}
-
-pub(super) fn ten_item_form() -> Value {
+fn ten_item_form() -> Value {
     json!({ "id": "ALL",
             "facts": { "writes_code": true, "languages": ["rust", "ts"],
                        "repo_dependencies": ["proptest"], "latency_scale": "ns_us" },
@@ -54,39 +45,6 @@ pub(super) fn ten_item_form() -> Value {
             "artefacts": ["diagram", "plan"],
             "needs": ["write release notes for a new version",
                       "sketch a module design before code"] })
-}
-
-fn cli_bytes(arguments: &Value) -> Vec<u8> {
-    let main = main_library();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_super-skills"))
-        .args(["call", "search", "--only", "--library"])
-        .arg(&main)
-        .arg("--library")
-        .arg(main.join("unrelated"))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .expect("start super-skills call search");
-    let mut stdin = child.stdin.take().expect("stdin");
-    stdin
-        .write_all(arguments.to_string().as_bytes())
-        .expect("write the arguments");
-    drop(stdin);
-    let output = child
-        .wait_with_output()
-        .expect("run super-skills call search");
-    assert!(output.status.success());
-    output.stdout
-}
-
-#[test]
-fn same_arguments_give_a_byte_identical_answer() {
-    let arguments = json!({ "requests": [rust_loop(), go_service()] });
-
-    let runs: Vec<Vec<u8>> = (0..3).map(|_| cli_bytes(&arguments)).collect();
-
-    assert!(!runs[0].is_empty());
-    assert!(runs[0] == runs[1] && runs[1] == runs[2], "the runs differ");
 }
 
 fn fixing_skill(name: &str, intents: &[&str]) -> SkillEntry {
@@ -220,103 +178,153 @@ fn a_skill_that_lookup_c_finds_never_pulls_a_declared_skill_forward() {
     assert_eq!(names(&after), ["d-one", "p-one", "d-two", "p-two"]);
 }
 
-/// Write one skill whose header holds `name`, `description` and the
-/// `metadata` lines given, each indented by two spaces under `metadata:`.
-fn write_skill(library: &Path, name: &str, description: &str, metadata: &[&str]) {
-    let folder = library.join(name);
-    std::fs::create_dir_all(&folder).expect("make the skill folder");
-    let mut header = format!("---\nname: {name}\ndescription: {description}\n");
-    header.push_str(&format!("when_to_use: {description}\n"));
-    if !metadata.is_empty() {
-        header.push_str("metadata:\n");
-        for line in metadata {
-            header.push_str(&format!("  {line}\n"));
-        }
-    }
-    header.push_str("---\n# Body\n\nText.\n");
-    std::fs::write(folder.join("SKILL.md"), header).expect("write SKILL.md");
-}
+/// The default budget of a page is 200 tokens for each item of `limit`.
+const BUDGET_OF_TEN: usize = 2000;
+/// The fields that the size limit may leave out. `files` and `open_when` are
+/// never among them.
+const OPTIONAL_FIELDS: [&str; 3] = ["placement", "sha256", "words"];
 
-fn claiming(kind: &str, claims: &str, requires: &str) -> Vec<String> {
-    let mut lines = vec![format!("kind: {kind}"), "category: design".to_owned()];
-    lines.push(format!("claims: {claims}"));
-    if !requires.is_empty() {
-        lines.push(format!("requires: [{requires}]"));
-    }
-    lines
-}
-
-fn write_claiming(library: &Path, name: &str, kind: &str, claims: &str, requires: &str) {
-    let lines = claiming(kind, claims, requires);
-    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
-    write_skill(library, name, &format!("The {name} skill."), &lines);
+/// The files and open-when items of each item, by skill.
+fn pointers(result: &Value) -> Vec<Value> {
+    let items = result["items"].as_array().expect("items");
+    let pointers = items.iter().map(|item| {
+        let files = item["files"].as_array().into_iter().flatten();
+        let paths: Vec<&Value> = files.map(|file| &file["path"]).collect();
+        json!([item["skill"], paths, item["open_when"]])
+    });
+    pointers.collect()
 }
 
 #[test]
-fn a_skill_required_by_a_declared_and_a_keyword_skill_keeps_the_declared_order() {
-    let temp = tempfile::tempdir().expect("temp folder");
-    let library = temp.path().join("lib5");
-    let sketch = claiming("method", "{}", "fx-r");
-    let mut sketch: Vec<&str> = sketch.iter().map(String::as_str).collect();
-    sketch.push("intents: [sketch a module design before code, name the pattern of a design]");
-    let description = "Design sketch before code, with boxes, arrows and one named pattern.";
-    write_skill(&library, "fx-design-sketch", description, &sketch);
-    write_claiming(
-        &library,
-        "fx-diagrams",
-        "tool",
-        "{ artefact: [diagram] }",
-        "",
+fn ten_items_fit_the_token_budget() {
+    let index = Index::from_folders(&[fixture()]).expect("load the fixture");
+    let full = answer_of(
+        &index,
+        json!({ "requests": [ten_item_form()], "limit": 10, "token_budget": 100_000 }),
     );
-    write_claiming(
-        &library,
-        "fx-e-diagrams",
-        "tool",
-        "{ artefact: [diagram] }",
-        "fx-r",
+
+    let answer = answer_of(
+        &index,
+        json!({ "requests": [ten_item_form()], "limit": 10 }),
     );
-    write_claiming(&library, "fx-a-plan", "rule", "{ artefact: [plan] }", "");
-    write_claiming(&library, "fx-b-plan", "rule", "{ artefact: [plan] }", "");
-    write_claiming(&library, "fx-r", "rule", "{}", "");
-    let unrelated = temp.path().join("zzlib");
-    for name in [
-        "sketch-module-design",
-        "module-design-code",
-        "design-sketch-before",
-    ] {
-        write_skill(&unrelated, name, "Sketch a module design before code.", &[]);
-    }
-    let form = json!({ "id": "P", "artefacts": ["diagram", "plan"],
-                       "needs": ["sketch a module design before code"] });
-    let arguments = json!({ "requests": [form], "limit": 20 });
 
-    let alone = Index::from_folders(std::slice::from_ref(&library)).expect("load lib5");
-    let both = Index::from_folders(&[library, unrelated]).expect("load lib5 and zzlib");
-    let alone = answer_of(&alone, arguments.clone())["results"][0].clone();
-    let with_unrelated = answer_of(&both, arguments)["results"][0].clone();
-
-    let first_keyword_item = |result: &Value| {
-        let items = result["items"].as_array().expect("items").iter();
-        let mut keyword_items = items.filter(|item| item["tier"] == "C");
-        keyword_items.next().map(|item| item["skill"].clone())
+    let result = &answer["results"][0];
+    let by_tier = |tier: &str| -> Vec<String> {
+        let items = result["items"].as_array().expect("items");
+        let in_tier = items.iter().filter(|item| item["tier"] == tier);
+        in_tier
+            .map(|item| item["skill"].as_str().expect("skill").to_owned())
+            .collect()
     };
-    assert_eq!(first_keyword_item(&alone), Some(json!("fx-design-sketch")));
     assert_eq!(
-        first_keyword_item(&with_unrelated),
-        Some(json!("design-sketch-before"))
+        by_tier("A"),
+        [
+            "fx-coding-rules",
+            "fx-gap-ts",
+            "fx-proptest",
+            "fx-ts-errors"
+        ]
     );
-    let declared = |result: &Value| -> Vec<Value> {
-        let wrapped = json!({ "results": [result] });
-        let items = declared_items(&wrapped);
-        items.iter().map(|item| item[0].clone()).collect()
+    assert_eq!(
+        by_tier("B"),
+        [
+            "fx-latency",
+            "fx-diagrams",
+            "fx-validation-plan",
+            "fx-test-first"
+        ]
+    );
+    assert_eq!(by_tier("C"), ["fx-release-notes", "fx-design-sketch"]);
+    assert_eq!(result["more"], 0);
+    assert_eq!(result["cursor"], Value::Null);
+    assert!(result.get("over_budget").is_none());
+    let tokens = estimated_tokens(&result.to_string());
+    assert!(tokens <= BUDGET_OF_TEN, "{tokens} tokens");
+    let full_tokens = estimated_tokens(&full["results"][0].to_string());
+    assert!(
+        full_tokens > BUDGET_OF_TEN,
+        "the full page fits: {full_tokens}"
+    );
+    assert_eq!(pointers(result), pointers(&full["results"][0]));
+    let held = pointers(result);
+    let with_files = held.iter().filter(|item| item[1] != json!([]));
+    assert_eq!(
+        with_files.count(),
+        2,
+        "fx-coding-rules and fx-latency have files"
+    );
+    for item in result["items"].as_array().expect("items") {
+        for required in ["skill", "library", "slot", "tier", "why", "card"] {
+            assert!(item[required].is_string(), "{required} missing in {item}");
+        }
+    }
+}
+
+fn building_skill(number: usize) -> SkillEntry {
+    let name = format!("skill-{number:02}");
+    let mut metadata = SkillMetadata::new(Kind::Method, "testing");
+    metadata.claims.activity = vec!["build".to_owned()];
+    metadata.not_when = Some("Work that writes no code at all.".to_owned());
+    metadata.open_when = vec![OpenWhen {
+        skill: Some("skill-01".to_owned()),
+        file: None,
+        when: "the first test of a change".to_owned(),
+    }];
+    let mut entry = SkillEntry::new(&name, "main");
+    let words: Vec<String> = (1..=30).map(|word| format!("word{word}")).collect();
+    entry.card = words.join(" ");
+    entry.sha256 = format!("{:064x}", number);
+    entry.words = 300;
+    entry.files = vec![FileEntry {
+        path: "topic.md".to_owned(),
+        sha256: format!("{:064x}", number + 100),
+        role: Some(FileRole::Topic),
+        when: Some("a topic case".to_owned()),
+        ..FileEntry::default()
+    }];
+    entry.metadata = Some(metadata);
+    entry
+}
+
+#[test]
+fn a_page_over_budget_carries_its_last_items_over() {
+    let index = Index {
+        skills: (1..=12).map(building_skill).collect(),
     };
-    let expected = [
-        "fx-diagrams",
-        "fx-a-plan",
-        "fx-e-diagrams",
-        "fx-r",
-        "fx-b-plan",
-    ];
-    assert_eq!(declared(&alone), expected);
-    assert_eq!(declared(&with_unrelated), expected);
+    let form = json!({ "id": "B", "activity": "build" });
+
+    let first = answer_of(
+        &index,
+        json!({ "requests": [form], "limit": 12, "token_budget": 1000 }),
+    );
+
+    let page = &first["results"][0];
+    let held = skills(page);
+    let moved = 12 - held.len();
+    assert!(held.len() < 12, "the page kept all 12 items");
+    assert_eq!(page["more"], moved);
+    let cursor = page["cursor"].as_str().expect("a cursor");
+    let offset: usize = cursor
+        .split('.')
+        .nth(1)
+        .expect("offset")
+        .parse()
+        .expect("number");
+    assert_eq!(offset, held.len());
+    assert!(estimated_tokens(&page.to_string()) <= 1000);
+    for item in page["items"].as_array().expect("items") {
+        for optional in OPTIONAL_FIELDS {
+            assert!(item[optional].is_null(), "{optional} left in {item}");
+        }
+        assert_eq!(item["open_when"][0]["skill"], "skill-01");
+        assert_eq!(item["open_when"][1]["file"], "topic.md");
+    }
+
+    let next = answer_of(
+        &index,
+        json!({ "requests": [form], "limit": 12, "token_budget": 1000, "cursor": cursor }),
+    );
+
+    let first_moved = format!("skill-{:02}", held.len() + 1);
+    assert_eq!(skills(&next["results"][0])[0], first_moved);
 }

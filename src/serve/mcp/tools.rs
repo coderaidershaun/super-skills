@@ -222,3 +222,48 @@ impl FactTerm {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::search::SearchRequest;
+
+    fn sorted_keys(value: &Value) -> Vec<&str> {
+        let object = value.as_object().expect("an object");
+        let mut keys: Vec<&str> = object.keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        keys
+    }
+
+    /// The struct that reads the arguments is the one source of their keys: a field added to it
+    /// fails here until the schema declares it.
+    #[test]
+    fn the_search_schema_declares_every_field_of_the_request_of_a_form_and_of_evidence() {
+        let form = json!({ "id": "", "facts": {}, "activity": null, "touches": [], "must_have": [],
+                           "artefacts": [], "needs": [], "evidence": [{ "term": "", "quote": "" }] });
+        let request = json!({ "requests": [form], "limit": null, "cursor": null, "kinds": null,
+                              "categories": null, "token_budget": null, "keep_hashes": false });
+        let read: SearchRequest =
+            serde_json::from_value(request.clone()).expect("every key is a field");
+        let written = serde_json::to_value(read).expect("a request is JSON");
+        assert_eq!(
+            written, request,
+            "a field of the request is missing from this test"
+        );
+
+        let schema = Value::Object((*search(&Terms::embedded()).input_schema).clone());
+
+        let arguments = &schema["properties"];
+        let form_schema = &arguments["requests"]["items"]["properties"];
+        let evidence_schema = &form_schema["evidence"]["items"]["properties"];
+        assert_eq!(sorted_keys(arguments), sorted_keys(&written));
+        assert_eq!(
+            sorted_keys(form_schema),
+            sorted_keys(&written["requests"][0])
+        );
+        assert_eq!(
+            sorted_keys(evidence_schema),
+            sorted_keys(&written["requests"][0]["evidence"][0])
+        );
+    }
+}

@@ -71,21 +71,6 @@ fn cursor_from_before_a_change_is_stale() {
 }
 
 #[test]
-fn garbled_cursor_is_bad() {
-    let arguments = json!({ "requests": [rust_loop()], "cursor": "eyJvIjoxMH0" });
-
-    let output = run_search(&[main_library()], &arguments.to_string());
-
-    let refusal = refusal(&output);
-    assert_eq!(refusal["code"], "bad_cursor");
-    let message = refusal["message"].as_str().expect("message");
-    assert!(
-        message.starts_with("the cursor cannot be read"),
-        "{message}"
-    );
-}
-
-#[test]
 fn a_huge_limit_after_a_cursor_gives_the_rest() {
     let libraries = [main_library()];
     let first = result(

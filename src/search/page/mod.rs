@@ -9,5 +9,6 @@ mod size;
 pub(super) use cursor::CursorKey;
 pub(super) use item::{item, write_confirms};
 pub(super) use order::{first_kept_requirer, order};
-pub use size::estimated_tokens;
+#[cfg(test)]
+pub(super) use size::estimated_tokens;
 pub(super) use size::fit;

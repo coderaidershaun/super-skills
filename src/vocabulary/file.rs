@@ -69,7 +69,6 @@ pub(super) struct ScopeKey {
 
 #[derive(Debug, Deserialize)]
 pub(super) struct AliasesFile {
-    pub(super) version: String,
     pub(super) vocabulary: String,
     pub(super) aliases: Vec<Alias>,
     pub(super) broader_terms: Vec<BroaderTerm>,
@@ -79,7 +78,7 @@ pub(super) struct AliasesFile {
 /// A group of terms, named as both files name it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum TermGroup {
+pub(crate) enum TermGroup {
     Kinds,
     Categories,
     Activities,

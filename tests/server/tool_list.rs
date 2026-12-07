@@ -2,7 +2,6 @@
 //! schema that declares every field a form takes and names the terms of the vocabulary.
 
 use serde_json::{Value, json};
-use super_skills::search::{Evidence, RequestForm, SearchRequest};
 
 use crate::start_server;
 
@@ -85,15 +84,10 @@ async fn the_list_is_small_and_has_no_enum() {
 async fn the_search_schema_declares_every_field_of_the_arguments_and_of_a_form() {
     let tools = tool_list().await;
     let schema = &tool(&tools, "search")["inputSchema"];
-    let form = RequestForm {
-        evidence: vec![Evidence::default()],
-        ..RequestForm::default()
-    };
-    let request = SearchRequest {
-        requests: vec![form],
-        ..SearchRequest::default()
-    };
-    let request = serde_json::to_value(request).expect("a request is JSON");
+    let form = json!({ "id": "", "facts": {}, "activity": null, "touches": [], "must_have": [],
+                       "artefacts": [], "needs": [], "evidence": [{ "term": "", "quote": "" }] });
+    let request = json!({ "requests": [form], "limit": null, "cursor": null, "kinds": null,
+                          "categories": null, "token_budget": null, "keep_hashes": false });
 
     assert_eq!(keys(&schema["properties"]), keys(&request));
     let form_schema = &schema["properties"]["requests"]["items"];

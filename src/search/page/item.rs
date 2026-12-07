@@ -100,8 +100,6 @@ pub(crate) fn item(
         slot: slot(entry, &candidate.needs[0]),
         tier: candidate.tier,
         why: candidate.why.clone(),
-        score: None,
-        best_score: None,
         card: entry.card.clone(),
         not_when: metadata.and_then(|metadata| metadata.not_when.clone()),
         confirm: None,
