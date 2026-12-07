@@ -1,5 +1,5 @@
-//! The served libraries as the tools and the doors read them: opened once from the options of a
-//! door, then read again on each call, so that every tool names one version and one entry for a name.
+//! The libraries that a door opens once and every tool reads again on each call: each tool gets
+//! its version, the entry of a name and the bytes of a file here, so no two tools can disagree.
 
 use std::collections::BTreeSet;
 use std::io;
