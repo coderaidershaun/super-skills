@@ -3,11 +3,10 @@
 
 use yaml_rust2::Yaml;
 
+use super::shown;
 use crate::check::Rule;
 use crate::library::Metadata;
 use crate::vocabulary::{Fact, FactType, Group, Vocabulary};
-
-use super::shown;
 
 /// The fields of `claims`. `facts` takes facts; each other field takes the
 /// terms of the group whose header names it.

@@ -9,13 +9,12 @@ use std::path::{Component, Path, PathBuf};
 use yaml_rust2::Yaml;
 use yaml_rust2::yaml::Hash;
 
+use super::fields::{FILE_INTENT_COUNT, intents_problem};
+use super::{SkillFolder, get, shown, text_list};
 use crate::check::Rule;
 use crate::check::references::KNOWN_SKILLS_TEXT;
 use crate::library::{Metadata, SKILL_FILE};
 use crate::vocabulary::Vocabulary;
-
-use super::fields::{FILE_INTENT_COUNT, intents_problem};
-use super::{SkillFolder, get, shown, text_list};
 
 const ROLES: [&str; 3] = ["topic", "language", "code"];
 
