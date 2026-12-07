@@ -15,6 +15,9 @@ const MAX_COMMENT_LINES: usize = 2;
 /// The folders whose `.rs` files keep to the line limit.
 const SIZED: [&str; 3] = ["src", "tests", "client"];
 
+/// The folder of the shell scripts of the package, which keep to the line limit too.
+const SCRIPTS: &str = "scripts";
+
 /// The folders whose `.rs` files open with a comment.
 const COMMENTED: [&str; 3] = ["src", "tests", "client/src"];
 
@@ -46,23 +49,37 @@ fn folders_below(folder: &Path) -> Vec<PathBuf> {
 fn entries(folder: &Path) -> Vec<PathBuf> {
     fs::read_dir(folder)
         .unwrap_or_else(|error| panic!("cannot list {}: {error}", folder.display()))
-        .map(|entry| entry.expect("an entry of a folder of src").path())
+        .map(|entry| entry.expect("an entry of a folder of the package").path())
         .collect()
 }
 
 #[test]
 fn no_source_file_is_longer_than_the_line_limit() {
-    let too_long: Vec<String> = source_files(&SIZED)
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+
+    let mut too_long: Vec<String> = source_files(&SIZED)
         .iter()
         .filter_map(|file| {
             let lines = file.text.lines().count();
             (lines > MAX_LINES).then(|| format!("{} has {lines} lines", file.path))
         })
         .collect();
+    for script in entries(&root.join(SCRIPTS)) {
+        let lines = fs::read_to_string(&script)
+            .unwrap_or_else(|error| panic!("cannot read {}: {error}", script.display()))
+            .lines()
+            .count();
+        if lines > MAX_LINES {
+            too_long.push(format!(
+                "{} has {lines} lines",
+                script.strip_prefix(root).unwrap_or(&script).display()
+            ));
+        }
+    }
 
     assert!(
         too_long.is_empty(),
-        "a `.rs` file has at most {MAX_LINES} lines, so that a reader can hold the whole of it:\n{}\n\
+        "a `.rs` file or a script has at most {MAX_LINES} lines, so that a reader can hold the whole of it:\n{}\n\
          Split the file by what its parts are for, each part in a file that says so in its opening comment. Do not raise the limit.",
         too_long.join("\n")
     );
