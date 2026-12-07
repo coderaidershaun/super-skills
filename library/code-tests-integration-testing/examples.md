@@ -5,7 +5,7 @@ Rules + checklist: `code-tests-integration-testing/SKILL.md` and `code-tests-int
 ```rust
 // tests/integration/coinbase_ws_feed.rs
 
-use rex::feeds::coinbase::CoinbaseFeed;
+use tradebot::feeds::coinbase::CoinbaseFeed;
 use std::time::Duration;
 use tokio::time::timeout;
 

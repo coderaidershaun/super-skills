@@ -37,8 +37,8 @@ fn strategy_handles_mocked_book() {
 ```rust
 // tests/contract/orderbook_to_strategy.rs
 
-use rex::orderbook::{OrderBook, OrderBookError, Snapshot, Update};
-use rex::strategy::{Event, Strategy};
+use tradebot::orderbook::{OrderBook, OrderBookError, Snapshot, Update};
+use tradebot::strategy::{Event, Strategy};
 
 #[test]
 fn snapshot_arrives_before_any_update() {

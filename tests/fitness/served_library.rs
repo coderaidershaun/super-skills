@@ -7,10 +7,9 @@ use crate::source::rust_files;
 
 /// The names that open the served libraries, list or load their files, or give their version.
 /// `IndexVersion` stands whole, so that no import can give its `of` another name.
-const READS: [&str; 5] = [
+const READS: [&str; 4] = [
     "Libraries",
     "IndexVersion",
-    "from_folders",
     "library_version",
     "served_files",
 ];

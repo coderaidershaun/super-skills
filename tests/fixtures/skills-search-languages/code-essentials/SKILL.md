@@ -1,5 +1,5 @@
 ---
-name: rex-code-essentials
+name: code-essentials
 description: The coding rules that every task that writes code follows, in one page.
 when_to_use: Use when a task writes or changes code in any language.
 metadata:

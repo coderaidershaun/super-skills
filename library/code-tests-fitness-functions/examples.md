@@ -10,7 +10,7 @@ User-named anchor invariant. Canonical fitness test in this codebase.
 // tests/fitness/orderbook_reconstruction.rs
 
 use proptest::prelude::*;
-use rex::orderbook::{OrderBook, Side, Snapshot, Update};
+use tradebot::orderbook::{OrderBook, Side, Snapshot, Update};
 
 fn arb_update() -> impl Strategy<Value = Update> {
     (

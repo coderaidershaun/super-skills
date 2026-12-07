@@ -123,7 +123,7 @@ An orchestrator calls `search`, then `describe`, then `ingest`, then reads the f
 ```console
 $ echo '{"requests":[{"id":"t1","facts":{"writes_code":true,"languages":["rust"]},"activity":"build"}]}' \
     | super-skills call search
-{"index_version":"sha256:15226ce6520c98ea43f8b677ed49c9a5f49ab526f0907c83c9ecf7798b4982fa","results":[{"request":"t1","items":[
+{"index_version":"sha256:6482e1c2f2fac9fab1d4ac038f0515a6fb64d1d29da957b98ee9c8fe794f5d3a","results":[{"request":"t1","items":[
   {"skill":"code-essentials",…,"tier":"A","why":"rule: writes_code=true",…,"files":[{"path":"rust.md","role":"language","language":"rust",…}],"open_when":[…]},
   {"skill":"code-tdd",…,"tier":"B","why":"declared: activity build; scope met",…,"files":[{"path":"rust.md","role":"language","language":"rust",…}],"open_when":[{"file":"deep-modules.md","when":"you look for deep modules while you plan"},…]}],
   "more":0,"cursor":null,"gaps":[],"unrecognised":[],"dropped":[]}]}
@@ -135,7 +135,7 @@ The tier says which lookup found the skill. Tier A matched the facts that the sk
 
 ```console
 $ echo '{"skills":["code-tdd"]}' | super-skills call describe
-{"version":"sha256:15226ce6…","skills":[{"skill":"code-tdd","library":"super-skills","url":"skill://super-skills/testing/code-tdd/SKILL.md",
+{"version":"sha256:6482e1c2…","skills":[{"skill":"code-tdd","library":"super-skills","url":"skill://super-skills/testing/code-tdd/SKILL.md",
   "description":"This skill gives test-driven development with a red-green-refactor loop.",…,"words":751,"files":[
   {"path":"deep-modules.md","role":"topic","when":"you look for deep modules while you plan","words":102,…},…,
   {"path":"rust.md","role":"language","language":"rust","words":34,…},…]}],"more":[]}
@@ -144,9 +144,9 @@ $ echo '{"skills":["code-tdd"]}' | super-skills call describe
 **3. Ingest** the chosen files. `root` is the absolute path of the project. `version` binds the call to the search: if the library changed since, `ingest` refuses with `changed`.
 
 ```console
-$ echo '{"root":"/path/to/project","version":"sha256:15226ce6520c98ea43f8b677ed49c9a5f49ab526f0907c83c9ecf7798b4982fa","items":[{"skill":"code-tdd","file":"SKILL.md"},{"skill":"code-tdd","file":"rust.md"}]}' \
+$ echo '{"root":"/path/to/project","version":"sha256:6482e1c2f2fac9fab1d4ac038f0515a6fb64d1d29da957b98ee9c8fe794f5d3a","items":[{"skill":"code-tdd","file":"SKILL.md"},{"skill":"code-tdd","file":"rust.md"}]}' \
     | super-skills call ingest
-{"version":"sha256:15226ce6…","dir":"/path/to/project/.super-skills/15226ce6520c","files":[
+{"version":"sha256:6482e1c2…","dir":"/path/to/project/.super-skills/6482e1c2f2fa","files":[
   {"skill":"code-tdd","file":"SKILL.md","sha256":"ef5c4297…"},
   {"skill":"code-tdd","file":"rust.md","sha256":"3fbd5cf0…"}]}
 ```
@@ -156,7 +156,7 @@ $ echo '{"root":"/path/to/project","version":"sha256:15226ce6520c98ea43f8b677ed4
 **4. Read** a file under `dir`, or give its path to the worker.
 
 ```console
-$ head -3 /path/to/project/.super-skills/15226ce6520c/code-tdd/rust.md
+$ head -3 /path/to/project/.super-skills/6482e1c2f2fa/code-tdd/rust.md
 # Test-Driven Development: Rust
 
 Rust form of rules in `code-tdd/SKILL.md` and its topic files.
@@ -214,7 +214,7 @@ Then serve the folder with `--library`. Both `mcp` and `call` take the same thre
 
 ```console
 $ echo '{}' | super-skills call head --library my-skills
-{"protocol":"skills/2","library":"my-skills","version":"sha256:46ac3360…","skills":30,"vocabulary":"2","engine":"super-skills/0.1.0 sqlite/3.54.1"}
+{"protocol":"skills/2","library":"my-skills","version":"sha256:85448d31…","skills":30,"vocabulary":"2","engine":"super-skills/0.1.0 sqlite/3.54.1"}
 ```
 
 The `library` of a skill is the base name of its folder. To serve the folder in a harness, add `"--library"` and the folder's absolute path to the `args` of the `super-skills` entry in the file that `init` wrote. Running `init` again replaces that entry whole and drops the option.

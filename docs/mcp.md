@@ -32,7 +32,7 @@ The server offers tools only. Its `instructions` tell a model the order above in
 - The annotations let a headless run call each tool with no approval. `head`, `search` and `describe` have `readOnlyHint: true`, `idempotentHint: true` and `openWorldHint: false` (closed world: they touch nothing outside the server). `ingest` has `readOnlyHint: false`, `destructiveHint: false`, `idempotentHint: true` and `openWorldHint: false`.
 - Sizes: `tools/list` is at most 6,000 bytes. `ingest` answers at most 10,000 bytes. `head` does not bound its answer; over the embedded library, with every part of `include`, it answers about 7,400 bytes. `describe` answers at most 10,000 bytes, except one skill whose detail alone is larger; see `describe` below. The result of one `search` form is at most 2.5 bytes for each token of its `token_budget`, which is 5,000 bytes at the default budget of 2,000 tokens for a page of 10. Two things are not counted in that bound: the `url` of each item, and a page marked `over_budget`, which is over it.
 
-Some harnesses move a tool result over 10,240 bytes to a file and give the model only its path. Two `search` forms at the default budget, with the `url` of each item, can pass that size: two forms over the test library of this repo, `tests/fixtures/rex-0.18.0/library` with 25 skills, answered 10,434 bytes. On such a harness, send one form in each `search` call, or lower `token_budget`.
+Some harnesses move a tool result over 10,240 bytes to a file and give the model only its path. Two `search` forms at the default budget can pass that size, because the bound above is 5,000 bytes for each form before the `url` of each of its items. On such a harness, send one form in each `search` call, or lower `token_budget`.
 
 | Code | When | What the caller does |
 | --- | --- | --- |
@@ -111,10 +111,10 @@ One call copies at most 50 files. More refuses with `bad_arguments`, and the mes
 <root>/
   <store>/                    .super-skills by default, or --store
     .gitignore                the one line *
-    aee454f5cb80/             the first 12 hex digits of version: this is dir
-      rex-code-tdd/
+    5fd1754111fd/             the first 12 hex digits of version: this is dir
+      fx-coding-rules/
         SKILL.md
-        mocking.md
+        rust.md
 ```
 
 A path in the store always holds the same bytes, because the folder name comes from the library version, and that version is a hash of every served file. So two jobs at once cannot change each other's files, and there is no manifest. When the library changes, its files go to a new version folder, and the old one stays until a person deletes it.
@@ -125,51 +125,53 @@ The text of a skill points to another file as `<skill>/<file>.md`. That is a pat
 
 ## A worked session
 
-These calls go to a server started with `--only --library tests/fixtures/rex-0.18.0/library`. The project is at `/work/app`. Long answers are cut, and `…` marks each cut.
+These calls go to a server started with `--only --library tests/fixtures/skills-search`, a folder of 15 test skills of this repo. The project is at `/work/app`. Long answers are cut, and `…` marks each cut.
 
 1. Read the library version.
 
    ```json
    → head {}
-   ← {"protocol":"skills/2","library":"library","version":"sha256:aee454f5cb8050b0f8e7b34536df6a56ea086628ae357dd6505b2d4b28d1233e","skills":25,"vocabulary":"2","engine":"super-skills/0.1.0 sqlite/3.54.1"}
+   ← {"protocol":"skills/2","library":"skills-search","version":"sha256:5fd1754111fdc79505c52648a65a3166e2f9c4ea774fb629d7d4c57eb71f1f8d","skills":15,"vocabulary":"2","engine":"super-skills/0.1.0 sqlite/3.54.1"}
    ```
 
 2. Search with one form for the task. `facts` holds what is true of the task, `activity` is a term of the vocabulary, and `needs` holds the task's own words for a keyword search.
 
    ```json
    → search {"requests":[{"id":"t1","facts":{"writes_code":true},"activity":"fix","needs":["write the failing test first"]}],"limit":3}
-   ← {"index_version":"sha256:aee454f5…","results":[{"request":"t1","items":[
-       {"skill":"rex-code-essentials","url":"skill://library/coding-standards/rex-code-essentials/SKILL.md","tier":"A",…},
-       {"skill":"rex-code-tdd","url":"skill://library/testing/rex-code-tdd/SKILL.md","tier":"B",…}],"more":2,…}]}
+   ← {"index_version":"sha256:5fd17541…","results":[{"request":"t1","items":[
+       {"skill":"fx-coding-rules","library":"skills-search","url":"skill://skills-search/coding-standards/fx-coding-rules/SKILL.md","kind":"rule","category":"coding-standards","slot":"rule","tier":"A",…},
+       {"skill":"fx-debugging","library":"skills-search","url":"skill://skills-search/testing/fx-debugging/SKILL.md","kind":"method","category":"testing","slot":"method","tier":"B",…},
+       {"skill":"fx-test-first","library":"skills-search","url":"skill://skills-search/testing/fx-test-first/SKILL.md","kind":"method","category":"testing","slot":"method","tier":"B",…}],"more":1,…}]}
    ```
 
 3. Describe a candidate to decide which of its files the worker needs.
 
    ```json
-   → describe {"skills":["rex-code-tdd"]}
-   ← {"version":"sha256:aee454f5…","skills":[{"skill":"rex-code-tdd","library":"library",
-       "url":"skill://library/testing/rex-code-tdd/SKILL.md","kind":"method","category":"testing",
-       "sha256":"e7071f19…","words":748,"files":[
-       {"path":"mocking.md","role":"topic","when":"a test crosses to an outside API or database, depends on time or randomness, or crosses the file system","words":243,"sha256":"621a5210…"},…]}],"more":[]}
+   → describe {"skills":["fx-coding-rules"]}
+   ← {"version":"sha256:5fd17541…","skills":[{"skill":"fx-coding-rules","library":"skills-search",
+       "url":"skill://skills-search/coding-standards/fx-coding-rules/SKILL.md","description":"Rules for names, types and function signatures in any language.",…,
+       "kind":"rule","category":"coding-standards",…,"sha256":"4f1cae6d…","words":14,"files":[
+       {"path":"go.md","role":"language","language":"go","words":12,"sha256":"fc858c2e…"},
+       {"path":"rust.md","role":"language","language":"rust","words":9,"sha256":"123ebac7…"}]}],"more":[]}
    ```
 
 4. Ingest the chosen files, bound to the version that you searched.
 
    ```json
-   → ingest {"root":"/work/app","version":"sha256:aee454f5cb8050b0f8e7b34536df6a56ea086628ae357dd6505b2d4b28d1233e",
-             "items":[{"skill":"rex-code-tdd","file":"SKILL.md"},{"skill":"rex-code-tdd","file":"mocking.md"}]}
-   ← {"version":"sha256:aee454f5…","dir":"/work/app/.super-skills/aee454f5cb80","files":[
-       {"skill":"rex-code-tdd","file":"SKILL.md","sha256":"e7071f19…"},
-       {"skill":"rex-code-tdd","file":"mocking.md","sha256":"621a5210…"}]}
+   → ingest {"root":"/work/app","version":"sha256:5fd1754111fdc79505c52648a65a3166e2f9c4ea774fb629d7d4c57eb71f1f8d",
+             "items":[{"skill":"fx-coding-rules","file":"SKILL.md"},{"skill":"fx-coding-rules","file":"rust.md"}]}
+   ← {"version":"sha256:5fd1754111fdc79505c52648a65a3166e2f9c4ea774fb629d7d4c57eb71f1f8d","dir":"/work/app/.super-skills/5fd1754111fd","files":[
+       {"skill":"fx-coding-rules","file":"SKILL.md","sha256":"4f1cae6d…"},
+       {"skill":"fx-coding-rules","file":"rust.md","sha256":"123ebac7…"}]}
    ```
 
 5. Read a file under `dir`, or give its path to the worker.
 
    ```console
-   $ head -3 /work/app/.super-skills/aee454f5cb80/rex-code-tdd/SKILL.md
+   $ head -3 /work/app/.super-skills/5fd1754111fd/fx-coding-rules/SKILL.md
    ---
-   name: rex-code-tdd
-   description: >
+   name: fx-coding-rules
+   description: Rules for names, types and function signatures in any language.
    ```
 
 ## Why there are no prompts, no resources and no `get`
@@ -196,7 +198,7 @@ async fn skills_for_one_task(root: &str) -> Result<(), Box<dyn std::error::Error
     // `is_error` is the `isError` mark; `text` is the one JSON text block.
     assert!(!found.is_error, "{}", found.text);
 
-    // The embedded library names its skills with no `rex-` prefix.
+    // Copy the files of one skill of the embedded library.
     let copied = server
         .call("ingest", json!({ "root": root, "items": [{ "skill": "code-tdd" }] }))
         .await?;

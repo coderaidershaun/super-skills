@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::answer::{result, skills};
 
-/// A local folder: `plain-notes` has no `metadata`, `rex-code-tdd` declares the activity `build`.
+/// A local folder: `plain-notes` has no `metadata`, `code-tdd` declares the activity `build`.
 fn local_library() -> [PathBuf; 1] {
     [Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/skills-local")]
 }
@@ -59,5 +59,5 @@ fn a_skill_with_no_metadata_is_found_by_keyword_on_its_name_description_and_when
     let declared_only =
         json!({ "id": "T1", "facts": { "writes_code": true }, "activity": "build" });
     let declared = result(&local_library(), &json!({ "requests": [declared_only] }));
-    assert_eq!(skills(&declared), ["rex-code-tdd"]);
+    assert_eq!(skills(&declared), ["code-tdd"]);
 }

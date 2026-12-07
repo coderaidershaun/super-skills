@@ -20,7 +20,7 @@ fn code_in(languages: &[&str]) -> Value {
 fn typescript_finds_the_typescript_gap_skill_beside_the_digest() {
     let answer = result(&[languages_library()], &code_in(&["typescript"]));
 
-    assert_eq!(skills(&answer), ["rex-code-essentials", "rex-gap-ts"]);
+    assert_eq!(skills(&answer), ["code-essentials", "gap-ts"]);
     assert_eq!(field(&answer, "tier"), ["A", "A"]);
     assert_eq!(
         answer["items"][1]["why"],
@@ -36,7 +36,7 @@ fn each_full_name_of_a_language_is_read_as_its_short_name() {
 
     let answer = result(&[languages_library()], &code_in(&full_names));
 
-    assert_eq!(skills(&answer), ["rex-code-essentials"]);
+    assert_eq!(skills(&answer), ["code-essentials"]);
     assert_eq!(answer["unrecognised"], json!([]));
     let gaps = answer["gaps"].as_array().expect("gaps is a list");
     let needs: Vec<&str> = gaps
@@ -59,7 +59,7 @@ fn each_full_name_of_a_language_is_read_as_its_short_name() {
 fn a_language_that_is_neither_a_value_nor_an_alias_is_unrecognised() {
     let answer = result(&[languages_library()], &code_in(&["cobol", "TypeScript"]));
 
-    assert_eq!(skills(&answer), ["rex-code-essentials", "rex-gap-ts"]);
+    assert_eq!(skills(&answer), ["code-essentials", "gap-ts"]);
     assert_eq!(answer["unrecognised"], json!(["languages:cobol"]));
 }
 
@@ -75,7 +75,7 @@ fn a_language_named_twice_counts_once() {
 fn rust_is_a_gap_like_any_language_when_no_served_skill_names_it() {
     let answer = result(&[languages_library()], &code_in(&["rust"]));
 
-    assert_eq!(skills(&answer), ["rex-code-essentials"]);
+    assert_eq!(skills(&answer), ["code-essentials"]);
     assert_eq!(
         answer["gaps"],
         json!([{ "need": "languages:rust", "reason": "no skill claims the language rust" }])

@@ -1,5 +1,5 @@
 ---
-name: rex-code-tdd
+name: code-tdd
 description: This repo's fork of the test-first method, with its own rules for fixtures.
 when_to_use: Use when you build or fix code in this repo test first.
 metadata:

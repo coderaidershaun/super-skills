@@ -59,7 +59,7 @@ Nothing else is set aside. The test applies these to the answer of rex, then com
 - The embedded library is `library/` of this repo and is named `super-skills`. rex embedded `plugin/library`, named it `super-rex`, and joined the listed skills of `plugin/skills`.
 - With `--library` folders, the embedded library comes last unless `--only` is given. In rex, folders replaced it. Each test serves its folders with `--only`.
 - A folder with no `vocab/terms.json` beside it answers `vocabulary: "2"` and the version of the binary's vocabulary. rex answered `null` and another `version`. A broken `terms.json` beside a folder is no longer an error.
-- A language named only by a file or by `scope.languages` now counts as covered (D7). Two ported expectations changed for it, in `tests/contract/skills_search/loader_lookups.rs` and `tests/integration/skills_search/answer.rs`.
+- A language named only by a file or by `scope.languages` now counts as covered (D7). Two ported expectations changed for it, in `src/search/claims_tests.rs` and `tests/integration/search/language_files.rs`.
 - `url` is not counted by the size limit, so a page can be larger than its `token_budget` estimate by the bytes of its urls: the request adds `url` after the limit so that it never changes which items a page holds.
 - `tree` lists the skills that `names` lists, less a skill with no readable `metadata`, which has no category.
 - A missing `--library` folder exits 2 with one `error:` line on stderr. rex serve exited 1 at start.

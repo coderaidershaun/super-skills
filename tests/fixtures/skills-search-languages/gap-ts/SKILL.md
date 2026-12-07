@@ -1,5 +1,5 @@
 ---
-name: rex-gap-ts
+name: gap-ts
 description: What TypeScript lacks that Rust gives by default, and the rule for each gap.
 when_to_use: Use when a task writes TypeScript code.
 metadata:
