@@ -7,6 +7,7 @@ mod head;
 mod ingest;
 mod mcp;
 mod search;
+mod store;
 
 pub(crate) use call::run as call;
 pub(crate) use mcp::run as mcp;
