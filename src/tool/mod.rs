@@ -1,8 +1,12 @@
 //! The tools behind both doors: one function takes a tool's name and its JSON arguments and
 //! gives the answer or a refusal of the form `{code, message}`.
 
+mod describe;
 mod head;
+mod ingest;
 mod search;
+
+use std::path::PathBuf;
 
 use serde::Serialize;
 use serde_json::Value;
@@ -14,6 +18,8 @@ use crate::engine::library::{Embedded, Libraries, LibraryError};
 #[derive(Debug)]
 pub(crate) struct Served {
     libraries: Libraries,
+    /// Where `ingest` writes, relative to the `root` of each call.
+    store: PathBuf,
 }
 
 impl Served {
@@ -30,7 +36,11 @@ impl Served {
             Embedded::Last
         };
         let libraries = Libraries::open(&options.libraries, embedded)?;
-        Ok(Served { libraries })
+        let store = options
+            .store
+            .clone()
+            .unwrap_or_else(|| PathBuf::from(".super-skills"));
+        Ok(Served { libraries, store })
     }
 }
 
@@ -59,6 +69,8 @@ pub(crate) fn tool(served: &Served, name: &str, arguments: &Value) -> Result<Val
     match name {
         "head" => head::head(&served.libraries, arguments),
         "search" => search::search(&served.libraries, arguments),
+        "describe" => describe::describe(&served.libraries, arguments),
+        "ingest" => ingest::ingest(&served.libraries, &served.store, arguments),
         other => Err(ToolError::new("unknown_tool", format!("no tool {other}"))),
     }
 }
