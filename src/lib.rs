@@ -5,13 +5,11 @@
 //! Never: answer the same request in two ways over the same version of the library.
 //! Never: let a harness list the skills of the library as skills of its own.
 
-pub mod call;
 pub mod check;
 pub mod init;
 pub(crate) mod library;
-pub mod mcp;
 pub mod search;
-pub mod tool;
+pub mod serve;
 pub(crate) mod vocabulary;
 
 use std::path::PathBuf;

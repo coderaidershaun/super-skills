@@ -6,8 +6,8 @@ use std::process::ExitCode;
 
 use serde_json::Value;
 
+use super::{Served, ToolError, fail, tool};
 use crate::ServeOptions;
-use crate::tool::{Served, ToolError, fail, tool};
 
 /// The exit code of an answer, of a refusal, and of wrong use of the command.
 const ANSWERED: u8 = 0;

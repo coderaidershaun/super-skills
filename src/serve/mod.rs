@@ -1,9 +1,11 @@
 //! The tools behind both doors: one function takes a tool's name and its JSON arguments and
 //! gives the answer or a refusal of the form `{code, message}`, which both doors write alike.
 
+pub mod call;
 mod describe;
 mod head;
 mod ingest;
+pub mod mcp;
 mod search;
 
 use std::io::{self, Write};

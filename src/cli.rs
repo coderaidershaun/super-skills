@@ -81,8 +81,8 @@ impl From<HarnessArg> for Harness {
 /// Parses the arguments of the process and runs the chosen command.
 pub fn run() -> ExitCode {
     match Cli::parse().command {
-        Command::Mcp(serve) => super_skills::mcp::run(&serve.into()),
-        Command::Call { tool, serve } => super_skills::call::run(&tool, &serve.into()),
+        Command::Mcp(serve) => super_skills::serve::mcp::run(&serve.into()),
+        Command::Call { tool, serve } => super_skills::serve::call::run(&tool, &serve.into()),
         Command::Init { harness, dry_run } => {
             let mode = if dry_run {
                 InitMode::DryRun
