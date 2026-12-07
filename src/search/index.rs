@@ -178,7 +178,7 @@ impl Index {
 impl IndexVersion {
     /// The version that `head` reports, built from the files the index read:
     /// `SKILL.md` and every other file of each served entry, then
-    /// `vocabulary`, the vocabulary version beside the first folder.
+    /// `vocabulary`, the version of the vocabulary that the caller holds.
     #[must_use]
     pub fn of(index: &Index, vocabulary: Option<&str>) -> IndexVersion {
         let mut files = Vec::new();

@@ -12,6 +12,9 @@ mod page;
 mod request;
 mod response;
 
+// A `pub use` name is lent to the tests of this package and is no promise of the crate (see
+// `src/lib.rs`); `tests/fitness/public_surface.rs` holds the list. A name that only the crate reads
+// is `pub(crate)`.
 pub use answer::search;
 pub use claims::{language_gaps, lookup_a, lookup_b, required_skills};
 pub use files::choose_files;
