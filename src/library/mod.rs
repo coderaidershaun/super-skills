@@ -192,7 +192,7 @@ impl Library {
         match self {
             Library::Embedded => {
                 let mut names: Vec<String> = embedded_files()
-                    .filter(|(_, file, _)| file == "SKILL.md")
+                    .filter(|(_, file, _)| file == SKILL_FILE)
                     .map(|(skill, _, _)| skill)
                     .collect();
                 names.sort();
@@ -290,7 +290,7 @@ fn embedded_files() -> impl Iterator<Item = (String, String, &'static [u8])> {
         .collect();
     let skills: Vec<String> = all
         .iter()
-        .filter(|(_, file, _)| file == "SKILL.md")
+        .filter(|(_, file, _)| file == SKILL_FILE)
         .map(|(skill, _, _)| skill.clone())
         .collect();
     all.into_iter()

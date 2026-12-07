@@ -5,9 +5,8 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, ErrorKind, Write};
 use std::path::Path;
 
-use sha2::{Digest, Sha256};
-
 use super::ToolError;
+use crate::library::sha256_hex;
 
 /// The store is a cache, never a part of the project's history.
 const GITIGNORE: &[u8] = b"*\n";
@@ -19,13 +18,6 @@ pub(super) struct Copy<'a> {
     pub(super) file: &'a str,
     pub(super) bytes: Vec<u8>,
     pub(super) sha256: String,
-}
-
-pub(super) fn sha256_hex(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
 }
 
 /// Writes each copy that the store lacks, below `version_folder` of `root`, after checking the

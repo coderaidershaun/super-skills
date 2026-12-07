@@ -23,6 +23,9 @@ use serde_json::Value;
 use crate::search::SearchError;
 use served::Served;
 
+/// The most bytes of one answer, so that no harness diverts it to a file.
+const MAX_ANSWER_BYTES: usize = 10_000;
+
 /// The options that `mcp` and `call` share (D3).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ServeOptions {

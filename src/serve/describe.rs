@@ -4,13 +4,10 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::ToolError;
 use super::served::{Scan, Served};
+use super::{MAX_ANSWER_BYTES, ToolError};
 use crate::library::ReadError;
 use crate::search::{Claims, FileEntry, FileRole, Kind, OpenWhen, Placement, Scope, SkillEntry};
-
-/// The most bytes of one answer, so that no harness diverts it to a file.
-const MAX_ANSWER_BYTES: usize = 10_000;
 
 /// The arguments of a call, as they arrive.
 #[derive(Debug, Deserialize)]
@@ -122,13 +119,6 @@ impl<'a> SkillDetail<'a> {
     fn of(scan: &Scan, entry: &'a SkillEntry) -> Result<SkillDetail<'a>, ToolError> {
         let metadata = entry.metadata.as_ref();
         let category = metadata.map(|metadata| metadata.category.as_str());
-        let url = match category {
-            Some(category) => format!(
-                "skill://{}/{category}/{}/SKILL.md",
-                entry.library, entry.name
-            ),
-            None => format!("skill://{}/{}/SKILL.md", entry.library, entry.name),
-        };
         let files = entry
             .files
             .iter()
@@ -137,7 +127,7 @@ impl<'a> SkillDetail<'a> {
         Ok(SkillDetail {
             skill: &entry.name,
             library: &entry.library,
-            url,
+            url: entry.url(),
             description: &entry.description,
             when_to_use: &entry.when_to_use,
             kind: metadata.map(|metadata| metadata.kind),

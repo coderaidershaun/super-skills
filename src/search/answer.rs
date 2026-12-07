@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use super::claims::{language_gaps, lookup_a, lookup_b, required_skills};
-use super::index::{Index, IndexVersion, SkillEntry};
+use super::index::{Index, IndexVersion, SkillEntry, skill_url};
 use super::keyword::{KeywordSettings, lookup_c_at_ratio};
 use super::page::{CursorKey, first_kept_requirer, fit, item, order, write_confirms};
 use super::request::{FormTerms, MAX_NEEDS, Need, RequestForm, SearchRequest, TextQuery};
@@ -145,14 +145,8 @@ fn answer_form(
 /// which items the page holds.
 fn write_urls(page: &mut [Item]) {
     for item in page {
-        let category = item
-            .category
-            .as_ref()
-            .map_or_else(String::new, |category| format!("{category}/"));
-        item.url = Some(format!(
-            "skill://{}/{category}{}/SKILL.md",
-            item.library, item.skill
-        ));
+        let url = skill_url(&item.library, item.category.as_deref(), &item.skill);
+        item.url = Some(url);
     }
 }
 

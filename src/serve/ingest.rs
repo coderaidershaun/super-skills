@@ -6,20 +6,17 @@ use std::path::{Component, Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::ToolError;
 use super::served::{Scan, Served};
-use super::store::{Copy, sha256_hex, store_copies};
-use crate::library::ReadError;
+use super::store::{Copy, store_copies};
+use super::{MAX_ANSWER_BYTES, ToolError};
+use crate::library::{ReadError, SKILL_FILE, sha256_hex};
 use crate::search::SkillEntry;
 
 /// The most files of one call. With names of usual length, 50 entries of `{skill, file, sha256}`
 /// stay under 10,000 bytes; the size check of the answer covers long names.
 const MAX_FILES: usize = 50;
-/// The most bytes of one answer, so that no harness diverts it to a file.
-const MAX_ANSWER_BYTES: usize = 10_000;
 /// The hex digits of the library version that name its folder in the store.
 const VERSION_DIGITS: usize = 12;
-const SKILL_FILE: &str = "SKILL.md";
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]

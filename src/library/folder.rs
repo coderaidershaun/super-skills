@@ -4,6 +4,8 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
+use super::SKILL_FILE;
+
 /// A skill folder name: lower-case letters, digits and hyphens.
 pub(super) fn is_skill_name(name: &str) -> bool {
     !name.is_empty()
@@ -34,7 +36,7 @@ pub(super) fn is_real_folder(folder: &Path) -> bool {
 }
 
 pub(super) fn has_real_skill_file(folder: &Path) -> bool {
-    fs::symlink_metadata(folder.join("SKILL.md")).is_ok_and(|meta| meta.is_file())
+    fs::symlink_metadata(folder.join(SKILL_FILE)).is_ok_and(|meta| meta.is_file())
 }
 
 /// The served set of one skill folder: every real file below it, as a path
