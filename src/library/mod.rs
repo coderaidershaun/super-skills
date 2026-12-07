@@ -1,6 +1,7 @@
 //! Where skills come from and how the header of a `SKILL.md` is read: the folders and the embedded
 //! copy in priority order, with shadowing and the hash of every served file.
 
+// SMELL: the check names this child for the paths of the embedded library; the root file should give them.
 pub(crate) mod bundle;
 mod folder;
 mod hash;
