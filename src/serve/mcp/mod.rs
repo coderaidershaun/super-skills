@@ -10,8 +10,7 @@ use rmcp::ServiceExt;
 use rmcp::service::{QuitReason, ServerInitializeError};
 use rmcp::transport::stdio;
 
-use super::{Served, fail};
-use crate::ServeOptions;
+use super::{ServeOptions, Served, fail};
 use door::Door;
 
 /// The exit code of a server that could not run, and of wrong use of the command.
@@ -19,7 +18,7 @@ const FAILED: u8 = 1;
 const WRONG_USE: u8 = 2;
 
 /// Serves the four tools over MCP on stdio until stdin closes, then returns 0.
-pub fn run(options: &ServeOptions) -> ExitCode {
+pub(crate) fn run(options: &ServeOptions) -> ExitCode {
     if options.only_given_libraries && options.libraries.is_empty() {
         return fail(
             "--only leaves no library; give at least one --library",

@@ -1,12 +1,15 @@
 //! Serves the tools through two doors: one function takes a tool's name and its JSON arguments and
 //! gives the answer or a refusal of the form `{code, message}`, which both doors write alike.
 
-pub mod call;
+mod call;
 mod describe;
 mod head;
 mod ingest;
-pub mod mcp;
+mod mcp;
 mod search;
+
+pub(crate) use call::run as call;
+pub(crate) use mcp::run as mcp;
 
 use std::io::{self, Write};
 use std::path::PathBuf;
@@ -15,8 +18,18 @@ use std::process::ExitCode;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::ServeOptions;
 use crate::library::{Embedded, Libraries, LibraryError};
+
+/// The options that `mcp` and `call` share (D3).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct ServeOptions {
+    /// Folders of skill folders, in the order given: an earlier folder hides a later one.
+    pub libraries: Vec<PathBuf>,
+    /// Leave the embedded library out.
+    pub only_given_libraries: bool,
+    /// Where `ingest` writes; `None` means `.super-skills`.
+    pub store: Option<PathBuf>,
+}
 
 /// The libraries that every tool reads, opened once from the options of a door.
 #[derive(Debug)]

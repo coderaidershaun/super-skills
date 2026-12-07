@@ -6,17 +6,16 @@ mod metadata;
 mod optional_file;
 mod references;
 mod rules;
-pub mod skills;
+mod skills;
 mod stdout;
-
-pub use references::KnownSkills;
-pub use rules::{Finding, Rule, Skill, SkillFile, check_skill};
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use crate::search;
+use references::KnownSkills;
+use rules::Rule;
 use stdout::StdoutError;
 
 /// The exit code when a rule is broken or a path cannot be checked.
@@ -27,7 +26,7 @@ const WRONG_USE: u8 = 2;
 /// Checks the skills of `folder`: prints `ok <path>` for each skill that passes and
 /// `<path>: <rule>: <what is wrong>` for each finding on stdout. A finding or a path that cannot
 /// be checked gives one `error:` line on stderr and exit 1; a file that is not `SKILL.md` exit 2.
-pub fn run(folder: &Path) -> ExitCode {
+pub(crate) fn run(folder: &Path) -> ExitCode {
     // The paths printed are the paths as written, so they are joined to no folder.
     match skills::run(Path::new(""), &[folder.to_path_buf()]) {
         Ok(()) => ExitCode::SUCCESS,

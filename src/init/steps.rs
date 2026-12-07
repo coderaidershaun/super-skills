@@ -5,7 +5,7 @@ use std::path::Path;
 
 use toml_edit::{DocumentMut, Item, Table};
 
-use crate::Harness;
+use super::Harness;
 
 /// The lines to print, each without its newline; `project` is the absolute path of the project.
 pub(super) fn lines(harness: Harness, project: &Path, store: &str) -> Vec<String> {

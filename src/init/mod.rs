@@ -8,8 +8,22 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use crate::{Harness, InitMode};
 use registration::{Form, ParseError};
+
+/// The agent harness that `init` registers the server in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Harness {
+    Claude,
+    Codex,
+    Agy,
+}
+
+/// Whether `init` writes its files or only names them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum InitMode {
+    Write,
+    DryRun,
+}
 
 /// The files of one harness, relative to the project.
 struct Layout {
@@ -72,7 +86,7 @@ struct FileWrite {
 }
 
 /// Registers the server for one harness and returns the exit code.
-pub fn run(harness: Harness, mode: InitMode) -> ExitCode {
+pub(crate) fn run(harness: Harness, mode: InitMode) -> ExitCode {
     match init(harness, mode) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
