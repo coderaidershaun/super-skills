@@ -1,5 +1,9 @@
-//! Library crate of super-skills: the engine, the four tools and the entry function of each command.
-//! The types here are the arguments of those entry functions, so `src/cli.rs` converts into them.
+//! Serves a library of skills to agent orchestrators and finds the skills of a task with a deterministic search.
+//! This root of the library crate declares the module of each command and holds the types that their entry functions take.
+//!
+//! Priorities, in order: correctness (the deterministic match of skills to a task, by the search and over MCP), simplicity, extensibility (programming languages of the library, agent harnesses).
+//! Never: answer the same request in two ways over the same version of the library.
+//! Never: let a harness list the skills of the library as skills of its own.
 
 pub mod call;
 pub mod check;
