@@ -2,7 +2,7 @@
 //! check and its gaps, `requires`, and unrecognised words.
 
 use serde_json::{Value, json};
-use super_skills::engine::search::{
+use super_skills::search::{
     AskedTerm, FormTerms, Found, Gap, Index, Kind, Need, Placement, Question, RequestForm,
     SkillEntry, SkillMetadata, TermField, TextQuery, Tier, lookup_b, required_skills,
 };

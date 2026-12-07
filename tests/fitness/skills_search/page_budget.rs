@@ -2,7 +2,7 @@
 //! and a page over its budget moves its last items to the next page.
 
 use serde_json::{Value, json};
-use super_skills::engine::search::{
+use super_skills::search::{
     FileEntry, FileRole, Index, Kind, OpenWhen, SkillEntry, SkillMetadata, estimated_tokens,
 };
 

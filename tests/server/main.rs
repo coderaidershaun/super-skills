@@ -5,6 +5,7 @@ mod calls;
 mod describe;
 mod handshake;
 mod ingest;
+mod store;
 mod tool_list;
 
 use std::ffi::OsString;

@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use super_skills::engine::search::{Index, IndexFile};
+use super_skills::search::{Index, IndexFile};
 
 fn index_bytes(libraries: &[PathBuf]) -> Vec<u8> {
     let index = Index::from_folders(libraries).expect("the fixture folders load");

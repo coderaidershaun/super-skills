@@ -2,7 +2,7 @@
 //! request asks for change no A or B candidate.
 
 use serde_json::{Value, json};
-use super_skills::engine::search::{
+use super_skills::search::{
     FormTerms, Found, Gap, Index, Kind, Need, Question, RequestForm, SkillEntry, SkillMetadata,
     Tier, language_gaps, lookup_a, lookup_b, required_skills,
 };

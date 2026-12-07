@@ -1,10 +1,14 @@
-//! The whole command line surface (D10): four commands, parsed by clap and converted to library types.
+//! The whole command line surface (D10), and the one function that the crate promises: four commands,
+//! parsed by clap and each handed to the entry function of its job.
 
+use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use super_skills::{Harness, InitMode, ServeOptions};
+
+use crate::init::{Harness, InitMode};
+use crate::serve::ServeOptions;
 
 #[derive(Parser)]
 #[command(name = "super-skills", version, about, disable_help_subcommand = true)]
@@ -78,19 +82,21 @@ impl From<HarnessArg> for Harness {
     }
 }
 
-/// Parses the arguments of the process and runs the chosen command.
-pub fn run() -> ExitCode {
-    match Cli::parse().command {
-        Command::Mcp(serve) => super_skills::mcp::run(&serve.into()),
-        Command::Call { tool, serve } => super_skills::call::run(&tool, &serve.into()),
+/// Runs one `super-skills` command line and returns the exit code of the process.
+/// `args` holds every argument of the process, the program name first, as `std::env::args_os()` gives them.
+/// For `--help`, `--version` and a command line that the parser refuses, it prints and ends the process itself.
+pub fn run(args: impl IntoIterator<Item = OsString>) -> ExitCode {
+    match Cli::parse_from(args).command {
+        Command::Mcp(serve) => crate::serve::mcp(&serve.into()),
+        Command::Call { tool, serve } => crate::serve::call(&tool, &serve.into()),
         Command::Init { harness, dry_run } => {
             let mode = if dry_run {
                 InitMode::DryRun
             } else {
                 InitMode::Write
             };
-            super_skills::init::run(harness.into(), mode)
+            crate::init::run(harness.into(), mode)
         }
-        Command::Check { folder } => super_skills::check::run(&folder),
+        Command::Check { folder } => crate::check::run(&folder),
     }
 }

@@ -18,18 +18,18 @@ The principles that decide a doubt, in this order:
 
 ## D1. Move, do not rewrite
 
-The engine is `src/commands/skills/**` of super-rex 0.18.0 (7,430 lines of Rust), carried over file by file, with its tests, into `src/engine/`.
+The engine is `src/commands/skills/**` of super-rex 0.18.0 (7,430 lines of Rust), carried over file by file, with its tests, into `src/search/`, `src/check/`, `src/library/` and `src/vocabulary/`.
 
 The proof is the differential test. The frozen fixture `tests/fixtures/rex-0.18.0/` holds a byte copy of super-rex `plugin/library` as `library/` and of `plugin/vocab/terms.json` as `vocab/terms.json`. Served alone (`--only --library tests/fixtures/rex-0.18.0/library`), every answer of `head` and `search` equals, as a JSON value, the answer recorded from `rex skills serve --library <fixture>/library` of rex 0.18.0, with `version`, `index_version` and each cursor included, once the fields `engine`, `url` and `protocol` are set aside. Any other difference is a defect, or one line of `tests/fixtures/rex-0.18.0/DELTAS.md` with its reason. Each named change of this contract is chosen so that it shows no difference over the frozen fixture.
 
 ## D2. One workspace, two crates
 
-- Root package `super-skills`: library crate `super_skills` and binary `super-skills`. The skill library (`library/`) and the vocabulary (`vocab/`) are embedded in the binary, so `cargo install super-skills` needs no other file.
+- Root package `super-skills`: library crate `super_skills` and binary `super-skills`. The library crate promises one function, `run`, which runs one command line and returns its exit code, and the binary only calls it, so the four commands (D10) are the one contract of the package. Its module `search` is public only so that the tests of this package can read it, and is no promise. The skill library (`library/`) and the vocabulary (`vocab/`) are embedded in the binary, so `cargo install super-skills` needs no other file.
 - Member `client/`: crate `super-skills-client`, `publish = false`. It starts the real `super-skills mcp` binary as a child process and speaks MCP to it over stdio, as an end user's harness does. Every end-to-end test of the server goes through it. Tests that start the binary sit in `tests/` of the root package, where Cargo gives the path of the binary, and use the client as a path dev-dependency.
 
 ## D3. One function, two doors
 
-`tool(name, arguments) -> answer | {code, message}` is the whole server.
+`tool(served, name, arguments) -> answer | {code, message}` is the whole server, where `served` is the libraries that a door opens once from its options.
 
 - `super-skills mcp` wraps it in an MCP server over stdio, built on the `rmcp` crate.
 - `super-skills call <tool>` wraps it in stdin and stdout: the JSON arguments on stdin, one JSON line on stdout. Exit 0 with the answer; exit 1 with the `{code, message}` line on stdout; exit 2 for wrong use of the command.
@@ -133,11 +133,26 @@ The same `version`, the same `engine` and the same request give the same bytes o
 - Hosted libraries, follow and pin, `--listed`, `--name`, `last-version`, the rule table: they are the work of an orchestrator, and this crate serves the embedded library and local folders.
 - `cargo publish`: the owner publishes.
 
-## D14. Build rules
+## D14. The tree and its rules
 
-- `Cargo.toml` (both crates), `Cargo.lock`, `src/lib.rs`, `src/main.rs` and `src/cli.rs` are made by the foundation job and hold everything the later jobs need. A later job changes one of them only for a crate or a line it cannot do without, and names that change in its report.
-- Each job has its own folders. Foundation: the five files above, `tests/cli/`, and a stub of each folder below. Engine: `src/engine/`, `src/tool/` (`head`, `search`), `src/call/`, `src/check/`, `vocab/`, `tests/contract/`, `tests/fitness/`, `tests/integration/`, `tests/fixtures/`, `docs/search.md`. Library: `library/`, `docs/library-map.md`, `scripts/`. Server: `src/mcp/`, `src/tool/describe.rs`, `src/tool/ingest.rs`, `client/`, `tests/server/`, `docs/mcp.md`. Init: `src/init/`, `tests/init/`, `docs/harnesses.md`. Proof: `tests/e2e/`, `README.md`, `CHANGELOG.md`.
-- Each folder of `tests/` is one test target with its own `main.rs`, so no job adds a test target to `Cargo.toml`.
-- Every test of the engine and the server runs over a fixture folder with `--only`. Only `tests/e2e/` reads the content of `library/`.
-- Every source file opens with a comment of one or two lines that says what the file is for (`AGENTS.md`).
-- No test and no job creates or changes a configuration file under the real home folder.
+The tree of `src/` says how the code works. `src/cli.rs` is the command line: it hands each command to the entry function of its job. The jobs are `src/serve/` (the function `tool`, its four tools and its two doors, D3), `src/check/` (D6) and `src/init/` (D9). `src/search/` is the search that `serve` and `check` read. `src/library/` (where skills come from) and `src/vocabulary/` (the terms of a header and of a request form) are the data that they all share.
+
+Each rule of the tree has a guard, which fails when a change breaks the rule:
+
+| Rule | Guard |
+| --- | --- |
+| The library crate promises one function, `run` (D2), and exports no macro. Its module `search` lends the tests of the package the names that the guard lists, each imported by a test, and no other module has a path from outside. The compiler refuses a `pub` that no caller of the crate can reach; no `allow` attribute switches a lint off, and each `expect` attribute gives its reason. | `#![deny(unreachable_pub)]` in `src/lib.rs`, and `tests/fitness/public_surface.rs` |
+| The top modules depend in one direction: `cli` on `serve`, `check` and `init`; `serve` and `check` on `search`, `library` and `vocabulary`; `search` on `library` and `vocabulary`; `init`, `library` and `vocabulary` on no other. A file names another top module only through its root file, and every `mod` line below the root of the crate is private, so the compiler refuses a path into a child of another module. | `tests/fitness/module_direction.rs` |
+| An outside crate with one job is named in one place: `rmcp` and `tokio` in `src/serve/mcp/`, `clap` in `src/cli.rs`, `include_dir` in `src/library/bundle.rs`, `sha2` in `src/library/hash.rs`, `toml_edit` in `src/init/`, and `rusqlite` in `src/search/` and in `src/serve/head.rs` for the field `engine`. No home lends an item of its crate by a re-export or a type alias. | `tests/fitness/crate_confinement.rs` |
+| In `src/serve/`, only `served.rs` reads the served libraries. Each tool takes the version of a call, the entry of a name and the bytes of a file from it, so no two tools can name two versions for one state of the library (D12). | `tests/fitness/served_library.rs` |
+| No code file has more than 500 lines, be it a `.rs` file of `src/`, `tests/` or `client/` or a `.sh` file of `scripts/`, no folder of `src/` holds fewer than two modules beside its `mod.rs`, and every source file opens with a comment of one or two lines that says what the file is for (`AGENTS.md`). | `tests/fitness/tree_shape.rs` |
+
+A change that needs another shape changes the table of its guard in the same commit, so the reviewer sees it.
+
+Outside `src/`, three folders of code hold fewer than two children, because each is the root of a Cargo target: `tests/cli/` and `client/src/` hold only their root file, and `tests/contract/` holds one folder of tests. A folder of a skill, under `library/` or `tests/fixtures/`, is data and may hold one file.
+
+The guards of `tests/fitness/` read the text of the source, so each holds a path and not a meaning. No guard holds a public function or field of a name that `search` lends to as narrow as it compiles, and a type of an outside crate can still leave its home inside a type of this crate, as `rusqlite::Error` does inside `SearchError`.
+
+- Each folder of `tests/` is one test target with its own `main.rs`, so a new test adds no test target to `Cargo.toml`.
+- A test of the search, the check or the server that depends on what a library holds runs over a fixture folder with `--only`. Only `tests/e2e/` depends on the content of `library/`.
+- No test creates or changes a configuration file under the real home folder.

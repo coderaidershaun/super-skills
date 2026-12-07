@@ -2,7 +2,7 @@
 //! schema that declares every field a form takes and names the terms of the vocabulary.
 
 use serde_json::{Value, json};
-use super_skills::engine::search::{Evidence, RequestForm, SearchRequest};
+use super_skills::search::{Evidence, RequestForm, SearchRequest};
 
 use crate::start_server;
 

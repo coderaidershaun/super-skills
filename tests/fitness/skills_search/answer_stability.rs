@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
-use super_skills::engine::search::{
+use super_skills::search::{
     FormTerms, Index, IndexVersion, Kind, RequestForm, SearchRequest, SkillEntry, SkillMetadata,
     lookup_c, search,
 };

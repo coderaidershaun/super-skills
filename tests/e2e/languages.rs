@@ -1,6 +1,5 @@
-//! The language rule (D7) over the embedded library: a Rust task gets the Rust files, each after the
-//! `open_when` item that names its skill, and a Python, Go or C# task gets no file and no skill
-//! of a language, and the gap line of its language.
+//! The language rule (D7) over the embedded library: a Rust task gets the Rust files, each after the `open_when` item that names its skill,
+//! and a Python, Go or C# task gets no file and no skill of a language, and the gap line of its language.
 
 use std::collections::BTreeMap;
 
