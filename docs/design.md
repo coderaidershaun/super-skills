@@ -24,7 +24,7 @@ The proof is the differential test. The frozen fixture `tests/fixtures/rex-0.18.
 
 ## D2. One workspace, two crates
 
-- Root package `super-skills`: library crate `super_skills` and binary `super-skills`. The skill library (`library/`) and the vocabulary (`vocab/`) are embedded in the binary, so `cargo install super-skills` needs no other file.
+- Root package `super-skills`: library crate `super_skills` and binary `super-skills`. The library crate promises one function, `run`, which runs one command line and returns its exit code, and the binary only calls it, so the four commands (D10) are the one contract of the package. Its module `search` is public only so that the tests of this package can read it, and is no promise. The skill library (`library/`) and the vocabulary (`vocab/`) are embedded in the binary, so `cargo install super-skills` needs no other file.
 - Member `client/`: crate `super-skills-client`, `publish = false`. It starts the real `super-skills mcp` binary as a child process and speaks MCP to it over stdio, as an end user's harness does. Every end-to-end test of the server goes through it. Tests that start the binary sit in `tests/` of the root package, where Cargo gives the path of the binary, and use the client as a path dev-dependency.
 
 ## D3. One function, two doors
@@ -135,7 +135,7 @@ The same `version`, the same `engine` and the same request give the same bytes o
 
 ## D14. Build rules
 
-- `Cargo.toml` (both crates), `Cargo.lock`, `src/lib.rs`, `src/main.rs` and `src/cli.rs` are made by the foundation job and hold everything the later jobs need. A later job changes one of them only for a crate or a line it cannot do without, and names that change in its report.
+- `Cargo.toml` (both crates), `Cargo.lock`, `src/lib.rs`, `src/main.rs` and `src/cli.rs` are made by the foundation job and hold everything the later jobs need, except the types that the entry function of a command takes: `ServeOptions` lives in `src/serve/mod.rs`, and `Harness` and `InitMode` live in `src/init/mod.rs`. A later job changes one of them only for a crate or a line it cannot do without, and names that change in its report.
 - Each job has its own folders. Foundation: the five files above, `tests/cli/`, and a stub of each folder below. Engine: `src/search/`, `src/library/`, `src/vocabulary/`, `src/serve/` (`head`, `search`), `src/serve/call.rs`, `src/check/`, `vocab/`, `tests/contract/`, `tests/fitness/`, `tests/integration/`, `tests/fixtures/`, `docs/search.md`. Library: `library/`, `docs/library-map.md`, `scripts/`. Server: `src/serve/mcp/`, `src/serve/describe.rs`, `src/serve/ingest.rs`, `client/`, `tests/server/`, `docs/mcp.md`. Init: `src/init/`, `tests/init/`, `docs/harnesses.md`. Proof: `tests/e2e/`, `README.md`, `CHANGELOG.md`.
 - Each folder of `tests/` is one test target with its own `main.rs`, so no job adds a test target to `Cargo.toml`.
 - Every test of the engine and the server runs over a fixture folder with `--only`. Only `tests/e2e/` reads the content of `library/`.
