@@ -7,17 +7,17 @@ Rules, protocol and checklist: `code-tests-integration-testing/real-funds.md`.
 1. Mark the test `#[ignore]` so that the default `cargo test` skips it:
    ```rust
    #[test]
-   #[ignore = "real funds — requires REX_REAL_FUNDS env var + human runbook"]
+   #[ignore = "real funds — requires REAL_FUNDS env var + human runbook"]
    fn places_real_buy_then_cancels() { ... }
    ```
 
 2. Gate the test with an env var that needs an explicit acknowledgment:
    ```rust
    fn require_real_funds_ack() {
-       let ack = std::env::var("REX_REAL_FUNDS").unwrap_or_default();
+       let ack = std::env::var("REAL_FUNDS").unwrap_or_default();
        assert_eq!(
            ack, "yes-i-acknowledge-the-risk",
-           "real funds tests require REX_REAL_FUNDS=yes-i-acknowledge-the-risk"
+           "real funds tests require REAL_FUNDS=yes-i-acknowledge-the-risk"
        );
    }
 
@@ -31,8 +31,8 @@ Rules, protocol and checklist: `code-tests-integration-testing/real-funds.md`.
 
 3. To run the test, give the explicit `--ignored` flag and a filter:
    ```sh
-   REX_REAL_FUNDS=yes-i-acknowledge-the-risk \
-     REX_PROD_API=true \
+   REAL_FUNDS=yes-i-acknowledge-the-risk \
+     PROD_API=true \
      cargo test --test integration -- --ignored places_real_buy
    ```
 
@@ -52,15 +52,15 @@ Every real-funds test MUST have a runbook section. Template:
 
 ### Dry-run first
 ```sh
-REX_PROD_API=true \
+PROD_API=true \
   cargo test --test integration -- places_real_buy_then_cancels_DRYRUN
 ```
 Expect: order constructed but not submitted. Logs show "would submit: ...".
 
 ### Real run
 ```sh
-REX_REAL_FUNDS=yes-i-acknowledge-the-risk \
-  REX_PROD_API=true \
+REAL_FUNDS=yes-i-acknowledge-the-risk \
+  PROD_API=true \
   cargo test --test integration -- --ignored places_real_buy_then_cancels
 ```
 

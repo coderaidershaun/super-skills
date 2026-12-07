@@ -91,7 +91,7 @@ IF you did not anticipate one of these, THEN integration test is incomplete.
 ## Sandbox by default. Prod = explicit gate.
 
 - Default run of integration tests hits sandbox / mock-server / paper-trade endpoints.
-- Prod endpoint requires env var: `REX_PROD_API=true`.
+- Prod endpoint requires env var: `PROD_API=true`.
 - Real funds requires extra gate (next section).
 
 ## REAL FUNDS PROTOCOL — hard rule
@@ -105,7 +105,7 @@ IF you write, change, run, or meet a real-funds test, THEN read `code-tests-inte
 - [ ] Test lives in `tests/integration/`, one file for each outside source
 - [ ] Hits real outside world (or sandbox of it)
 - [ ] Anticipates time, serialization, failure modes
-- [ ] Sandbox by default. `REX_PROD_API=true` gates prod
+- [ ] Sandbox by default. `PROD_API=true` gates prod
 - [ ] Errors carry context (per `code-error-writing`)
 - [ ] No mocks of services we do not own (use sandbox or stub at network layer)
 

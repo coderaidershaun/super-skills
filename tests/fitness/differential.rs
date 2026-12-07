@@ -19,6 +19,10 @@ const REWORDED_MEANINGS: &[(&str, &str, &str)] = &[(
     "The languages of the task's code, each by its short name, such as rust or ts.",
 )];
 
+/// The `supplied_by` labels reworded on purpose: the label of rex 0.18.0 and the label now. The
+/// labels named the orchestrator that supplied a fact, and are not terms.
+const REWORDED_LABELS: &[(&str, &str)] = &[("mod", "program"), ("decision-agent", "agent")];
+
 /// The values that the refusal of an unknown `include` value lists now, and in rex 0.18.0,
 /// which had no `tree`.
 const INCLUDE_VALUES_NOW: &str = r#""names", "skipped" and "tree""#;
@@ -205,6 +209,19 @@ fn expected_now(tool: &str, is_error: bool, mut answer: Value) -> Value {
                 .find(|entry| entry["term"] == *term)
                 .unwrap_or_else(|| panic!("rex has the term {term}"));
             entry["about"] = json!(meaning);
+        }
+        for fact in answer["terms"]["facts"]["terms"]
+            .as_array_mut()
+            .expect("the facts hold terms")
+        {
+            let Some(label) = fact["supplied_by"].as_str() else {
+                continue;
+            };
+            let (_, now) = REWORDED_LABELS
+                .iter()
+                .find(|(old, _)| *old == label)
+                .unwrap_or_else(|| panic!("rex has no other label than {label}"));
+            fact["supplied_by"] = json!(now);
         }
     }
     answer

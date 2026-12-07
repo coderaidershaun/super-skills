@@ -1,5 +1,4 @@
-# rex:pre-commit
-# Installed by `rex init`. Needs pre-commit, gitleaks and trivy on PATH.
+# Run by pre-commit before each commit. Needs pre-commit, gitleaks and trivy on PATH.
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

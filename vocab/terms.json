@@ -29,12 +29,12 @@
     "header": "claims.facts",
     "request": "facts",
     "terms": [
-      { "term": "writes_code", "type": "boolean", "values": "closed", "allowed": [true, false], "supplied_by": "decision-agent", "claimable": true, "about": "The task writes or changes code." },
-      { "term": "languages", "type": "list", "values": "closed", "allowed": ["rust", "go", "c", "cpp", "python", "js", "ts", "shell", "java", "kotlin", "scala", "csharp", "swift", "objc", "dart", "php", "ruby", "lua", "haskell", "elixir", "r", "sql", "zig", "perl"], "supplied_by": "decision-agent", "claimable": true, "about": "The languages of the task's code, each by its short name, such as rust or ts." },
-      { "term": "role", "type": "string", "values": "open", "pattern": "^[a-z0-9][a-z0-9-]*$", "supplied_by": "decision-agent", "claimable": true, "about": "The role of the agent the request is for, as the plan names it, such as plan-reviewer." },
-      { "term": "repo_has", "type": "list", "values": "open", "pattern": null, "supplied_by": "mod", "claimable": true, "about": "Paths of files present in the repo, relative to its root, such as Cargo.toml." },
-      { "term": "repo_dependencies", "type": "list", "values": "open", "pattern": null, "supplied_by": "mod", "claimable": true, "about": "Names of the packages the repo depends on, as its manifests name them." },
-      { "term": "latency_scale", "type": "string", "values": "closed", "allowed": ["ns_us", "ms"], "supplied_by": "decision-agent", "claimable": false, "about": "The time budget of the task's hot path: ns_us is nanoseconds to tens of microseconds, ms is milliseconds or slower. Left out when the task names no budget." }
+      { "term": "writes_code", "type": "boolean", "values": "closed", "allowed": [true, false], "supplied_by": "agent", "claimable": true, "about": "The task writes or changes code." },
+      { "term": "languages", "type": "list", "values": "closed", "allowed": ["rust", "go", "c", "cpp", "python", "js", "ts", "shell", "java", "kotlin", "scala", "csharp", "swift", "objc", "dart", "php", "ruby", "lua", "haskell", "elixir", "r", "sql", "zig", "perl"], "supplied_by": "agent", "claimable": true, "about": "The languages of the task's code, each by its short name, such as rust or ts." },
+      { "term": "role", "type": "string", "values": "open", "pattern": "^[a-z0-9][a-z0-9-]*$", "supplied_by": "agent", "claimable": true, "about": "The role of the agent the request is for, as the plan names it, such as plan-reviewer." },
+      { "term": "repo_has", "type": "list", "values": "open", "pattern": null, "supplied_by": "program", "claimable": true, "about": "Paths of files present in the repo, relative to its root, such as Cargo.toml." },
+      { "term": "repo_dependencies", "type": "list", "values": "open", "pattern": null, "supplied_by": "program", "claimable": true, "about": "Names of the packages the repo depends on, as its manifests name them." },
+      { "term": "latency_scale", "type": "string", "values": "closed", "allowed": ["ns_us", "ms"], "supplied_by": "agent", "claimable": false, "about": "The time budget of the task's hot path: ns_us is nanoseconds to tens of microseconds, ms is milliseconds or slower. Left out when the task names no budget." }
     ]
   },
   "scope_keys": {

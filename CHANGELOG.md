@@ -13,3 +13,4 @@ The first version. The skill library engine of super-rex 0.18.0 moves into its o
 - `check` runs the intent check, rule M14, on every run: each phrase of `intents` must find its own skill in the top five, among the checked skills and the embedded library.
 - A store that cannot be written answers the refusal code `unwritable`.
 - `init` is proven in a headless session of Claude Code 2.1.337 and of Antigravity (agy 1.5.16). With codex-cli 0.171.0, Codex accepts the server in a trusted project, and a `codex exec` session called `search` with a workaround for a fault of Codex's code-mode host on the test machine (see `docs/harnesses.md`).
+- The `supplied_by` labels of the vocabulary are `program` and `agent`, in place of two labels that named parts of one orchestrator, and the skill `code-tests-integration-testing` names its two environment variables `PROD_API` and `REAL_FUNDS`. The vocabulary version stays `"2"`.

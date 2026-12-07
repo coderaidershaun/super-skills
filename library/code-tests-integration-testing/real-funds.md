@@ -6,14 +6,14 @@ Rust code of each gate, run command and runbook: read `code-tests-integration-te
 
 ## Code requirements
 
-1. Mark the test as ignored so that the default test run skips it. The mark gives the reason: real funds, requires `REX_REAL_FUNDS` env var + human runbook.
+1. Mark the test as ignored so that the default test run skips it. The mark gives the reason: real funds, requires `REAL_FUNDS` env var + human runbook.
 
-2. Gate the test with an env var that needs an explicit acknowledgment. The test body starts with a check: IF `REX_REAL_FUNDS` is not `yes-i-acknowledge-the-risk`, THEN the test fails with "real funds tests require REX_REAL_FUNDS=yes-i-acknowledge-the-risk".
+2. Gate the test with an env var that needs an explicit acknowledgment. The test body starts with a check: IF `REAL_FUNDS` is not `yes-i-acknowledge-the-risk`, THEN the test fails with "real funds tests require REAL_FUNDS=yes-i-acknowledge-the-risk".
 
 3. To run the test, give the explicit flag that runs ignored tests, and a filter:
    ```sh
-   REX_REAL_FUNDS=yes-i-acknowledge-the-risk \
-     REX_PROD_API=true \
+   REAL_FUNDS=yes-i-acknowledge-the-risk \
+     PROD_API=true \
      <integration test command> <flag that runs ignored tests> places_real_buy
    ```
 
@@ -33,15 +33,15 @@ Every real-funds test MUST have a runbook section. Template:
 
 ### Dry-run first
 ```sh
-REX_PROD_API=true \
+PROD_API=true \
   <integration test command> places_real_buy_then_cancels_DRYRUN
 ```
 Expect: order constructed but not submitted. Logs show "would submit: ...".
 
 ### Real run
 ```sh
-REX_REAL_FUNDS=yes-i-acknowledge-the-risk \
-  REX_PROD_API=true \
+REAL_FUNDS=yes-i-acknowledge-the-risk \
+  PROD_API=true \
   <integration test command> <flag that runs ignored tests> places_real_buy_then_cancels
 ```
 

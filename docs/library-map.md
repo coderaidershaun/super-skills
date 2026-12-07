@@ -4,7 +4,7 @@ This map says how the 28 skills of super-rex became skills of `library/`, and na
 
 An original file is written as its path below the `plugin/` folder of super-rex, for example `library/rex-code-tdd/SKILL.md`. A new file is written as its path below `library/`. Every skill lost the prefix `rex-` in its name, folder, spans and relations. A span to a file of the same skill is written `<skill>/<file>.md`, as every other span is.
 
-In 5 of the 11 skills of the testing, design and code-health group (`code-smells` and the four `code-tests-*` skills), "Other language: apply intent ..." became "Language other than Rust: apply intent ...", because their titles no longer say Rust. Kept there on purpose: the report line `STATUS: QUESTIONS`; the words crate, trait and scratchpad; and the example crate `rex::` and environment variables `REX_PROD_API` and `REX_REAL_FUNDS`, which name the sample trading app and not the mod.
+In 5 of the 11 skills of the testing, design and code-health group (`code-smells` and the four `code-tests-*` skills), "Other language: apply intent ..." became "Language other than Rust: apply intent ...", because their titles no longer say Rust. Kept there on purpose: the report line `STATUS: QUESTIONS`; the words crate, trait and scratchpad; and the example crate `rex::`, which names the sample trading app and not the mod. The environment variables `REX_PROD_API` and `REX_REAL_FUNDS` of `code-tests-integration-testing` are renamed `PROD_API` and `REAL_FUNDS`.
 
 ## Skills
 
@@ -175,7 +175,7 @@ In 5 of the 11 skills of the testing, design and code-health group (`code-smells
 - Old name: rex-code-tests-integration-testing
 - Kind / category: rule / testing
 - Language files: `rust.md` (new): `tests/integration/` tree, Cargo gotcha, mod lines, `cargo test --test integration`, E0761 checkbox, "f64 vs Decimal", default `cargo test --test integration`, section Example (pointer to `examples.md`), Rust checklist form. `real-funds-code.md` (new code twin of `real-funds.md`, language rust): the three Rust/cargo code requirements, the runbook template with cargo commands, the `#[ignore = "real funds"]` and `require_real_funds_ack()` checklist items. `real-funds.md` keeps every rule in neutral wording; its template keeps every line, with the 3 cargo commands as `<integration test command>` and `<flag that runs ignored tests>`. `examples.md` (all Rust code) kept its path, role topic -> language, language rust. `SKILL.md`: title loses "Rust". `description`: "Rust integration tests" -> "integration tests" (D7).
-- Removed (harness or mod): none
+- Removed (harness or mod): the product prefix of two environment variables: `REX_PROD_API` is `PROD_API` and `REX_REAL_FUNDS` is `REAL_FUNDS`, in `SKILL.md` (2 lines), `real-funds.md` (7) and `real-funds-code.md` (8). No other word changed.
 - Kept for one harness or model family: none
 - Categorisation changes: files: examples.md role topic -> language, language rust (whole file is Rust code and the twin of no topic file, D7); + `{ path: real-funds-code.md, role: code, language: rust }`; + `{ path: rust.md, role: language, language: rust }`. Others unchanged.
 
