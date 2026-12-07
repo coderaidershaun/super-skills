@@ -9,8 +9,8 @@ use std::path::{Component, Path, PathBuf};
 use yaml_rust2::Yaml;
 use yaml_rust2::yaml::Hash;
 
-use crate::engine::Rule;
-use crate::engine::references::KNOWN_SKILLS_TEXT;
+use crate::check::Rule;
+use crate::check::references::KNOWN_SKILLS_TEXT;
 use crate::library::{Metadata, SKILL_FILE};
 use crate::vocabulary::Vocabulary;
 

@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use yaml_rust2::Yaml;
 use yaml_rust2::yaml::Hash;
 
-use crate::engine::{KnownSkills, Rule};
+use super::{KnownSkills, Rule};
 use crate::library::Header;
 
 /// The skill that the rules read the map of.

@@ -5,7 +5,7 @@ use std::ops::RangeInclusive;
 
 use yaml_rust2::Yaml;
 
-use crate::engine::Rule;
+use crate::check::Rule;
 use crate::library::Metadata;
 
 use super::{shown, text_list};

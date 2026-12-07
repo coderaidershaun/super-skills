@@ -7,7 +7,6 @@
 
 pub mod call;
 pub mod check;
-pub mod engine;
 pub mod init;
 pub(crate) mod library;
 pub mod mcp;
