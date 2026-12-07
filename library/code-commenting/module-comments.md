@@ -1,6 +1,11 @@
 # Module comment: place for each language
 
-Rules for every language are in `code-commenting/SKILL.md`, section "Module comment". This file says where comment goes and which lines can come before it.
+Rules for every language are in `code-commenting/SKILL.md`, section "Module comment". This file says where comment goes and which lines can come before it. IF file has license header, THEN write license first, then blank line, then module comment. Column "Example" shows only the place and the comment syntax.
+
+The words of every module comment follow one form: "Provides [what the code gives] to support [the bigger picture it serves] so that [the outcome it makes possible]." Write it, or rewrite an old comment to it, each time you create or change the comment at the top of a module.
+
+- Yes: `Provides the reconnecting price feed reader to support live trading so that orders never act on a stale price.`
+- Not: `Reads the price feed.` It says what only: no bigger picture, no outcome.
 
 | Language | Top of file | Allowed before comment | Example |
 | --- | --- | --- | --- |

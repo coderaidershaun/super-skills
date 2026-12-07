@@ -89,14 +89,13 @@ This skill document uses compressed words to save tokens. Comments in code do NO
 
 ## Module comment: every file, every language
 
-Each module starts with comment of 1-2 lines. Comment says why module exists. Plain English, why not what.
+Each module starts with comment of 1-2 lines, in plain English, that says why module exists.
 
-Place for each language: read `code-commenting/module-comments.md`.
+Place for each language + examples: read `code-commenting/module-comments.md`.
 
 Rules for every language:
 
-- [ ] First sentence stands alone, ends with full stop, says why file exists. It does not restate file name.
-- [ ] IF file has license header, THEN write license first, then blank line, then module comment.
+- [ ] First sentence has form **"Provides [WHAT code] to support [WHAT bigger picture] so that [WHAT outcome]."** Use on every new or changed module comment. It does not restate file name.
 - [ ] Nothing else comes before comment. Only lines in column "Allowed before comment" of `code-commenting/module-comments.md` + directive lines.
 - [ ] No tag (example: `@file`, `@brief`) comes before first sentence.
 - [ ] Exception to 1-2 lines: root file of package or program can hold priority block after first sentence, max 8 lines (`code-priorities`).
