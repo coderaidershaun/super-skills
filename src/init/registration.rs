@@ -1,5 +1,5 @@
-//! The registration of the `super-skills` server in the project file of one harness:
-//! merged into the text that is there, so every other server, key and TOML comment stays.
+//! Provides the merge of the server's entry into a harness's project file to support `init`
+//! so that every other server, key and TOML comment in that file stays as it was.
 
 use serde_json::{Map, Value, json};
 use toml_edit::{Array, DocumentMut, Item, Table, TomlError};
@@ -14,6 +14,8 @@ pub(super) enum Form {
     ClaudeJson,
     /// `.agents/mcp_config.json` of Antigravity: `command` and `args`, the keys its MCP page documents.
     AgyJson,
+    /// `.cursor/mcp.json` of Cursor: `type`, `command` and `args`; its MCP page marks `type` as required.
+    CursorJson,
     /// `.codex/config.toml` of Codex: the table `[mcp_servers.super-skills]`, as `codex mcp add` writes it.
     CodexToml,
 }
@@ -47,6 +49,10 @@ pub(super) fn merge(
             json!({ "type": "stdio", "command": COMMAND, "args": args, "env": {} }),
         ),
         Form::AgyJson => merge_json(existing, json!({ "command": COMMAND, "args": args })),
+        Form::CursorJson => merge_json(
+            existing,
+            json!({ "type": "stdio", "command": COMMAND, "args": args }),
+        ),
         Form::CodexToml => merge_toml(existing, &args),
     }
 }

@@ -1,16 +1,18 @@
 # Set up super-skills for a harness
 
-This page tells you how to set up `super-skills` in a project for Claude Code, Codex or Antigravity. `super-skills init` does most of the work. Then you must take one step by hand in your harness: approve, trust or allow the server. This page gives that step for each harness.
+This page tells you how to set up `super-skills` in a project for Claude Code, Codex, Antigravity or Cursor. `super-skills init` does most of the work. Then you must take one step by hand in your harness: approve, trust or allow the server. This page gives that step for each harness.
 
 `super-skills` is an MCP server that serves a library of skills. It has four tools: `head` describes the library, `search` finds skills for a task, `describe` gives the detail of a skill, and `ingest` copies chosen skill files into a folder of the project, the store. The callers of these tools are orchestrators, programs such as super-rex that plan a job and start other agents, their workers. An orchestrator passes each worker the paths of the files that `ingest` wrote. The store is on purpose a folder that the harness does not scan. So the harness never lists these files as skills of its own, and an agent reads one only when it is given the path.
 
 ## What `init` does
 
-Run `super-skills init <claude|codex|agy>` in the root folder of the project. It takes three actions:
+Run `super-skills init <claude|codex|agy|cursor>` in the root folder of the project. With no harness, `init` sets up all four in one run. It takes three actions for each harness:
 
-1. It registers the server for this project only. It writes the harness's project file, which tells the harness to start `super-skills mcp --store <store>`: `.mcp.json` for Claude Code, `.codex/config.toml` for Codex, `.agents/mcp_config.json` for Antigravity. If the file already exists, `init` adds the `super-skills` entry and keeps every other server and key.
-2. It makes the store folder: `.claude/super-skills/` for Claude Code, `.agents/super-skills/` for Codex and Antigravity. It puts a `.gitignore` that holds the one line `*` in it, so Git ignores everything in the store.
+1. It registers the server for this project only. It writes the harness's project file, which tells the harness to start `super-skills mcp --store <store>`: `.mcp.json` for Claude Code, `.codex/config.toml` for Codex, `.agents/mcp_config.json` for Antigravity, `.cursor/mcp.json` for Cursor. If the file already exists, `init` adds the `super-skills` entry and keeps every other server and key.
+2. It makes the store folder: `.claude/super-skills/` for Claude Code, `.agents/super-skills/` for Codex and Antigravity, `.cursor/super-skills/` for Cursor. It puts a `.gitignore` that holds the one line `*` in it, so Git ignores everything in the store.
 3. It prints the steps that only you can take, under the line `Steps that init does not take:`. It runs none of them.
+
+A run with no harness writes every file of every harness, plans the store that Codex and Antigravity share once, and prints all the steps under one heading. It decides every write before the first one, so if one project file cannot be parsed, it writes nothing. The four registrations do not clash: each harness reads only its own project file, and the shared store is safe, because `ingest` only adds a file and refuses with `store_changed` to change one.
 
 For each file it prints `wrote <path>`, or `unchanged <path>` when the file already holds the entry. `--dry-run` writes nothing and prints `would write <path>` for each file that a real run would write. A second run changes no byte.
 
@@ -24,7 +26,7 @@ super-skills init: cannot parse .mcp.json, left as it is: `mcpServers` is not an
 
 The registration starts the command `super-skills` by name. So `super-skills` must be on the `PATH` of the harness, whichever harness it is. Check with `command -v super-skills` in the shell where you start the harness.
 
-Each harness fact below names its source: a documentation page, the harness's source code, or a run of the installed CLI. The versions checked were Claude Code 2.1.337, codex-cli 0.171.0 and agy 1.5.16. "Proven" means a run of that CLI showed the fact. "Not proven" marks a fact that a run could check and no run has checked yet.
+Each harness fact below names its source: a documentation page, the harness's source code, or a run of the installed CLI. The versions checked were Claude Code 2.1.337, codex-cli 0.171.0, agy 1.5.16 and the Cursor CLI 2026.04.08. "Proven" means a run of that CLI showed the fact. "Not proven" marks a fact that a run could check and no run has checked yet.
 
 ## Claude Code
 
@@ -190,9 +192,55 @@ It writes `~/.gemini/config/mcp_config.json`, which the Antigravity App, CLI and
 
 This is the smallest limit of the three harnesses. `head`, `describe` and `ingest` answer at most 10,000 bytes, so they stay under it. A `search` can be larger. It takes one request for each task, and each request may take up to 2.5 bytes for each token of the call's `token_budget`, which is 25,000 bytes at the default. To stay under this limit, lower `limit` or `token_budget`. Source: rule D4 of `docs/design.md`, the design contract beside this page.
 
+## Cursor
+
+**A note on sources.** The pages under cursor.com/docs now redirect to docs.grok.com, which describes the product as Grok Build and calls the CLI "the legacy Cursor CLI (`cursor-agent`)". The facts of the editor below come from the live pages. The facts of the CLI come from copies of the old cursor.com/docs/cli pages in the Wayback Machine, taken on 2026-10-28 and 2026-11-12, and from runs of the installed CLI.
+
+**What `init cursor` writes.** It writes `.cursor/mcp.json` and makes `.cursor/super-skills/` with its `.gitignore`. The file holds:
+
+```json
+{
+  "mcpServers": {
+    "super-skills": {
+      "type": "stdio",
+      "command": "super-skills",
+      "args": [
+        "mcp",
+        "--store",
+        ".cursor/super-skills"
+      ]
+    }
+  }
+}
+```
+
+Source: https://docs.grok.com/build/agents-window/mcp: "Create .cursor/mcp.json in your project for project-specific tools." That page marks `type` as required and `args` and `env` as optional, though its own examples leave `type` out; `init` writes it. The page does not say whether the file may hold comments or trailing commas, so `init` writes and reads strict JSON.
+
+**What you must still do.** `init cursor` prints:
+
+```
+Steps that init does not take:
+  Cursor loads a project server only once it is approved: run `cursor-agent mcp enable super-skills` here, or approve it in Cursor. A headless `cursor-agent -p` run rejects each MCP call that is not allowed: add "Mcp(super-skills:*)" to permissions.allow in .cursor/cli.json or ~/.cursor/cli-config.json.
+  To register the server for your user instead, in every project: copy the super-skills entry of .cursor/mcp.json into ~/.cursor/mcp.json
+```
+
+Proven with the Cursor CLI 2026.04.08 and a temporary home folder: in a project after `init cursor`, `cursor-agent mcp list` printed `super-skills: not loaded (needs approval)`, and `cursor-agent mcp list-tools super-skills` failed with `MCP server "super-skills" has not been approved`. After `cursor-agent mcp enable super-skills`, which printed `Enabled and approved MCP server: super-skills` and wrote the approval under `~/.cursor/projects/`, `list-tools` listed `describe`, `head`, `ingest` and `search`. These commands ran with no signed-in account.
+
+In the editor, Cursor asks before it uses an MCP tool, by default (source: https://docs.grok.com/build/agents-window/mcp). A headless `-p` run follows the same rules, but "anything that would need approval is rejected", MCP tools included (source: the archived cursor.com/docs/cli/headless page). The CLI reads permissions from `~/.cursor/cli-config.json` or the project file `.cursor/cli.json`, and an MCP rule has the form `Mcp(server:tool)`, with `*` as a wildcard (source: the archived cursor.com/docs/cli/reference/permissions page). `--approve-mcps` approves every MCP server for one run, and `--force` allows every action that is not denied (source: `cursor-agent --help`, 2026.04.08).
+
+Not proven: a headless `cursor-agent -p` session that calls the tools, because the test machine had no signed-in Cursor account. Forum posts, not the docs, report that `Mcp(...)` rules did not match in some versions (forum.cursor.com, threads 169566 and 155275); if a session still rejects the calls, `--force` is the fallback.
+
+**The store.** The store is `.cursor/super-skills/`. Cursor reads rules from `.cursor/rules` and skills from `.cursor/skills`, `.agents/skills`, `.claude/skills` and `.codex/skills`, at any depth, and `AGENTS.md` (sources: https://docs.grok.com/build/agents-window/rules and https://docs.grok.com/build/agents-window/skills). `super-skills/` is none of these, so Cursor lists no skill from the store. Not proven in a live session.
+
+**Register for your user instead.** The Cursor CLI has no `mcp add` command (source: `cursor-agent mcp --help`, 2026.04.08). Copy the `super-skills` entry of `.cursor/mcp.json` into `~/.cursor/mcp.json`, which Cursor reads in every project (source: https://docs.grok.com/build/agents-window/mcp).
+
+**Size of a tool result.** The docs name no limit on the size of a result or the number of tools. Not proven at runtime.
+
 ## Notes
 
 **Antigravity's strict mode cannot read the store.** In strict mode the agent respects `.gitignore` and cannot open ignored files. Source: https://antigravity.google/docs/settings, section "Strict mode". The store's `.gitignore` holds `*`, so every file in the store is ignored. An agent in strict mode therefore cannot read the skill files that `ingest` wrote. Run an agent that must read them without strict mode. That settings page does not name the key that turns strict mode on or off. Not proven in a live session.
+
+**Cursor ignores the store in its file tools.** Cursor "automatically ignores files in `.gitignore`" (source: https://docs.grok.com/build/agents-window/reference/ignore-file). The store's `.gitignore` holds `*`, so the agent's own file tools may not open a skill file that `ingest` wrote. The same page says that the terminal and MCP tools are not blocked, so an agent can still read the file through the shell. Not proven in a live session.
 
 **Codex gives the server a filtered environment.** Codex starts a server with only some variables of its own environment: `HOME`, `LOGNAME`, `PATH`, `SHELL`, `USER`, `__CF_USER_TEXT_ENCODING`, `LANG`, `LC_ALL`, `TERM`, `TMPDIR` and `TZ`, plus the variables that the server's entry names in its optional keys `env_vars` and `env`. Source: the Codex source at tag `rust-v0.171.0`, file `codex-rs/rmcp-client/src/utils.rs`. Not proven at runtime. The registration names `super-skills` with no folder, so `super-skills` must be on the `PATH` that Codex itself runs with.
 

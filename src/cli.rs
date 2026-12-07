@@ -1,5 +1,5 @@
-//! The whole command line surface (D10), and the one function that the crate promises: four commands,
-//! parsed by clap and each handed to the entry function of its job.
+//! Provides the command line of four commands, parsed by clap, to support the one public function of the crate
+//! so that each command reaches the entry function of its job.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -29,10 +29,10 @@ enum Command {
         #[command(flatten)]
         serve: ServeArgs,
     },
-    /// Register the server in a project for one harness
+    /// Register the server in a project for one harness, or for every harness when none is named
     Init {
         #[arg(value_parser = PossibleValuesParser::new(crate::init::harness_names()))]
-        harness: String,
+        harness: Option<String>,
         /// Write nothing; name each file
         #[arg(long)]
         dry_run: bool,
@@ -80,7 +80,7 @@ pub fn run(args: impl IntoIterator<Item = OsString>) -> ExitCode {
             } else {
                 InitMode::Write
             };
-            crate::init::run(&harness, mode)
+            crate::init::run(harness.as_deref(), mode)
         }
         Command::Check { folder } => crate::check::run(&folder),
     }

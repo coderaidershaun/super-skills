@@ -1,5 +1,5 @@
-//! For each harness, the server that `init` registers writes its store, filled with every skill,
-//! in no folder that Claude Code, Codex or Antigravity scans for skills, commands, agents or rules.
+//! Provides a test of the store that each harness's registration fills to support skills reaching an agent only by path
+//! so that no harness lists the stored skills as its own skills, commands, agents or rules.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -19,8 +19,8 @@ struct Scanned {
 }
 
 /// Sources: the harness reports of this job and `docs/harnesses.md`, for Claude Code 2.1.337,
-/// codex-cli 0.171.0 and agy 1.5.16.
-const SCANNED: [Scanned; 4] = [
+/// codex-cli 0.171.0 and agy 1.5.16; for Cursor, its rules and skills pages (see `docs/harnesses.md`).
+const SCANNED: [Scanned; 5] = [
     Scanned {
         harness: "Claude Code",
         folders: &[".claude"],
@@ -68,13 +68,20 @@ const SCANNED: [Scanned; 4] = [
         children: &["config.json"],
         instruction_files: &[],
     },
+    Scanned {
+        harness: "Cursor",
+        folders: &[".cursor", ".agents", ".claude", ".codex"],
+        children: &["rules", "skills", "commands", "agents"],
+        instruction_files: &["AGENTS.md", ".cursorrules"],
+    },
 ];
 
 /// The harnesses that `init` takes, each with its registration file.
-const HARNESSES: [(&str, &str); 3] = [
+const HARNESSES: [(&str, &str); 4] = [
     ("claude", ".mcp.json"),
     ("codex", ".codex/config.toml"),
     ("agy", ".agents/mcp_config.json"),
+    ("cursor", ".cursor/mcp.json"),
 ];
 
 /// The harness that scans `relative`, a path in a project with `/` between its parts, if any.
@@ -146,6 +153,8 @@ fn the_scan_rules_catch_a_skill_folder_and_pass_the_stores() {
     );
     assert_eq!(scanned_by(".claude/super-skills/abc/s/SKILL.md"), None);
     assert_eq!(scanned_by(".agents/super-skills/abc/s/SKILL.md"), None);
+    assert_eq!(scanned_by("sub/.cursor/skills/a/SKILL.md"), Some("Cursor"));
+    assert_eq!(scanned_by(".cursor/super-skills/abc/s/SKILL.md"), None);
 }
 
 #[tokio::test]

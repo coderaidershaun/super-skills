@@ -1,5 +1,5 @@
-//! Entry function of the `init` command (D9): registers the server in the project in the current folder
-//! for one harness, makes the store folder, and prints the steps that only the person can take.
+//! Provides the `init` command to support setting up a project for one harness or for every harness
+//! so that each harness starts the server with its own store and the person sees the steps left to take.
 
 mod registration;
 mod steps;
@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use registration::{Form, ParseError};
-use steps::TrustStep;
+use steps::{TrustStep, UserRegistration};
 
 /// What `init` knows of one agent harness. One more harness is one more row of [`HARNESSES`],
 /// one more [`Form`] only when its registration file has a form of its own, and one more
@@ -23,12 +23,12 @@ struct Harness {
     /// The folder that `ingest` writes into, relative to the project.
     store: &'static str,
     trust_step: TrustStep,
-    /// The harness's own command that registers a server for the user, in every project.
-    user_registration: &'static str,
+    /// How the person registers the server for the user, in every project, instead.
+    user_registration: UserRegistration,
 }
 
 /// Every harness that `init` registers the server in, in the order that the command line lists them.
-const HARNESSES: [Harness; 3] = [
+const HARNESSES: [Harness; 4] = [
     Harness {
         name: "claude",
         registration_file: ".mcp.json",
@@ -38,7 +38,7 @@ const HARNESSES: [Harness; 3] = [
             "Claude Code asks you to approve the project server super-skills at the next \
              interactive start of `claude` in this folder.",
         ),
-        user_registration: "claude mcp add --scope user",
+        user_registration: UserRegistration::Command("claude mcp add --scope user"),
     },
     Harness {
         name: "codex",
@@ -50,7 +50,7 @@ const HARNESSES: [Harness; 3] = [
              start `codex` here and accept the trust prompt, or add these lines to \
              ~/.codex/config.toml:",
         ),
-        user_registration: "codex mcp add",
+        user_registration: UserRegistration::Command("codex mcp add"),
     },
     Harness {
         name: "agy",
@@ -63,7 +63,23 @@ const HARNESSES: [Harness; 3] = [
              ~/.gemini/antigravity-cli/settings.json, or pass \
              --settings '{\"permissions\":{\"allow\":[\"mcp(super-skills/*)\"]}}' to one session.",
         ),
-        user_registration: "agy mcp add",
+        user_registration: UserRegistration::Command("agy mcp add"),
+    },
+    Harness {
+        name: "cursor",
+        registration_file: ".cursor/mcp.json",
+        form: Form::CursorJson,
+        store: ".cursor/super-skills",
+        trust_step: TrustStep::Text(
+            "Cursor loads a project server only once it is approved: run \
+             `cursor-agent mcp enable super-skills` here, or approve it in Cursor. A headless \
+             `cursor-agent -p` run rejects each MCP call that is not allowed: add \
+             \"Mcp(super-skills:*)\" to permissions.allow in .cursor/cli.json or \
+             ~/.cursor/cli-config.json.",
+        ),
+        user_registration: UserRegistration::Text(
+            "copy the super-skills entry of .cursor/mcp.json into ~/.cursor/mcp.json",
+        ),
     },
 ];
 
@@ -110,13 +126,19 @@ struct FileWrite {
     content: String,
 }
 
-/// Registers the server for the harness of `name`, one of [`harness_names`], and returns the exit code.
-pub(crate) fn run(name: &str, mode: InitMode) -> ExitCode {
-    let harness = HARNESSES
-        .iter()
-        .find(|harness| harness.name == name)
-        .expect("the command line takes only the name of a harness of the table");
-    match init(harness, mode) {
+/// Registers the server for the harness of `name`, one of [`harness_names`], or for every harness
+/// when `name` is `None`, and returns the exit code.
+pub(crate) fn run(name: Option<&str>, mode: InitMode) -> ExitCode {
+    let harnesses: Vec<&Harness> = match name {
+        Some(name) => vec![
+            HARNESSES
+                .iter()
+                .find(|harness| harness.name == name)
+                .expect("the command line takes only the name of a harness of the table"),
+        ],
+        None => HARNESSES.iter().collect(),
+    };
+    match init(&harnesses, mode) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             // The person gets exactly one line, whatever the parser put in its message.
@@ -129,16 +151,23 @@ pub(crate) fn run(name: &str, mode: InitMode) -> ExitCode {
     }
 }
 
-/// Decides every write before the first one, so a file that cannot be parsed stops the run with nothing written.
-fn init(harness: &Harness, mode: InitMode) -> Result<(), InitError> {
+/// Decides every write of every harness before the first one, so a file that cannot be parsed
+/// stops the run with nothing written. A store that two harnesses share is planned once.
+fn init(harnesses: &[&Harness], mode: InitMode) -> Result<(), InitError> {
     let project = std::env::current_dir().map_err(InitError::CurrentFolder)?;
-    let registration = planned_registration(harness)?;
-    let gitignore = planned_gitignore(harness)?;
-    for (path, planned) in [
-        (Path::new(harness.registration_file), registration),
-        (&Path::new(harness.store).join(".gitignore"), gitignore),
-    ] {
-        match (planned, mode) {
+    let mut planned: Vec<(PathBuf, Option<FileWrite>)> = Vec::new();
+    for harness in harnesses {
+        planned.push((
+            PathBuf::from(harness.registration_file),
+            planned_registration(harness)?,
+        ));
+        let gitignore = Path::new(harness.store).join(".gitignore");
+        if !planned.iter().any(|(path, _)| *path == gitignore) {
+            planned.push((gitignore, planned_gitignore(harness)?));
+        }
+    }
+    for (path, file) in planned {
+        match (file, mode) {
             (None, _) => println!("unchanged {}", path.display()),
             (Some(_), InitMode::DryRun) => println!("would write {}", path.display()),
             (Some(file), InitMode::Write) => {
@@ -147,7 +176,7 @@ fn init(harness: &Harness, mode: InitMode) -> Result<(), InitError> {
             }
         }
     }
-    for line in steps::lines(harness, &project) {
+    for line in steps::lines(harnesses, &project) {
         println!("{line}");
     }
     Ok(())

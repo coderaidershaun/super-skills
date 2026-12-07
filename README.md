@@ -1,6 +1,6 @@
 # super-skills
 
-`super-skills` serves a library of 29 skills for coding agents over MCP, and finds the skills for a task with a deterministic search. You install one binary with `cargo`, run `super-skills init` in a project, and an agent in Claude Code or Antigravity can then search the library, choose skills, and copy their files into the project. `init` also sets up Codex. On the test machine, a Codex session called the tools only with a workaround for a fault of Codex itself (see [Codex](#codex)).
+`super-skills` serves a library of 29 skills for coding agents over MCP, and finds the skills for a task with a deterministic search. You install one binary with `cargo`, run `super-skills init` in a project, and an agent in Claude Code or Antigravity can then search the library, choose skills, and copy their files into the project. `init` also sets up Codex and Cursor. On the test machine, a Codex session called the tools only with a workaround for a fault of Codex itself (see [Codex](#codex)).
 
 A skill is a folder of plain Markdown files: a `SKILL.md`, and often files on one topic or for one programming language. The library is embedded in the binary, so the install needs no other file.
 
@@ -26,20 +26,20 @@ The binary has four commands:
 | --- | --- |
 | `super-skills mcp` | Serves the four tools over MCP on stdio. The harness starts it. |
 | `super-skills call <tool>` | Runs one tool from a shell: JSON arguments on stdin, one JSON line on stdout. It prints the same text that the server answers. |
-| `super-skills init <claude\|codex\|agy>` | Registers the server in one project for one harness. |
+| `super-skills init [claude\|codex\|agy\|cursor]` | Registers the server in one project for one harness, or for all four when no harness is named. |
 | `super-skills check <folder>` | Checks a folder of skills. |
 
 ## Quick start
 
-Run `init` in the root folder of the project. It does three things:
+Run `init` in the root folder of the project, with the name of one harness, or with none to set up all four at once. It does three things for each harness:
 
 1. It makes the store, the folder where `ingest` copies skill files, with a `.gitignore` that holds `*`.
 2. It writes the harness's project file, which tells the harness to start `super-skills mcp --store <store>`. It keeps every other entry of a file that is there.
 3. It prints the step that only you can take: approve, trust or allow the server.
 
-`init` writes nothing under your home folder, and `--dry-run` writes nothing at all. [docs/harnesses.md](docs/harnesses.md) has every detail and its source.
+`init` writes nothing under your home folder, and `--dry-run` writes nothing at all. The four registrations do not clash: each harness reads only its own project file. Codex and Antigravity share the store `.agents/super-skills`, which is safe because `ingest` only adds files and never changes one. If one project file cannot be parsed, a run of all four writes nothing. [docs/harnesses.md](docs/harnesses.md) has every detail and its source.
 
-Each harness below was tested with one headless session in a new project, with `super-skills` installed by `cargo install` and the prompt that the commands show.
+Claude Code, Antigravity and Codex were each tested with one headless session in a new project, with `super-skills` installed by `cargo install` and the prompt that the commands show. Cursor was tested with its CLI's `mcp` commands only.
 
 ### Claude Code
 
@@ -106,6 +106,28 @@ What is proven with codex-cli 0.171.0: after the trust step, `codex mcp list` sh
 On the test machine, the Mac on which these runs were made, a `codex exec` session called `search` and named `code-essentials`, a skill of the library, but only with a workaround. With its default settings, Codex runs every tool call through a helper program, `codex-code-mode-host`. On that machine macOS never let the helper start, so no tool ran, not even Codex's own shell, and Codex logged `gRPC code-mode host timed out waiting for session opening response`. The workaround makes Codex call tools without the helper. Codex picks the mode from its model catalog, the list of models and their settings, where the key `tool_mode` asks for the helper. The workaround gives Codex a catalog file whose model has no `tool_mode`. You need it only if your own Codex prints that error on the stderr of `codex exec`, and its tools time out. The paragraph "A session that calls the tools" of [docs/harnesses.md](docs/harnesses.md#codex) gives the command line.
 
 Not proven: a session with Codex's default settings on a machine where the helper starts.
+
+### Cursor
+
+```console
+$ super-skills init cursor
+wrote .cursor/mcp.json
+wrote .cursor/super-skills/.gitignore
+Steps that init does not take:
+  Cursor loads a project server only once it is approved: run `cursor-agent mcp enable super-skills` here, or approve it in Cursor. A headless `cursor-agent -p` run rejects each MCP call that is not allowed: add "Mcp(super-skills:*)" to permissions.allow in .cursor/cli.json or ~/.cursor/cli-config.json.
+  To register the server for your user instead, in every project: copy the super-skills entry of .cursor/mcp.json into ~/.cursor/mcp.json
+```
+
+Cursor has no command that registers a server for the user, so that step is done by hand.
+
+What is proven with the Cursor CLI 2026.04.08: `cursor-agent mcp list` reads `.cursor/mcp.json` and shows `super-skills: not loaded (needs approval)`. After `cursor-agent mcp enable super-skills`, `cursor-agent mcp list-tools super-skills` lists the four tools. A headless `cursor-agent -p` session that calls them is not proven, because the test machine had no signed-in Cursor account:
+
+```console
+cursor-agent -p "Search the super-skills MCP server for a Rust build task and print the names of the skills found." \
+  --approve-mcps --trust --output-format json
+```
+
+That command needs the allow rule `Mcp(super-skills:*)` that the step above names.
 
 ## The four tools, in one flow
 

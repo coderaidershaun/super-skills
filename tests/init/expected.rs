@@ -1,9 +1,10 @@
-//! What the init tests expect: the registration file and store of each harness, its first write
-//! byte for byte, and the steps that a run prints.
+//! Provides the expected files, bytes and printed steps of each harness to support the init tests
+//! so that a change to what `init` writes or prints fails a test.
 
 pub const CLAUDE_FILE: &str = ".mcp.json";
 pub const CODEX_FILE: &str = ".codex/config.toml";
 pub const AGY_FILE: &str = ".agents/mcp_config.json";
+pub const CURSOR_FILE: &str = ".cursor/mcp.json";
 
 pub const CLAUDE_REGISTRATION: &str = r#"{
   "mcpServers": {
@@ -40,6 +41,21 @@ pub const AGY_REGISTRATION: &str = r#"{
 }
 "#;
 
+pub const CURSOR_REGISTRATION: &str = r#"{
+  "mcpServers": {
+    "super-skills": {
+      "type": "stdio",
+      "command": "super-skills",
+      "args": [
+        "mcp",
+        "--store",
+        ".cursor/super-skills"
+      ]
+    }
+  }
+}
+"#;
+
 /// One harness as the tests see it: its name on the command line, its files and its expected first write.
 pub struct Case {
     pub harness: &'static str,
@@ -48,7 +64,7 @@ pub struct Case {
     pub store: &'static str,
 }
 
-pub const CASES: [Case; 3] = [
+pub const CASES: [Case; 4] = [
     Case {
         harness: "claude",
         registration_file: CLAUDE_FILE,
@@ -66,6 +82,12 @@ pub const CASES: [Case; 3] = [
         registration_file: AGY_FILE,
         registration: AGY_REGISTRATION,
         store: ".agents/super-skills",
+    },
+    Case {
+        harness: "cursor",
+        registration_file: CURSOR_FILE,
+        registration: CURSOR_REGISTRATION,
+        store: ".cursor/super-skills",
     },
 ];
 
@@ -91,6 +113,10 @@ pub fn expected_steps(harness: &str, project_path: &str) -> Vec<String> {
         "agy" => lines.extend([
             "  Antigravity asks before each call of an MCP tool, and a headless `agy -p` run denies it. Allow the server: add \"mcp(super-skills/*)\" to permissions.allow in ~/.gemini/antigravity-cli/settings.json, or pass --settings '{\"permissions\":{\"allow\":[\"mcp(super-skills/*)\"]}}' to one session.".to_owned(),
             "  To register the server for your user instead, in every project: agy mcp add super-skills -- super-skills mcp --store .agents/super-skills".to_owned(),
+        ]),
+        "cursor" => lines.extend([
+            "  Cursor loads a project server only once it is approved: run `cursor-agent mcp enable super-skills` here, or approve it in Cursor. A headless `cursor-agent -p` run rejects each MCP call that is not allowed: add \"Mcp(super-skills:*)\" to permissions.allow in .cursor/cli.json or ~/.cursor/cli-config.json.".to_owned(),
+            "  To register the server for your user instead, in every project: copy the super-skills entry of .cursor/mcp.json into ~/.cursor/mcp.json".to_owned(),
         ]),
         other => panic!("no steps for {other}"),
     }

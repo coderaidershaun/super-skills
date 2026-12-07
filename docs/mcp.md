@@ -2,7 +2,7 @@
 
 `super-skills mcp` is one MCP server on stdio with four tools. An orchestrator uses them in this order. It calls `search` with one request form for each task: a JSON object that describes the task with facts, terms of the vocabulary and a few needs in its own words. The section on `search` below explains both. It calls `describe` for the detail of the candidates. It calls `ingest` to copy the chosen skills into a store folder of the project, and `ingest` answers that folder as `dir`. Then the orchestrator hands each worker the paths of its files under `dir`.
 
-An agent harness is the program that runs a model with tools, such as Claude Code, Codex or Antigravity. No harness scans the store, so no harness lists these files as its own skills. An agent reads a skill file only when an orchestrator gives it the path.
+An agent harness is the program that runs a model with tools, such as Claude Code, Codex, Antigravity or Cursor. No harness scans the store, so no harness lists these files as its own skills. An agent reads a skill file only when an orchestrator gives it the path.
 
 This page is for the author of an orchestrator. The request form and the lookups of `search` are in `docs/search.md`. How to register the server in each harness is in `docs/harnesses.md`.
 
@@ -20,7 +20,7 @@ super-skills mcp [--library <folder>]... [--only] [--store <dir>]
 
 The server speaks MCP over stdin and stdout and exits 0 when its stdin closes. Wrong use of the command, such as `--only` with no `--library` or a library folder that does not exist, exits 2 with an `error:` line on stderr.
 
-`super-skills init <claude|codex|agy>` writes the project registration of one harness, with the right `--store`. `super-skills call <tool>` runs one tool with no MCP client: it reads the JSON arguments on stdin and prints the same bytes that the server answers, as one line. It exits 0 with an answer and 1 with a refusal.
+`super-skills init [claude|codex|agy|cursor]` writes the project registration of one harness, with the right `--store`, or of all four when no harness is named. `super-skills call <tool>` runs one tool with no MCP client: it reads the JSON arguments on stdin and prints the same bytes that the server answers, as one line. It exits 0 with an answer and 1 with a refusal.
 
 The server offers tools only. Its `instructions` tell a model the order above in a few sentences.
 

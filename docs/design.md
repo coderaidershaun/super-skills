@@ -95,13 +95,13 @@ A file with a `language` goes only to a task in that language.
 - The same path always holds the same bytes. Two jobs at once cannot change each other's files. There is no manifest file.
 - `ingest` only adds. A file that is there with the same bytes is left. A file that is there with other bytes refuses the whole call with `store_changed`, and nothing is written. A `version` that is given and is not the library's refuses with `changed`.
 - `ingest` makes the store, and a `.gitignore` in it that holds the one line `*`, when they are missing. It writes each file through a temp file and a rename. It refuses a path that leaves the store and never follows a link out of it. It removes nothing but its own temp file after a failed write: the store is a cache that a person may delete.
-- `<store>` is never a folder that a harness scans: `.claude/super-skills` for Claude Code, `.agents/super-skills` for Codex and Antigravity, `.super-skills` by default.
+- `<store>` is never a folder that a harness scans: `.claude/super-skills` for Claude Code, `.agents/super-skills` for Codex and Antigravity, `.cursor/super-skills` for Cursor, `.super-skills` by default.
 
-## D9. `super-skills init <claude|codex|agy>`
+## D9. `super-skills init [claude|codex|agy|cursor]`
 
-- It writes the project-scope registration that starts `super-skills mcp --store <store>`: `.mcp.json` for claude, `.codex/config.toml` for codex, `.agents/mcp_config.json` for agy. It merges into a file that is there and keeps every other entry and key. It writes through a temp file and a rename. A file it cannot parse is left as it is, and the command exits 1 with one line. A second run changes no byte.
+- It writes the project-scope registration that starts `super-skills mcp --store <store>`: `.mcp.json` for claude, `.codex/config.toml` for codex, `.agents/mcp_config.json` for agy, `.cursor/mcp.json` for cursor. With no harness it does this for all four, and decides every write before the first. It merges into a file that is there and keeps every other entry and key. It writes through a temp file and a rename. A file it cannot parse is left as it is, and the command exits 1 with one line. A second run changes no byte.
 - It makes the store folder and its `.gitignore` (the one line `*`) when they are missing.
-- It prints what it cannot do for the person: the trust or permission step of that harness, and the harness's own command for a user-scope registration. It runs neither.
+- It prints what it cannot do for the person: the trust or permission step of that harness, and how to register the server for the user, by the harness's own command or, for Cursor, which has none, by hand. It runs neither.
 - `--dry-run` writes nothing and names each file.
 - It writes no file under the home folder, no instruction file (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`) and nothing in a folder a harness scans.
 

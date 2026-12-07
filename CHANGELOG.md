@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `init cursor` registers the server for Cursor in `.cursor/mcp.json`, with the store `.cursor/super-skills`. The Cursor CLI 2026.04.08 loads the four tools after `cursor-agent mcp enable super-skills`; a headless session is not proven.
+- `init` with no harness registers the server for all four harnesses in one run, and writes nothing if one project file cannot be parsed.
+- The skill `code-commenting` asks for the module comment in the form "Provides [what code] to support [what bigger picture] so that [what outcome]."
+
 ## 0.1.0
 
 The first version. The skill library engine of super-rex 0.18.0 moves into its own crate, with the skill library embedded in the binary.
