@@ -8,7 +8,7 @@ use rusqlite::Connection;
 use super::index::Index;
 use super::request::{FormTerms, Need, TextQuery};
 use super::response::{Candidate, Found, KeywordScore, Question, SearchError, Tier};
-use crate::engine::vocabulary::{TermGroup, Vocabulary};
+use crate::vocabulary::{TermGroup, Vocabulary};
 
 /// The bm25 weight of each column of the keyword table.
 pub const NAME_WEIGHT: f64 = 4.0;

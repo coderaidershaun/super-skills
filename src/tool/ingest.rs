@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 use super::ToolError;
 use crate::engine::library::{Libraries, ReadError};
 use crate::engine::search::{Index, IndexVersion, SkillEntry};
-use crate::engine::vocabulary::embedded_version;
+use crate::vocabulary::embedded_version;
 
 /// The most files of one call. With names of usual length, 50 entries of `{skill, file, sha256}`
 /// stay under 10,000 bytes; the size check of the answer covers long names.

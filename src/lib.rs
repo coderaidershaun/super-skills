@@ -11,6 +11,7 @@ pub mod engine;
 pub mod init;
 pub mod mcp;
 pub mod tool;
+pub(crate) mod vocabulary;
 
 use std::path::PathBuf;
 

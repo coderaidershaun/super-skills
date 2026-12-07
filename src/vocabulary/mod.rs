@@ -6,7 +6,7 @@ mod header;
 mod request;
 
 pub use file::{Alias, BroaderTerm, Relation, TermGroup, ValueAlias};
-pub(in crate::engine) use file::{Fact, FactType, Group};
+pub(crate) use file::{Fact, FactType, Group};
 
 use std::sync::LazyLock;
 
@@ -17,8 +17,8 @@ use header::ID_PATTERN;
 
 /// The `terms.json` the binary embeds, as text, for a reader that needs the
 /// file's own JSON rather than its terms.
-const TERMS_JSON: &str = include_str!("../../../vocab/terms.json");
-const ALIASES_JSON: &str = include_str!("../../../vocab/aliases.json");
+const TERMS_JSON: &str = include_str!("../../vocab/terms.json");
+const ALIASES_JSON: &str = include_str!("../../vocab/aliases.json");
 
 static VOCABULARY: LazyLock<Vocabulary> = LazyLock::new(|| {
     let terms: TermsFile = serde_json::from_str(TERMS_JSON)

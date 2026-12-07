@@ -6,7 +6,7 @@ use std::sync::Arc;
 use rmcp::model::{Tool, ToolAnnotations, object};
 use serde_json::{Map, Value, json};
 
-use crate::engine::vocabulary::embedded_term_groups;
+use crate::vocabulary::embedded_term_groups;
 
 pub(super) const INSTRUCTIONS: &str = "super-skills serves a library of skills: plain \
 Markdown files of rules and methods for coding work. To give a task its skills: 1. Call `search` \

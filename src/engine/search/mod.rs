@@ -12,9 +12,7 @@ mod page;
 mod request;
 mod response;
 
-pub use crate::engine::vocabulary::{
-    Alias, BroaderTerm, Relation, TermGroup, ValueAlias, Vocabulary,
-};
+pub use crate::vocabulary::{Alias, BroaderTerm, Relation, TermGroup, ValueAlias, Vocabulary};
 pub use answer::{search, search_with};
 pub use claims::{language_gaps, lookup_a, lookup_b, required_skills};
 pub use files::{DEFAULT_MAX_TOPICS, choose_files};

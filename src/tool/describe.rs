@@ -9,7 +9,7 @@ use crate::engine::library::{Libraries, ReadError};
 use crate::engine::search::{
     Claims, FileEntry, FileRole, Index, IndexVersion, Kind, OpenWhen, Placement, Scope, SkillEntry,
 };
-use crate::engine::vocabulary::embedded_version;
+use crate::vocabulary::embedded_version;
 
 /// The most bytes of one answer, so that no harness diverts it to a file.
 const MAX_ANSWER_BYTES: usize = 10_000;

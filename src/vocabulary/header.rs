@@ -11,18 +11,18 @@ pub(super) const ID_PATTERN: &str = "^[a-z0-9][a-z0-9-]*$";
 
 impl Vocabulary {
     /// The terms that the header field `kind` takes.
-    pub(in crate::engine) fn kinds(&self) -> &Group {
+    pub(crate) fn kinds(&self) -> &Group {
         &self.kinds
     }
 
     /// The terms that the header field `category` takes.
-    pub(in crate::engine) fn categories(&self) -> &Group {
+    pub(crate) fn categories(&self) -> &Group {
         &self.categories
     }
 
     /// The group of terms that the claims field `claims.<field>` takes, such
     /// as `activities` for `activity`. `None` for `facts`, which takes facts.
-    pub(in crate::engine) fn claims_group(&self, field: &str) -> Option<&Group> {
+    pub(crate) fn claims_group(&self, field: &str) -> Option<&Group> {
         let header = format!("claims.{field}");
         [
             &self.activities,
@@ -34,17 +34,17 @@ impl Vocabulary {
         .find(|group| group.header == header)
     }
 
-    pub(in crate::engine) fn fact(&self, term: &str) -> Option<&Fact> {
+    pub(crate) fn fact(&self, term: &str) -> Option<&Fact> {
         self.facts.iter().find(|fact| fact.term == term)
     }
 
     /// The fact that the scope key `term` is checked against.
-    pub(in crate::engine) fn scope_fact(&self, term: &str) -> Option<&Fact> {
+    pub(crate) fn scope_fact(&self, term: &str) -> Option<&Fact> {
         let key = self.scope_keys.iter().find(|key| key.term == term)?;
         self.fact(&key.fact)
     }
 
-    pub(in crate::engine) fn scope_key_list(&self) -> String {
+    pub(crate) fn scope_key_list(&self) -> String {
         let terms: Vec<&str> = self
             .scope_keys
             .iter()
@@ -55,12 +55,12 @@ impl Vocabulary {
 }
 
 impl Group {
-    pub(in crate::engine) fn has(&self, term: &str) -> bool {
+    pub(crate) fn has(&self, term: &str) -> bool {
         self.terms.iter().any(|known| known.term == term)
     }
 
     /// The group's terms, joined by `, `, for a message.
-    pub(in crate::engine) fn list(&self) -> String {
+    pub(crate) fn list(&self) -> String {
         let terms: Vec<&str> = self.terms.iter().map(|known| known.term.as_str()).collect();
         terms.join(", ")
     }
@@ -70,7 +70,7 @@ impl Fact {
     /// What is wrong with one value of this fact, as the words that follow
     /// "holds" in a message, or `None` when the value is allowed. `shown` is
     /// the value as a message names it.
-    pub(in crate::engine) fn value_problem(&self, value: &Yaml, shown: &str) -> Option<String> {
+    pub(crate) fn value_problem(&self, value: &Yaml, shown: &str) -> Option<String> {
         let is_boolean = self.takes_booleans();
         let text = match value {
             Yaml::Boolean(_) if is_boolean => None,
@@ -90,7 +90,7 @@ impl Fact {
     }
 
     /// The YAML type of one value of this fact, for a message.
-    pub(in crate::engine) fn item_type(&self) -> &'static str {
+    pub(crate) fn item_type(&self) -> &'static str {
         if self.takes_booleans() {
             "true or false"
         } else {

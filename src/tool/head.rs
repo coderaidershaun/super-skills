@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use super::ToolError;
 use crate::engine::library::{Libraries, library_version};
 use crate::engine::search::Index;
-use crate::engine::vocabulary::{embedded_term_groups, embedded_version};
+use crate::vocabulary::{embedded_term_groups, embedded_version};
 
 const PROTOCOL: &str = "skills/2";
 

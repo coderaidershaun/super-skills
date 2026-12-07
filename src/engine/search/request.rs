@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::engine::vocabulary::{TermGroup, Vocabulary};
+use crate::vocabulary::{TermGroup, Vocabulary};
 
 /// How many items one result holds when the caller gives no `limit`.
 pub const DEFAULT_LIMIT: usize = 10;

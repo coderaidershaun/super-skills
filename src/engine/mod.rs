@@ -12,7 +12,6 @@ mod references;
 mod rules;
 pub mod search;
 mod stdout;
-pub(crate) mod vocabulary;
 
 pub use references::KnownSkills;
 pub use rules::{Finding, Rule, Skill, SkillFile, check_skill};

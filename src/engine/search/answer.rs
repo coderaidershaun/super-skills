@@ -11,7 +11,7 @@ use super::request::{FormTerms, MAX_NEEDS, Need, RequestForm, SearchRequest, Tex
 use super::response::{
     Candidate, Dropped, Gap, Item, RequestResult, SearchError, SearchResponse, Slot, Tier,
 };
-use crate::engine::vocabulary::{TermGroup, Vocabulary};
+use crate::vocabulary::{TermGroup, Vocabulary};
 
 /// The one function that the `search` tool calls.
 ///

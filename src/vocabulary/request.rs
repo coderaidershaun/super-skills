@@ -75,7 +75,7 @@ impl Vocabulary {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::engine::vocabulary::Relation;
+    use crate::vocabulary::Relation;
 
     #[test]
     fn every_alias_maps_onto_a_term_of_its_own_group() {

@@ -18,7 +18,7 @@ pub(super) struct TermsFile {
 }
 
 #[derive(Debug, Deserialize)]
-pub(in crate::engine) struct Group {
+pub(crate) struct Group {
     /// The header field that takes the terms, such as `claims.activity`.
     pub(super) header: String,
     pub(super) terms: Vec<Term>,
@@ -35,22 +35,22 @@ pub(super) struct FactsFile {
 }
 
 #[derive(Debug, Deserialize)]
-pub(in crate::engine) struct Fact {
-    pub(in crate::engine) term: String,
+pub(crate) struct Fact {
+    pub(crate) term: String,
     #[serde(rename = "type")]
-    pub(in crate::engine) value_type: FactType,
+    pub(crate) value_type: FactType,
     /// The allowed values of a closed fact; `None` for an open fact.
     #[serde(default)]
     pub(super) allowed: Option<Vec<Value>>,
     /// The pattern each value of an open fact matches; `None` when its values
     /// are not checked.
     pub(super) pattern: Option<String>,
-    pub(in crate::engine) claimable: bool,
+    pub(crate) claimable: bool,
 }
 
 #[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
-pub(in crate::engine) enum FactType {
+pub(crate) enum FactType {
     Boolean,
     String,
     List,

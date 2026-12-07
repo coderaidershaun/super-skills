@@ -11,8 +11,8 @@ use yaml_rust2::yaml::Hash;
 
 use crate::engine::header::Metadata;
 use crate::engine::references::KNOWN_SKILLS_TEXT;
-use crate::engine::vocabulary::Vocabulary;
 use crate::engine::{Rule, SKILL_FILE};
+use crate::vocabulary::Vocabulary;
 
 use super::fields::{FILE_INTENT_COUNT, intents_problem};
 use super::{SkillFolder, get, shown, text_list};
