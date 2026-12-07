@@ -3,10 +3,10 @@
 
 use std::collections::BTreeSet;
 
-use super::super::files::choose_files;
-use super::super::index::{FileEntry, FileRole, Index, OpenWhen, SkillEntry};
-use super::super::request::{FormTerms, Need, TermField};
-use super::super::response::{Candidate, Item, Question, SearchError, Slot};
+use crate::search::files::choose_files;
+use crate::search::index::{FileEntry, FileRole, Index, OpenWhen, SkillEntry};
+use crate::search::request::{FormTerms, Need, TermField};
+use crate::search::response::{Candidate, Item, Question, SearchError, Slot};
 
 /// Write the `confirm` of each item of a page. A question that an earlier
 /// item of the page asked is not asked again; the item points to that item.

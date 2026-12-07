@@ -1,7 +1,7 @@
 //! Lookup C on hand-built index values: column weights, the cut of each query,
 //! and caller text that holds FTS5 syntax.
 
-use super_skills::engine::search::{
+use super_skills::search::{
     Candidate, FormTerms, Index, KeywordTable, Kind, Need, Question, SkillEntry, SkillMetadata,
     TextQuery, Tier, lookup_c,
 };

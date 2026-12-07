@@ -3,9 +3,9 @@
 
 use std::collections::BTreeMap;
 
-use super::super::index::Index;
-use super::super::request::{FormTerms, Need};
-use super::super::response::{Candidate, Tier};
+use crate::search::index::Index;
+use crate::search::request::{FormTerms, Need};
+use crate::search::response::{Candidate, Tier};
 
 /// Every tier A item, then every tier B item, then every tier C item. Inside
 /// a tier, each round gives each need that the earlier items cover least

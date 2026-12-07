@@ -5,7 +5,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
 use serde_json::{Value, json};
-use super_skills::engine::search::{Index, IndexVersion, SearchRequest, search};
+use super_skills::search::{Index, IndexVersion, SearchRequest, search};
 
 use super::answer::{go_service, main_library, run_search, rust_loop};
 use crate::call::{Door, copy_tree};

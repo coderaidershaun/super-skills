@@ -5,10 +5,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::ToolError;
-use crate::engine::search::{
+use crate::library::{Libraries, ReadError};
+use crate::search::{
     Claims, FileEntry, FileRole, Index, IndexVersion, Kind, OpenWhen, Placement, Scope, SkillEntry,
 };
-use crate::library::{Libraries, ReadError};
 use crate::vocabulary::embedded_version;
 
 /// The most bytes of one answer, so that no harness diverts it to a file.

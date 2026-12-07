@@ -1,7 +1,7 @@
 //! The choice of files inside one found skill: topic files by router case,
 //! `max_topics`, and language files and code twins on a language match.
 
-use super_skills::engine::search::{
+use super_skills::search::{
     FileEntry, FileRole, FormTerms, Kind, OpenWhen, SkillEntry, SkillMetadata, choose_files,
 };
 
@@ -63,7 +63,7 @@ fn form(needs: &[&str], languages: &[&str]) -> FormTerms {
     form
 }
 
-fn paths(choice: &super_skills::engine::search::FileChoice) -> Vec<&str> {
+fn paths(choice: &super_skills::search::FileChoice) -> Vec<&str> {
     choice.files.iter().map(|file| file.path.as_str()).collect()
 }
 
@@ -74,7 +74,7 @@ fn topic_files_never_exceed_max_topics() {
     let capped = choose_files(&latency(Some(2)), &form(&[need], &["rust"])).expect("choose files");
     let uncapped = choose_files(&latency(None), &form(&[need], &["rust"])).expect("choose files");
 
-    let topics = |choice: &super_skills::engine::search::FileChoice| {
+    let topics = |choice: &super_skills::search::FileChoice| {
         choice
             .files
             .iter()

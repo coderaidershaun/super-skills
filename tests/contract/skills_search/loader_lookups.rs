@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use serde_json::json;
-use super_skills::engine::search::{
+use super_skills::search::{
     Gap, Index, Need, TermField, Tier, language_gaps, lookup_a, lookup_b, lookup_c,
 };
 

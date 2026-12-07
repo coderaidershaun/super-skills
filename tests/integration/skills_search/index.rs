@@ -6,7 +6,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
-use super_skills::engine::search::{Index, IndexFile, SearchError};
+use super_skills::search::{Index, IndexFile, SearchError};
 
 use crate::call::{copy_tree, sha256_hex};
 

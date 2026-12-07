@@ -4,11 +4,11 @@
 use serde::Serialize;
 use serde_json::Value;
 
-use super::super::index::IndexVersion;
-use super::super::keyword::KeywordSettings;
-use super::super::request::{RequestForm, SearchRequest};
-use super::super::response::SearchError;
 use crate::library::sha256_hex;
+use crate::search::index::IndexVersion;
+use crate::search::keyword::KeywordSettings;
+use crate::search::request::{RequestForm, SearchRequest};
+use crate::search::response::SearchError;
 
 const CURSOR_TAG: &str = "c1";
 const BINDING_DIGITS: usize = 16;

@@ -10,8 +10,8 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use super::ToolError;
-use crate::engine::search::{Index, IndexVersion, SkillEntry};
 use crate::library::{Libraries, ReadError};
+use crate::search::{Index, IndexVersion, SkillEntry};
 use crate::vocabulary::embedded_version;
 
 /// The most files of one call. With names of usual length, 50 entries of `{skill, file, sha256}`

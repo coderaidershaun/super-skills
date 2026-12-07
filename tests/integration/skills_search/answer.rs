@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::Output;
 
 use serde_json::{Value, json};
-use super_skills::engine::search::estimated_tokens;
+use super_skills::search::estimated_tokens;
 
 use crate::call_tool;
 

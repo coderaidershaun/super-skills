@@ -1,7 +1,7 @@
 //! `not_when` text is never searched, and every candidate of lookup C carries
 //! a yes or no question.
 
-use super_skills::engine::search::{
+use super_skills::search::{
     CARD_WORDS, FormTerms, Index, Kind, Need, Question, SkillEntry, SkillMetadata, TextQuery,
     lookup_c,
 };

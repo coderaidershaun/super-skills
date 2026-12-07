@@ -1,9 +1,9 @@
 //! The size limit that keeps an answer small: the token estimate of a page, and the steps that
 //! shorten a page over its budget before items move to the next page.
 
-use super::super::request::SearchRequest;
-use super::super::response::RequestResult;
 use super::cursor::CursorKey;
+use crate::search::request::SearchRequest;
+use crate::search::response::RequestResult;
 
 /// The estimate counts this many tokens for each five bytes of JSON that is
 /// not a hash: 2.5 bytes per token, as measured on answers of words and names.

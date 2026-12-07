@@ -7,7 +7,6 @@ mod metadata;
 mod optional_file;
 mod references;
 mod rules;
-pub mod search;
 mod stdout;
 
 pub use references::KnownSkills;
@@ -16,6 +15,7 @@ pub use rules::{Finding, Rule, Skill, SkillFile, check_skill};
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::search;
 use stdout::StdoutError;
 
 /// Failure of a check of skills.
