@@ -1,4 +1,4 @@
-//! The shape of the tree of source files: no file is longer than the line limit, no folder of `src/` holds a single child, and every file opens with a comment that says what it is for.
+//! The shape of the tree of source files: no file is longer than the line limit, no folder of `src/` holds a single child, and every file opens with a comment of one or two lines that says what it is for.
 //! No compiler and no other test reads the size of a file or its opening comment, and the map of the codebase that a reader starts from is only as true as those comments are present.
 
 use std::fs;
@@ -8,6 +8,9 @@ use crate::source::{SourceFile, rust_files};
 
 /// The most lines of one `.rs` file.
 const MAX_LINES: usize = 500;
+
+/// The most lines of the opening comment of one `.rs` file (`AGENTS.md`).
+const MAX_COMMENT_LINES: usize = 2;
 
 /// The folders whose `.rs` files keep to the line limit.
 const SIZED: [&str; 3] = ["src", "tests", "client"];
@@ -92,6 +95,14 @@ fn no_folder_of_src_holds_exactly_one_entry_beside_its_mod_rs() {
     );
 }
 
+/// The lines of the opening comment of `text`: the `//!` lines from the top of the file up to the
+/// first line that is a bare `//!` or is no such comment.
+fn opening_comment(text: &str) -> Vec<&str> {
+    text.lines()
+        .take_while(|line| line.starts_with("//! "))
+        .collect()
+}
+
 #[test]
 fn every_source_file_opens_with_a_comment_that_says_what_it_is_for() {
     let silent: Vec<String> = source_files(&COMMENTED)
@@ -110,5 +121,24 @@ fn every_source_file_opens_with_a_comment_that_says_what_it_is_for() {
         "the first line of a `.rs` file starts with `//! ` and says in words what the file is for, because the map of the codebase prints that sentence:\n{}\n\
          Write one or two lines of `//!` comment at the very top of the file: why it exists, not what its name already says.",
         silent.join("\n")
+    );
+}
+
+#[test]
+fn the_opening_comment_of_a_source_file_is_one_or_two_lines() {
+    let long: Vec<String> = source_files(&COMMENTED)
+        .iter()
+        .filter_map(|file| {
+            let lines = opening_comment(&file.text).len();
+            (lines > MAX_COMMENT_LINES)
+                .then(|| format!("{} opens with a comment of {lines} lines", file.path))
+        })
+        .collect();
+
+    assert!(
+        long.is_empty(),
+        "the opening comment of a `.rs` file has at most {MAX_COMMENT_LINES} lines, as AGENTS.md says, so that a reader takes in what the file is for at one look:\n{}\n\
+         Say it in one or two lines. What else a reader must know goes after a bare `//!` line, or on the item it is about.",
+        long.join("\n")
     );
 }

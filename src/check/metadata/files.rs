@@ -1,7 +1,5 @@
-//! The rules for what the map points to: the files of the skill folder, and
-//! the skills and files that `open_when`, `requires` and `replaces` name
-//! (rules M8 to M11). An agent sent to a file that is not there goes on
-//! without it.
+//! The rules for what the map points to: the files of the skill folder, and the skills and files that `open_when`, `requires` and `replaces` name (rules M8 to M11).
+//! An agent sent to a file that is not there goes on without it.
 
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};

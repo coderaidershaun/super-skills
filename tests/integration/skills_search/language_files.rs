@@ -1,6 +1,5 @@
-//! Languages over a library with language files: a language is covered when a served skill
-//! names it in its claims, its scope or a file, and an `open_when` item that names a skill
-//! is followed by that skill's language files for the languages of the form.
+//! Languages over a library with language files: a language is covered when a served skill names it in its claims, its scope or a file,
+//! and an `open_when` item that names a skill is followed by that skill's language files for the languages of the form.
 
 use std::path::{Path, PathBuf};
 

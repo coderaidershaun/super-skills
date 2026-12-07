@@ -1,6 +1,5 @@
-//! The check of skills: reads each skill from disk, runs the rules on it, and
-//! prints `ok` or the findings. Every file is read before anything is
-//! printed, so a bad path stops the command with no partial output.
+//! The check of skills: reads each skill from disk, runs the rules on it, and prints `ok` or the findings.
+//! Every file is read before anything is printed, so a bad path stops the command with no partial output.
 
 use std::collections::BTreeSet;
 use std::ffi::OsStr;
