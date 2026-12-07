@@ -23,6 +23,12 @@ const REWORDED_MEANINGS: &[(&str, &str, &str)] = &[(
 /// labels named the orchestrator that supplied a fact, and are not terms.
 const REWORDED_LABELS: &[(&str, &str)] = &[("mod", "program"), ("decision-agent", "agent")];
 
+/// The default `token_budget` of rex 0.18.0 for each item of `limit`, and its default `limit`. The
+/// default is 1000 now, so a `search` request that names no budget is sent with the budget rex
+/// gave it, and the answers stay comparable.
+const REX_TOKENS_PER_ITEM: u64 = 200;
+const REX_DEFAULT_LIMIT: u64 = 10;
+
 /// The values that the refusal of an unknown `include` value lists now, and in rex 0.18.0,
 /// which had no `tree`.
 const INCLUDE_VALUES_NOW: &str = r#""names", "skipped" and "tree""#;
@@ -111,9 +117,16 @@ fn recorded() -> Vec<(Request, Recorded)> {
     requests.into_iter().zip(answers).collect()
 }
 
-/// The arguments as sent to rex, with the cursor of an earlier recorded answer when one is named.
+/// The arguments as sent to rex, with the cursor of an earlier recorded answer when one is named,
+/// and with the default budget of rex written out when a `search` names none.
 fn arguments_of(request: &Request, answers: &HashMap<&str, &Recorded>) -> Value {
     let mut arguments = request.arguments.clone();
+    if request.tool == "search" && arguments.is_object() && arguments.get("token_budget").is_none()
+    {
+        let limit = arguments.get("limit").and_then(Value::as_u64);
+        let limit = limit.unwrap_or(REX_DEFAULT_LIMIT);
+        arguments["token_budget"] = json!(REX_TOKENS_PER_ITEM.saturating_mul(limit));
+    }
     if let Some(earlier) = &request.cursor_from {
         let cursor = &answers[earlier.as_str()].answer["results"][0]["cursor"];
         assert!(

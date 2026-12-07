@@ -269,7 +269,7 @@ $ echo '{}' | super-skills call head --only --library skills
 | `limit` | The most items in each result. Left out, 10. |
 | `cursor` | The `cursor` of an earlier result. `requests` must then hold that one request, as it was sent. |
 | `kinds`, `categories` | Lists of terms. Only skills of these kinds or categories are returned. |
-| `token_budget` | The most tokens that one result may cost, 1 or more. Left out, 200 for each item of `limit`: 2,000 for a page of 10. |
+| `token_budget` | The most tokens that one result may cost, 1 or more. Left out, 1000 for each item of `limit`: 10,000 for a page of 10. |
 | `keep_hashes` | `true` to keep the `sha256` of every item and file, whatever the size. Left out, `false`. |
 
 Each request form takes:
@@ -347,14 +347,14 @@ $ echo '{"requests":[{"id":"T3"}],"cursor":"nonsense"}' | super-skills call sear
 
 ### The size of an answer
 
-Each result has a budget of tokens: `token_budget`, or 200 for each item of `limit`. The estimate counts 2 tokens for each 5 bytes of the result's compact JSON, and 5 tokens for each 8 bytes of a hash of 64 hex digits. While a result is over its budget, the search takes these steps, one at a time:
+Each result has a budget of tokens: `token_budget`, or 1000 for each item of `limit`. The estimate counts 2 tokens for each 5 bytes of the result's compact JSON, and 5 tokens for each 8 bytes of a hash of 64 hex digits. While a result is over its budget, the search takes these steps, one at a time:
 
 1. It cuts each `why` and each `reason` of a gap before its first `; `, so `declared: artefact unit-test; scope met` becomes `declared: artefact unit-test`.
 2. It leaves out the `sha256` of every item and every file. With `"keep_hashes": true`, it skips this step.
 3. It leaves out `words`, then `placement`, of every item.
 4. It moves the last item to the next page, one at a time, and counts it in `more` and `cursor`.
 
-`files` and `open_when` are never left out. A page always keeps its first item. If that item, with its files and open-when items, and the request's `gaps`, `unrecognised` and `dropped` are still over the budget, the result holds `"over_budget": true`. A result with no items holds it too when its `gaps`, `unrecognised` and `dropped` alone are over the budget. Every other result is within its budget and has no `over_budget` field. The `url` of each item is added after these steps, so it never changes which items a page holds, and the estimate does not count it. So a result costs at most 2.5 bytes for each token of its budget (5,000 bytes at the default), not counting the `url` of each item, except a page marked `over_budget`; with its urls, a page can be larger by their bytes.
+`files` and `open_when` are never left out. A page always keeps its first item. If that item, with its files and open-when items, and the request's `gaps`, `unrecognised` and `dropped` are still over the budget, the result holds `"over_budget": true`. A result with no items holds it too when its `gaps`, `unrecognised` and `dropped` alone are over the budget. Every other result is within its budget and has no `over_budget` field. The `url` of each item is added after these steps, so it never changes which items a page holds, and the estimate does not count it. So a result costs at most 2.5 bytes for each token of its budget (25,000 bytes at the default), not counting the `url` of each item, except a page marked `over_budget`; with its urls, a page can be larger by their bytes.
 
 ## 9. Determinism
 

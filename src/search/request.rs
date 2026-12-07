@@ -13,8 +13,8 @@ const DEFAULT_LIMIT: usize = 10;
 pub(super) const MAX_NEEDS: usize = 3;
 
 /// The token budget of one result when the caller gives no `token_budget`:
-/// this many tokens for each item of `limit`, so 2,000 for a page of 10.
-const DEFAULT_TOKENS_PER_ITEM: usize = 200;
+/// this many tokens for each item of `limit`, so 10,000 for a page of 10.
+const DEFAULT_TOKENS_PER_ITEM: usize = 1000;
 
 /// The arguments of the `search` tool.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -166,7 +166,7 @@ impl SearchRequest {
 
     /// The most tokens that one result may cost.
     #[must_use]
-    pub(super) fn token_budget(&self) -> usize {
+    pub(crate) fn token_budget(&self) -> usize {
         let default = || DEFAULT_TOKENS_PER_ITEM.saturating_mul(self.limit());
         self.token_budget.unwrap_or_else(default)
     }

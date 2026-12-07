@@ -8,11 +8,12 @@ use tempfile::TempDir;
 use crate::{call_door, start_server};
 
 const MAX_HEAD_BYTES: usize = 10_000;
-/// 2.5 bytes for each of the 2,000 tokens of the default `token_budget`.
-const MAX_DEFAULT_FORM_BYTES: usize = 5_000;
+/// A budget that the page of `rust_build_form` is over, and 2.5 bytes for each of its tokens.
+const SMALL_BUDGET: usize = 2_000;
+const MAX_SMALL_BUDGET_FORM_BYTES: usize = 5_000;
 
-/// One form that finds more skills of the frozen library than the default budget lets one page
-/// hold, so the size limit, not `limit`, ends its first page.
+/// One form that finds more skills of the frozen library than `SMALL_BUDGET` lets one page hold,
+/// so the size limit, not `limit`, ends its first page.
 fn rust_build_form() -> Value {
     json!({
         "id": "t1",
@@ -112,8 +113,8 @@ async fn head_with_every_part_keeps_to_its_size_limit() {
 }
 
 #[tokio::test]
-async fn one_search_form_at_the_default_budget_keeps_to_its_size_limit() {
-    let request = json!({ "requests": [rust_build_form()] });
+async fn one_search_form_keeps_to_the_size_limit_of_its_budget() {
+    let request = json!({ "requests": [rust_build_form()], "token_budget": SMALL_BUDGET });
     let server = start_server().await;
     let answer = server
         .call("search", request.clone())
@@ -131,7 +132,7 @@ async fn one_search_form_at_the_default_budget_keeps_to_its_size_limit() {
     remove_urls(&mut page);
     let bytes = page.to_string().len();
     assert!(
-        bytes <= MAX_DEFAULT_FORM_BYTES,
+        bytes <= MAX_SMALL_BUDGET_FORM_BYTES,
         "search {request} answers {bytes} bytes once each url is taken out"
     );
 }
