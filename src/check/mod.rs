@@ -1,6 +1,7 @@
 //! Entry function of the `check` command: checks one skill folder, or a folder of skill folders,
 //! against the rules of a skill, and turns the result into the exit code (D6).
 
+mod finding;
 mod intents;
 mod metadata;
 mod optional_file;
@@ -14,8 +15,8 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use crate::search;
+use finding::Rule;
 use references::KnownSkills;
-use rules::Rule;
 use stdout::StdoutError;
 
 /// The exit code when a rule is broken or a path cannot be checked.

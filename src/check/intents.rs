@@ -4,7 +4,8 @@
 use std::path::{Path, PathBuf};
 
 use super::SkillsError;
-use super::rules::{Finding, Rule, Skill};
+use super::finding::{Finding, Rule};
+use super::rules::Skill;
 use crate::library::{Embedded, Libraries, SKILL_FILE};
 use crate::search::{Index, KeywordTable, SkillEntry, SkillSource};
 
