@@ -14,8 +14,7 @@ use super::optional_file::read_dir_if_present;
 use super::references::KnownSkills;
 use super::rules::{Skill, SkillFile, check_skill};
 use super::stdout::print_line_to_stdout;
-use crate::library::SKILL_FILE;
-use crate::library::bundle::{self, LIBRARY_ROOT};
+use crate::library::{SKILL_FILE, embedded_paths};
 
 /// One skill read from disk, with the paths to print it by.
 #[derive(Debug)]
@@ -203,18 +202,6 @@ fn skill_folders(place: &Path) -> Result<Vec<PathBuf>, SkillsError> {
     Ok(folders)
 }
 
-/// Each file of each skill of the library embedded in the binary, as
-/// `<skill>/<file>`.
-fn skill_paths_outside() -> BTreeSet<PathBuf> {
-    let mut paths = BTreeSet::new();
-    for (path, _) in bundle::walk() {
-        if let Ok(in_root) = path.strip_prefix(LIBRARY_ROOT) {
-            paths.insert(in_root.to_path_buf());
-        }
-    }
-    paths
-}
-
 /// Check each skill in `paths` and print one `ok` line for each skill that
 /// passes, and one line for each finding. Each intent phrase of each skill
 /// must also find that skill among the checked skills and the skills of the
@@ -235,7 +222,7 @@ pub(super) fn run(cwd: &Path, paths: &[PathBuf]) -> Result<(), SkillsError> {
         }
     }
     let mut known = KnownSkills::default();
-    for file in skill_paths_outside() {
+    for file in embedded_paths() {
         known.insert(file);
     }
     for loaded in &skills {

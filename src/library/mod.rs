@@ -1,8 +1,7 @@
 //! Where skills come from and how the header of a `SKILL.md` is read: the folders and the embedded
 //! copy in priority order, with shadowing and the hash of every served file.
 
-// SMELL: the check names this child for the paths of the embedded library; the root file should give them.
-pub(crate) mod bundle;
+mod bundle;
 mod folder;
 mod hash;
 mod header;
@@ -10,7 +9,7 @@ mod header;
 pub(crate) use hash::sha256_hex;
 pub(crate) use header::{Header, HeaderError, Metadata, Parts, one_line};
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -295,6 +294,19 @@ fn embedded_files() -> impl Iterator<Item = (String, String, &'static [u8])> {
         .collect();
     all.into_iter()
         .filter(move |(skill, _, _)| skills.contains(skill))
+}
+
+/// Each file of the library embedded in the binary, as a path inside the
+/// library: `<skill>/<file>`. A folder that holds no `SKILL.md` is listed
+/// too, though no tool serves it.
+pub(crate) fn embedded_paths() -> BTreeSet<PathBuf> {
+    let mut paths = BTreeSet::new();
+    for (path, _) in bundle::walk() {
+        if let Ok(in_root) = path.strip_prefix(bundle::LIBRARY_ROOT) {
+            paths.insert(in_root.to_path_buf());
+        }
+    }
+    paths
 }
 
 #[cfg(test)]
