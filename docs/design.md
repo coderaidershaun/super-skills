@@ -130,7 +130,7 @@ The same `version`, the same `engine` and the same request give the same bytes o
 - A keyword scorer with no library statistics: it must be measured first, on the gate fixtures of super-rex.
 - Rules for Python, Go, C# and other languages: the owner directs that text.
 - A placement function with a cap: it stays with each orchestrator. Every answer carries `tier`, `placement` and `confirm` for it.
-- Hosted libraries, follow and pin, `--listed`, `--name`, `last-version`, the rule table.
+- Hosted libraries, follow and pin, `--listed`, `--name`, `last-version`, the rule table: they are the work of an orchestrator, and this crate serves the embedded library and local folders.
 - `cargo publish`: the owner publishes.
 
 ## D14. Build rules

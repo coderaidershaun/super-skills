@@ -1,6 +1,6 @@
 # super-skills
 
-`super-skills` serves a library of 28 skills for coding agents over MCP, and finds the skills for a task with a deterministic search. You install one binary with `cargo`, run `super-skills init` in a project, and an agent in Claude Code or Antigravity can then search the library, choose skills, and copy their files into the project. `init` also sets up Codex, but no Codex session that calls the tools is proven yet (see [Codex](#codex)).
+`super-skills` serves a library of 28 skills for coding agents over MCP, and finds the skills for a task with a deterministic search. You install one binary with `cargo`, run `super-skills init` in a project, and an agent in Claude Code or Antigravity can then search the library, choose skills, and copy their files into the project. `init` also sets up Codex. On the test machine, a Codex session called the tools only with a workaround for a fault of Codex itself (see [Codex](#codex)).
 
 A skill is a folder of plain Markdown files: a `SKILL.md`, and often files on one topic or for one programming language. The library is embedded in the binary, so the install needs no other file.
 
@@ -101,7 +101,11 @@ Steps that init does not take:
 
 In place of `<project>`, `init` prints the absolute path of the project. Take that trust step: Codex reads `.codex/config.toml` only in a trusted project, and trust given on the command line as `-c 'projects."<project>".trust_level="trusted"'` does not count.
 
-What is proven with codex-cli 0.171.0: in a trusted project, `codex mcp list` shows `super-skills` as `enabled`. A Codex session that calls the tools is not proven. On the test machine, every tool call of `codex exec` failed inside Codex's own code-mode host (`gRPC code-mode host timed out waiting for session opening response`), before any MCP server was called, so no skill names came back.
+What is proven with codex-cli 0.171.0: after the trust step, `codex mcp list` shows `super-skills` as `enabled`. That a session then calls the tools is not proven.
+
+On the test machine, the Mac on which these runs were made, a `codex exec` session called `search` and named `code-essentials`, a skill of the library, but only with a workaround. With its default settings, Codex runs every tool call through a helper program, `codex-code-mode-host`. On that machine macOS never let the helper start, so no tool ran, not even Codex's own shell, and Codex logged `gRPC code-mode host timed out waiting for session opening response`. The workaround makes Codex call tools without the helper. Codex picks the mode from its model catalog, the list of models and their settings, where the key `tool_mode` asks for the helper. The workaround gives Codex a catalog file whose model has no `tool_mode`. You need it only if your own Codex prints that error on the stderr of `codex exec`, and its tools time out. The paragraph "A session that calls the tools" of [docs/harnesses.md](docs/harnesses.md#codex) gives the command line.
+
+Not proven: a session with Codex's default settings on a machine where the helper starts.
 
 ## The four tools, in one flow
 
@@ -233,7 +237,7 @@ The same `version`, the same `engine` and the same request give the same bytes o
 - A keyword scorer that uses no statistics of the library: it must first be measured on the gate fixtures of super-rex, the labelled tasks with which super-rex measures its search.
 - Rules for Python, Go, C# and other languages: the owner of this project directs that text.
 - A placement function with a cap: it stays with each orchestrator. Every item carries `tier`, `placement` and `confirm` for it. `placement` is `full` (the whole `SKILL.md` goes into the worker's prompt) or `open-when` (the worker reads it only in its case).
-- Hosted libraries, follow and pin, `--listed`, `--name`, `last-version` and the rule table of super-rex: the design contract (rule D13 of [docs/design.md](docs/design.md)) leaves them out and gives no reason.
+- Hosted libraries, follow and pin, `--listed`, `--name`, `last-version` and the rule table of super-rex: they are the work of an orchestrator, and `super-skills` serves the embedded library and local folders (`--library`). Rule D13 of [docs/design.md](docs/design.md) gives the same reason.
 - Publishing the crate: the owner publishes.
 
 ## For the library's maintainer

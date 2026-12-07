@@ -103,6 +103,26 @@ Source: https://learn.chatgpt.com/docs/config-file/config-advanced and https://l
 
 Trust given on the command line does not count. Proven with codex-cli 0.171.0: after `init codex`, `codex -c 'projects."<project>".trust_level="trusted"' mcp list` did not list `super-skills`.
 
+**A session that calls the tools.** Proven once, with codex-cli 0.171.0 on macOS: a `codex exec` session called `search` of `super-skills`, and the agent's last message named `code-essentials`, a skill of the library. That session needed a workaround for a fault of Codex on the test machine, the Mac on which the runs of this page were made. You need the workaround only if your own Codex prints the error below on the stderr of `codex exec`, and its tools time out.
+
+The fault: Codex's model catalog is the list of models and their settings. Each model in it has a key `tool_mode`. Every model that the test account offered has `code_mode_only`. In that mode Codex runs every tool call, its own shell command too, through a second program, `codex-code-mode-host`, installed beside `codex`. On the test machine macOS created that process but held it before its first instruction, and Codex logged `ERROR codex_core::tools::router: error=gRPC code-mode host timed out waiting for session opening response` about once a minute. So no tool ran, with or without the user's own Codex configuration. Codex still started `super-skills`, and the server answered `initialize` and `tools/list`, but Codex sent no `tools/call`. Why macOS held the program is not proven. One difference was seen in `com.apple.quarantine`, the flag that macOS puts on a downloaded file: `codex-code-mode-host` had the value `0381`, and `codex` had `03c1`. The model `gpt-5.5`, the one model of Codex's built-in catalog with no `tool_mode`, was refused: `The 'gpt-5.5' model is not supported when using Codex with a ChatGPT account.`
+
+The workaround: a model catalog file in which the model has no `tool_mode`, so that Codex calls tools directly. Codex loads such a file with the key `model_catalog_json`. The first command below copies one model from `~/.codex/models_cache.json`, the copy of the account's model list that Codex keeps, and removes its `tool_mode`. The run used `gpt-5.6-terra` because the account offered it; put the model that you use in its place (not proven with another model). `<temp>` is a temporary folder, and the session ran in `<temp>/project`, a new folder after `super-skills init codex`:
+
+```
+jq '{models: [.models[] | select(.slug=="gpt-5.6-terra") | del(.tool_mode)]}' ~/.codex/models_cache.json > <temp>/catalog-direct.json
+codex exec --ephemeral --ignore-user-config --skip-git-repo-check -s read-only \
+  -m gpt-5.6-terra -c 'model_catalog_json="<temp>/catalog-direct.json"' \
+  -c 'mcp_servers.super-skills.command="<temp>/project/mcp-trace.py"' \
+  -c 'mcp_servers.super-skills.args=["<temp>/trace.log","mcp","--store",".agents/super-skills"]' \
+  --json -o <temp>/last.txt \
+  "Search the super-skills MCP server for a Rust build task and print the names of the skills found." < /dev/null
+```
+
+`mcp-trace.py` is a test script, used only for this proof: it starts the installed `super-skills mcp --store .agents/super-skills` and logs each message to the file that its first argument names. For your own use, register `super-skills` itself, as `init` does; a session with that registration and the workaround is not proven. The run did not trust the project, because trust is saved in `~/.codex/config.toml` and the run changed no file there. So Codex did not read `.codex/config.toml`, and the two `-c` lines of `mcp_servers` registered the server instead: Codex reads a `-c` server in any project, and only a `-c` trust does not count. The run exited 0 after 8 seconds. The log shows that Codex started the server in the session's folder, sent `initialize` (protocol `2025-06-18`, client `codex-mcp-client` 0.171.0), `notifications/initialized`, `tools/list` and one `tools/call` of `search`, and that the server answered each. Source of `tool_mode` and `model_catalog_json`: the Codex source at tag `rust-v0.171.0`, files `codex-rs/core/src/tools/mod.rs` and `codex-rs/config/src/config_toml.rs`.
+
+Not proven: a session that reads the `.codex/config.toml` of `init codex` in a trusted project; a session with Codex's own `tool_mode` on a machine where `codex-code-mode-host` starts; a call of `describe` or `ingest` from Codex.
+
 **The store.** The store is `.agents/super-skills/`. Inside `.agents/`, Codex reads only `skills/` and the plugin lists `plugins/marketplace.json` and `plugins/api_marketplace.json`. It also scans `.codex/skills/`. `super-skills/` is none of these, so Codex lists no skill from the store. Source: https://learn.chatgpt.com/docs/build-skills, and the Codex source at tag `rust-v0.171.0`, file `codex-rs/ext/skills/src/host_roots.rs`. Not proven in a live session.
 
 **Register for your user instead.** Run:

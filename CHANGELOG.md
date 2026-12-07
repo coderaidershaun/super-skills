@@ -12,4 +12,4 @@ The first version. The skill library engine of super-rex 0.18.0 moves into its o
 - Determinism: the same `version`, `engine` and request give the same bytes on one platform. SQLite is built into the binary at a pinned version.
 - `check` runs the intent check, rule M14, on every run: each phrase of `intents` must find its own skill in the top five, among the checked skills and the embedded library.
 - A store that cannot be written answers the refusal code `unwritable`.
-- `init` is proven in a headless session of Claude Code 2.1.337 and of Antigravity (agy 1.5.16). With codex-cli 0.171.0, Codex accepts the server in a trusted project, but no Codex session that calls the tools is proven yet.
+- `init` is proven in a headless session of Claude Code 2.1.337 and of Antigravity (agy 1.5.16). With codex-cli 0.171.0, Codex accepts the server in a trusted project, and a `codex exec` session called `search` with a workaround for a fault of Codex's code-mode host on the test machine (see `docs/harnesses.md`).
