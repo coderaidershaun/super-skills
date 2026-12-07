@@ -20,6 +20,7 @@ use std::process::ExitCode;
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::search::SearchError;
 use served::Served;
 
 /// The options that `mcp` and `call` share (D3).
@@ -54,6 +55,12 @@ impl ToolError {
     }
 }
 
+impl From<SearchError> for ToolError {
+    fn from(error: SearchError) -> ToolError {
+        ToolError::new(error.code(), error.to_string())
+    }
+}
+
 /// One `error:` line on stderr for a door that gives no answer, and the exit `code` it ends with.
 fn fail(message: &str, code: u8) -> ExitCode {
     // The exit code says what happened; a closed stderr cannot change it.
@@ -69,9 +76,9 @@ fn fail(message: &str, code: u8) -> ExitCode {
 fn tool(served: &Served, name: &str, arguments: &Value) -> Result<Value, ToolError> {
     match name {
         "head" => head::head(&served.libraries, arguments),
-        "search" => search::search(&served.libraries, arguments),
-        "describe" => describe::describe(&served.libraries, arguments),
-        "ingest" => ingest::ingest(&served.libraries, &served.store, arguments),
+        "search" => search::search(served, arguments),
+        "describe" => describe::describe(served, arguments),
+        "ingest" => ingest::ingest(served, arguments),
         other => Err(ToolError::new("unknown_tool", format!("no tool {other}"))),
     }
 }

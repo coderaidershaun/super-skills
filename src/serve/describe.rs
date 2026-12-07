@@ -5,11 +5,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::ToolError;
-use crate::library::{Libraries, ReadError};
-use crate::search::{
-    Claims, FileEntry, FileRole, Index, IndexVersion, Kind, OpenWhen, Placement, Scope, SkillEntry,
-};
-use crate::vocabulary::embedded_version;
+use super::served::{Scan, Served};
+use crate::library::ReadError;
+use crate::search::{Claims, FileEntry, FileRole, Kind, OpenWhen, Placement, Scope, SkillEntry};
 
 /// The most bytes of one answer, so that no harness diverts it to a file.
 const MAX_ANSWER_BYTES: usize = 10_000;
@@ -82,19 +80,18 @@ struct FileDetail<'a> {
 }
 
 /// The detail of each skill of `skills`, in the order asked, from one scan of the served libraries.
-pub(super) fn describe(libraries: &Libraries, arguments: &Value) -> Result<Value, ToolError> {
+pub(super) fn describe(served: &Served, arguments: &Value) -> Result<Value, ToolError> {
     let arguments: DescribeArguments = serde_json::from_value(arguments.clone())
         .map_err(|error| ToolError::new("bad_arguments", error.to_string()))?;
-    let index =
-        Index::load(libraries).map_err(|error| ToolError::new(error.code(), error.to_string()))?;
-    let version = IndexVersion::of(&index, Some(&embedded_version())).0;
+    let scan = served.scan()?;
+    let version = scan.version.0.clone();
     if arguments.skills.is_empty() {
         return Err(ToolError::new(
             "bad_arguments",
             "`skills` must name at least one skill",
         ));
     }
-    let entries = served_entries(&index, &arguments.skills)?;
+    let entries = scan.entries(&arguments.skills)?;
 
     let names: Vec<&str> = arguments.skills.iter().map(String::as_str).collect();
     let mut answer = Described {
@@ -103,7 +100,7 @@ pub(super) fn describe(libraries: &Libraries, arguments: &Value) -> Result<Value
         more: Vec::new(),
     };
     for (position, entry) in entries.into_iter().enumerate() {
-        answer.skills.push(SkillDetail::of(libraries, entry)?);
+        answer.skills.push(SkillDetail::of(&scan, entry)?);
         answer.more = names[position + 1..].to_vec();
         // The first skill stays even when it alone is over the limit, so every call goes on.
         if answer.skills.len() > 1 && answer_bytes(&answer) > MAX_ANSWER_BYTES {
@@ -121,37 +118,8 @@ fn answer_bytes(answer: &Described) -> usize {
         .len()
 }
 
-/// The served entry of each name, in the order asked.
-fn served_entries<'a>(
-    index: &'a Index,
-    names: &[String],
-) -> Result<Vec<&'a SkillEntry>, ToolError> {
-    let mut entries = Vec::with_capacity(names.len());
-    let mut unknown = Vec::new();
-    for name in names {
-        let served = index
-            .skills
-            .iter()
-            .find(|entry| entry.shadowed_by.is_none() && &entry.name == name);
-        match served {
-            Some(entry) => entries.push(entry),
-            None => unknown.push(name.as_str()),
-        }
-    }
-    if !unknown.is_empty() {
-        return Err(ToolError::new(
-            "not_found",
-            format!(
-                "no served library holds a skill named {}",
-                unknown.join(", ")
-            ),
-        ));
-    }
-    Ok(entries)
-}
-
 impl<'a> SkillDetail<'a> {
-    fn of(libraries: &Libraries, entry: &'a SkillEntry) -> Result<SkillDetail<'a>, ToolError> {
+    fn of(scan: &Scan, entry: &'a SkillEntry) -> Result<SkillDetail<'a>, ToolError> {
         let metadata = entry.metadata.as_ref();
         let category = metadata.map(|metadata| metadata.category.as_str());
         let url = match category {
@@ -164,7 +132,7 @@ impl<'a> SkillDetail<'a> {
         let files = entry
             .files
             .iter()
-            .map(|file| FileDetail::of(libraries, entry, file))
+            .map(|file| FileDetail::of(scan, entry, file))
             .collect::<Result<Vec<_>, _>>()?;
         Ok(SkillDetail {
             skill: &entry.name,
@@ -195,23 +163,20 @@ impl<'a> FileDetail<'a> {
     /// The index holds no word count for a file other than `SKILL.md`, so the file is read to
     /// count its words as `wc -w` does.
     fn of(
-        libraries: &Libraries,
+        scan: &Scan,
         entry: &SkillEntry,
         file: &'a FileEntry,
     ) -> Result<FileDetail<'a>, ToolError> {
-        let bytes = libraries
-            .library(entry.library_priority)
-            .read(&entry.name, &file.path)
-            .map_err(|error| {
-                let reason = match error {
-                    ReadError::NotFound => "the file is not there".to_owned(),
-                    ReadError::Unreadable(message) => message,
-                };
-                ToolError::new(
-                    "unreadable",
-                    format!("cannot read {}/{}: {reason}", entry.name, file.path),
-                )
-            })?;
+        let bytes = scan.read(entry, &file.path).map_err(|error| {
+            let reason = match error {
+                ReadError::NotFound => "the file is not there".to_owned(),
+                ReadError::Unreadable(message) => message,
+            };
+            ToolError::new(
+                "unreadable",
+                format!("cannot read {}/{}: {reason}", entry.name, file.path),
+            )
+        })?;
         Ok(FileDetail {
             path: &file.path,
             role: file.role,

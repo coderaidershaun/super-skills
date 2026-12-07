@@ -7,10 +7,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::ToolError;
+use super::served::{Scan, Served};
 use super::store::{Copy, sha256_hex, store_copies};
-use crate::library::{Libraries, ReadError};
-use crate::search::{Index, IndexVersion, SkillEntry};
-use crate::vocabulary::embedded_version;
+use crate::library::ReadError;
+use crate::search::SkillEntry;
 
 /// The most files of one call. With names of usual length, 50 entries of `{skill, file, sha256}`
 /// stay under 10,000 bytes; the size check of the answer covers long names.
@@ -55,11 +55,8 @@ struct IngestedFile<'a> {
 
 /// Copies each chosen file to `<root>/<store>/<12 digits of version>/<skill>/<file>`. Every check
 /// runs before the first write, so a refused call writes nothing.
-pub(super) fn ingest(
-    libraries: &Libraries,
-    store: &Path,
-    arguments: &Value,
-) -> Result<Value, ToolError> {
+pub(super) fn ingest(served: &Served, arguments: &Value) -> Result<Value, ToolError> {
+    let store = served.store.as_path();
     if !is_plain_path(store) {
         return Err(ToolError::new(
             "bad_arguments",
@@ -79,9 +76,8 @@ pub(super) fn ingest(
         ));
     }
     let root = project_root(&arguments.root)?;
-    let index =
-        Index::load(libraries).map_err(|error| ToolError::new(error.code(), error.to_string()))?;
-    let version = IndexVersion::of(&index, Some(&embedded_version())).0;
+    let scan = served.scan()?;
+    let version = scan.version.0.as_str();
     if let Some(asked) = &arguments.version
         && *asked != version
     {
@@ -90,7 +86,7 @@ pub(super) fn ingest(
             format!("the library is at version {version}, not {asked}; search again"),
         ));
     }
-    let chosen = chosen_files(&index, &arguments.items)?;
+    let chosen = chosen_files(&scan, &arguments.items)?;
     if chosen.len() > MAX_FILES {
         return Err(ToolError::new(
             "bad_arguments",
@@ -104,7 +100,7 @@ pub(super) fn ingest(
     }
     let copies = chosen
         .into_iter()
-        .map(|(entry, file)| read_copy(libraries, entry, file))
+        .map(|(entry, file)| read_copy(&scan, entry, file))
         .collect::<Result<Vec<_>, _>>()?;
 
     let digits = version
@@ -113,7 +109,7 @@ pub(super) fn ingest(
         .expect("a library version is sha256: and 64 hex digits");
     let version_folder = store.join(digits);
     let answer = Ingested {
-        version: &version,
+        version,
         dir: root.join(&version_folder).to_string_lossy().into_owned(),
         files: copies
             .iter()
@@ -161,7 +157,7 @@ fn project_root(root: &str) -> Result<PathBuf, ToolError> {
 
 /// Each `(skill, file)` that the items name, in the order named, each once.
 fn chosen_files<'a>(
-    index: &'a Index,
+    scan: &'a Scan,
     items: &'a [IngestItem],
 ) -> Result<Vec<(&'a SkillEntry, &'a str)>, ToolError> {
     let mut chosen: Vec<(&SkillEntry, &str)> = Vec::new();
@@ -172,16 +168,7 @@ fn chosen_files<'a>(
                 format!("`skill` {:?} is not a skill name", item.skill),
             ));
         }
-        let entry = index
-            .skills
-            .iter()
-            .find(|entry| entry.shadowed_by.is_none() && entry.name == item.skill)
-            .ok_or_else(|| {
-                ToolError::new(
-                    "not_found",
-                    format!("no served library holds a skill named {}", item.skill),
-                )
-            })?;
+        let entry = scan.entry(&item.skill)?;
         let files: Vec<&str> = match &item.file {
             Some(file) => vec![served_file(entry, file)?],
             None => std::iter::once(SKILL_FILE)
@@ -234,11 +221,7 @@ fn is_plain_path(path: &Path) -> bool {
 
 /// The bytes the library serves now. Bytes that differ from the index mean the library changed
 /// during the call, and a version folder must only ever hold the bytes of its version.
-fn read_copy<'a>(
-    libraries: &Libraries,
-    entry: &'a SkillEntry,
-    file: &'a str,
-) -> Result<Copy<'a>, ToolError> {
+fn read_copy<'a>(scan: &Scan, entry: &'a SkillEntry, file: &'a str) -> Result<Copy<'a>, ToolError> {
     let indexed = if file == SKILL_FILE {
         Some(entry.sha256.as_str())
     } else {
@@ -248,16 +231,13 @@ fn read_copy<'a>(
             .find(|known| known.path == file)
             .map(|known| known.sha256.as_str())
     };
-    let bytes = libraries
-        .library(entry.library_priority)
-        .read(&entry.name, file)
-        .map_err(|error| match error {
-            ReadError::NotFound => ToolError::new(
-                "changed",
-                format!("{}/{file} left the library during the call", entry.name),
-            ),
-            ReadError::Unreadable(message) => ToolError::new("unreadable", message),
-        })?;
+    let bytes = scan.read(entry, file).map_err(|error| match error {
+        ReadError::NotFound => ToolError::new(
+            "changed",
+            format!("{}/{file} left the library during the call", entry.name),
+        ),
+        ReadError::Unreadable(message) => ToolError::new("unreadable", message),
+    })?;
     let sha256 = sha256_hex(&bytes);
     if indexed != Some(sha256.as_str()) {
         return Err(ToolError::new(
