@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::source::{SourceFile, rust_files};
+use crate::source::{SourceFile, files_with, rust_files};
 
 /// The most lines of one `.rs` file.
 const MAX_LINES: usize = 500;
@@ -55,32 +55,16 @@ fn entries(folder: &Path) -> Vec<PathBuf> {
 
 #[test]
 fn no_source_file_is_longer_than_the_line_limit() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut files = source_files(&SIZED);
+    files.extend(files_with("sh", SCRIPTS));
 
-    let mut too_long: Vec<String> = source_files(&SIZED)
+    let too_long: Vec<String> = files
         .iter()
         .filter_map(|file| {
             let lines = file.text.lines().count();
             (lines > MAX_LINES).then(|| format!("{} has {lines} lines", file.path))
         })
         .collect();
-    for script in entries(&root.join(SCRIPTS)) {
-        // A script is a `.sh` file. Another entry, such as a file that the system writes into the
-        // folder, is none.
-        if script.extension().is_none_or(|end| end != "sh") {
-            continue;
-        }
-        let lines = fs::read_to_string(&script)
-            .unwrap_or_else(|error| panic!("cannot read {}: {error}", script.display()))
-            .lines()
-            .count();
-        if lines > MAX_LINES {
-            too_long.push(format!(
-                "{} has {lines} lines",
-                script.strip_prefix(root).unwrap_or(&script).display()
-            ));
-        }
-    }
 
     assert!(
         too_long.is_empty(),
