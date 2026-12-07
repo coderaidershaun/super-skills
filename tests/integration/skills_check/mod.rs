@@ -3,6 +3,7 @@
 
 mod check;
 mod frozen;
+mod intents;
 mod metadata;
 
 use std::fs;

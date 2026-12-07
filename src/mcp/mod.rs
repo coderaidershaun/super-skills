@@ -3,7 +3,6 @@
 
 mod tools;
 
-use std::io::{self, Write};
 use std::process::ExitCode;
 
 use rmcp::model::{
@@ -16,7 +15,7 @@ use rmcp::{ErrorData, RoleServer, ServerHandler, ServiceExt};
 use serde_json::Value;
 
 use crate::ServeOptions;
-use crate::tool::{Served, tool};
+use crate::tool::{Served, fail, tool};
 
 /// The exit code of a server that could not run, and of wrong use of the command.
 const FAILED: u8 = 1;
@@ -109,18 +108,8 @@ impl ServerHandler for Door {
         let arguments = Value::Object(request.arguments.unwrap_or_default());
         let result = match tool(&self.served, &request.name, &arguments) {
             Ok(answer) => CallToolResult::success(vec![ContentBlock::text(answer.to_string())]),
-            Err(refusal) => {
-                let text = serde_json::to_string(&refusal).expect("a code and a message are JSON");
-                CallToolResult::error(vec![ContentBlock::text(text)])
-            }
+            Err(refusal) => CallToolResult::error(vec![ContentBlock::text(refusal.to_json())]),
         };
         Ok(result.into())
     }
-}
-
-/// One line on stderr for a server that cannot run.
-fn fail(message: &str, code: u8) -> ExitCode {
-    // The exit code says what happened; a closed stderr cannot change it.
-    let _ = writeln!(io::stderr(), "error: {message}");
-    ExitCode::from(code)
 }

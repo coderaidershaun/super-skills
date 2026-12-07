@@ -128,8 +128,8 @@ pub enum Rule {
     /// not counting keys or file paths.
     M13,
     /// Each phrase of `metadata.intents` finds its own skill in the top five
-    /// of a keyword search among the checked skills and a pool of other
-    /// skills. Runs only when the check is given pool folders.
+    /// of a keyword search among the checked skills and the embedded library,
+    /// where a checked skill hides the embedded skill of its name.
     M14,
 }
 

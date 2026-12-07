@@ -54,7 +54,7 @@ Both doors take the same three options and no other:
 Rules for all four:
 
 1. An answer is one JSON text block. No `structuredContent`.
-2. A refusal is a result with `isError: true` and the text `{"code": "...", "message": "..."}`. Codes: `not_found`, `bad_cursor`, `stale_cursor`, `bad_arguments`, `unreadable`, `search_failed`, `changed`, `store_changed`, and `unknown_tool` at the `call` door.
+2. A refusal is a result with `isError: true` and the text `{"code": "...", "message": "..."}`. Codes: `not_found`, `bad_cursor`, `stale_cursor`, `bad_arguments`, `unreadable`, `search_failed`, `changed`, `store_changed`, `unwritable`, and `unknown_tool` at the `call` door.
 3. The server offers no MCP prompts, no MCP resources, and not the MCP Skills extension. With any of them a harness would list the library's skills by itself.
 4. Annotations: `head`, `search`, `describe` are read-only, idempotent, closed world. `ingest` is not read-only, not destructive, idempotent, closed world. A headless run can then call each tool with no approval.
 5. Sizes: `tools/list` is at most 6,000 bytes. `head`, `describe` and `ingest` answer at most 10,000 bytes. `search`: each form costs at most 2.5 bytes for each token of its `token_budget` (5,000 bytes at the default), not counting the `url` of each item, which is added after the size limit, and except a page marked `over_budget`.

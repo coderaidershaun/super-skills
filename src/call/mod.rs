@@ -7,7 +7,7 @@ use std::process::ExitCode;
 use serde_json::Value;
 
 use crate::ServeOptions;
-use crate::tool::{Served, ToolError, tool};
+use crate::tool::{Served, ToolError, fail, tool};
 
 /// The exit code of an answer, of a refusal, and of wrong use of the command.
 const ANSWERED: u8 = 0;
@@ -33,7 +33,7 @@ pub fn run(tool_name: &str, options: &ServeOptions) -> ExitCode {
     }
     let (line, code) = match arguments(&input).and_then(|args| tool(&served, tool_name, &args)) {
         Ok(answer) => (answer.to_string(), ANSWERED),
-        Err(refusal) => (refusal_line(&refusal), REFUSED),
+        Err(refusal) => (refusal.to_json(), REFUSED),
     };
     let mut stdout = io::stdout().lock();
     match writeln!(stdout, "{line}").and_then(|()| stdout.flush()) {
@@ -54,15 +54,4 @@ fn arguments(input: &str) -> Result<Value, ToolError> {
         code: "bad_arguments",
         message: format!("the arguments on stdin are not JSON: {error}"),
     })
-}
-
-fn refusal_line(refusal: &ToolError) -> String {
-    serde_json::to_string(refusal).expect("a code and a message are JSON")
-}
-
-/// One line on stderr for a call that gives no answer line.
-fn fail(message: &str, code: u8) -> ExitCode {
-    // The exit code says what happened; a closed stderr cannot change it.
-    let _ = writeln!(io::stderr(), "error: {message}");
-    ExitCode::from(code)
 }

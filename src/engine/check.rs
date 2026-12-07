@@ -188,7 +188,7 @@ fn skill_paths(skills_folder: &Path) -> Result<BTreeSet<PathBuf>, SkillsError> {
 }
 
 /// Each skill folder directly in `place`, or none when `place` does not exist.
-pub(super) fn skill_folders(place: &Path) -> Result<Vec<PathBuf>, SkillsError> {
+fn skill_folders(place: &Path) -> Result<Vec<PathBuf>, SkillsError> {
     let Some(entries) = read_dir_if_present(place).map_err(SkillsError::read(place))? else {
         return Ok(Vec::new());
     };
@@ -215,19 +215,18 @@ fn skill_paths_outside() -> BTreeSet<PathBuf> {
 }
 
 /// Check each skill in `paths` and print one `ok` line for each skill that
-/// passes, and one line for each finding. With `pools`, each intent phrase
-/// of each skill must also find that skill among the checked skills and
-/// the skills of the pool folders.
+/// passes, and one line for each finding. Each intent phrase of each skill
+/// must also find that skill among the checked skills and the skills of the
+/// embedded library.
 ///
 /// # Errors
 /// - [`SkillsError::Missing`], [`SkillsError::NoSkillFile`],
 ///   [`SkillsError::NotSkillFile`] or [`SkillsError::Read`] for the first
-///   path that is not a readable skill, or a pool folder that is missing or
-///   cannot be listed. Nothing is printed then.
+///   path that is not a readable skill. Nothing is printed then.
 /// - [`SkillsError::Search`] if the keyword search of the intent check fails.
 /// - [`SkillsError::Findings`] with the counts when any rule is broken.
 /// - [`SkillsError::Stdout`] if standard output cannot be written.
-pub fn run(cwd: &Path, paths: &[PathBuf], pools: &[PathBuf]) -> Result<(), SkillsError> {
+pub fn run(cwd: &Path, paths: &[PathBuf]) -> Result<(), SkillsError> {
     let mut skills = Vec::new();
     for path in paths {
         for skill in skills_of(cwd, path)? {
@@ -244,7 +243,7 @@ pub fn run(cwd: &Path, paths: &[PathBuf], pools: &[PathBuf]) -> Result<(), Skill
         }
     }
     let checked: Vec<&Skill> = skills.iter().map(|loaded| &loaded.skill).collect();
-    let intent_found = intents::findings(cwd, &checked, pools)?;
+    let intent_found = intents::findings(&checked)?;
 
     let mut findings = 0;
     let mut skills_with_findings = 0;

@@ -41,7 +41,8 @@ Some harnesses move a tool result over 10,240 bytes to a file and give the model
 | `bad_cursor` | The `cursor` cannot be read, or belongs to another request. | Search again without it. |
 | `stale_cursor` | The library changed since the cursor was made. | Search again without it. |
 | `changed` | The `version` given to `ingest` is not the library's, or a file changed during the call. | Search again, then ingest. |
-| `store_changed` | A file of the store holds other bytes than the library serves, a link or another kind of entry is in the place of a store folder or file, or the store cannot be written. | A person looks at the path in the message. The store is a cache: deleting it is safe. |
+| `store_changed` | A file of the store holds other bytes than the library serves, or a link, a temp file that the call did not make, or another kind of entry is in the place of a store folder or file. | A person looks at the path in the message. The store is a cache: deleting it is safe. |
+| `unwritable` | The system does not let the server make, write or read a folder or file of the store, such as a folder with no write permission or a full disk. | A person frees space or gives write permission to the path in the message, then the call is sent again. |
 | `unreadable` | A file or a folder of a library cannot be read. | Report it. |
 | `search_failed` | The keyword search failed. | Report it. |
 
@@ -74,7 +75,7 @@ Answers `version`, `skills` and `more`. `skills` holds the detail of each skill 
 - `sha256` and `words` of `SKILL.md`, where `words` counts the words after the header;
 - `files`: every other file, each with `path`, `role`, `language`, `when`, `words` and `sha256`.
 
-A skill with no `metadata` in its header has no `kind`, `category`, `claims`, `scope`, `not_when`, `intents`, `placement` or `relations`. A field with no value is left out.
+A skill with no `metadata` in its header has no `kind`, `category`, `claims`, `scope`, `not_when`, `intents`, `placement` or `relations`. A text or a list with no value is left out. A skill with `metadata` always has `claims` (with `facts`, `{}` when it claims no fact), `scope` and `relations`, each `{}` when it holds nothing, so a caller reads one shape.
 
 `describe` adds skills to the answer until the next one would take it over 10,000 bytes. `more` lists the names it did not reach, in the order asked. To go on, call `describe` again with the names under `more`. The first skill of a call is always answered, so each call makes progress. So one skill whose detail alone is over 10,000 bytes is answered whole, over the limit. `check` does not bound how many files a skill has, so a library from outside can hold such a skill; the largest skill of the embedded library is about 6,100 bytes.
 
@@ -95,7 +96,7 @@ It copies each file to `<root>/<store>/<first 12 hex digits of version>/<skill>/
 The rules of the store:
 
 - `ingest` only adds. A file that is there with the same bytes is left as it is. A file that is there with other bytes refuses the whole call with `store_changed`, and that call writes nothing.
-- Every check runs before the first write, so a call refused by a check writes nothing. A write that fails part way, such as on a full disk or a folder with no write permission, refuses with `store_changed` and leaves the files already written. Each of them holds the bytes of its version, and a second call writes the rest.
+- Every check runs before the first write, so a call refused by a check writes nothing. A write that fails part way, such as on a full disk or a folder with no write permission, refuses with `unwritable` and leaves the files already written. Each of them holds the bytes of its version, and a second call writes the rest.
 - Each file is written to a temp file beside it and then renamed. A reader never sees half a file. Two servers that ingest into one root at once write the same bytes to each path, so every file ends with the answered sha256.
 - It never follows a link. Every folder from `root` down to a file must be a real folder, and the file must be a real file. A link in either place refuses the call with `store_changed`.
 - A `skill` or `file` that would leave the store, such as `../x`, refuses with `bad_arguments`.

@@ -33,7 +33,8 @@ Nothing else is set aside. The test applies these to the answer of rex, then com
 - M10 and M11 for a missing skill end `…which is no skill beside this one or in the embedded library`, not `…which is no skill in plugin/skills, plugin/library or .rex/skills`: no message names a folder of super-rex (D6).
 - The stderr line `warning: intent check skipped; give --pool <folder> …` is not printed: the command has no `--pool` option (D10), so the line would name an option that does not exist.
 - `SKIP_LINE`, `has_intents` and `print_skip_line` are removed from `src/engine/intents.rs`: with the skip line gone they had no caller, and code with no caller fails the build.
-- M14, the intent check, cannot run from the command line, because there is no `--pool` (D10). It stays in the library function `engine::check::run`.
+- M14, the intent check, runs on every check with no option: it searches the checked skills together with the embedded library, where rex searched them with the folders of `--pool`, which the command does not have (D10). A checked skill hides the embedded skill of the same name, as an earlier library hides a later one. Over the frozen fixture every phrase still finds its own skill in the top five, so the result of `check` does not change. `engine::check::run` takes no pool folders, and `pool_entries` is removed.
+- The stderr line `warning: the intent check searched <n> skills; a pool of 1000 or more is needed for a real check` and its constant `MIN_INTENT_POOL` are removed: the embedded library is the pool by design and holds far fewer than 1,000 skills, so the line would print on every check and no option could silence it.
 - The command takes exactly one path, `check <folder>` (D10). rex took several paths in one run.
 
 ## Not carried
@@ -81,5 +82,5 @@ Nothing else is set aside. The test applies these to the answer of rex, then com
 - `tests/integration/oms_skills/skills/list.rs`: `list.rs` is not carried.
 - Each test of `get` in `skills_serve/errors.rs`, `served_set.rs` and `shadowing.rs`: `get` is not carried.
 - The stderr warning test for skipped folders of `skills_serve/skipped.rs`: the warning is not carried.
-- `tests/integration/skills_search/intent_check.rs`: it tests `rex skills check --pool`, and `super-skills check` has no `--pool` option (D10).
+- `tests/integration/skills_search/intent_check.rs`: it tests `rex skills check --pool`, and `super-skills check` has no `--pool` option (D10). `tests/integration/skills_check/intents.rs` tests M14 against the embedded library in its place.
 - `tests/integration/skills_search/keyword_options.rs`: it tests `--keyword-ratio` and `--keyword-scores`, which are not carried.

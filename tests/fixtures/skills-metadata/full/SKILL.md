@@ -16,9 +16,9 @@ metadata:
   scope: { writes_code: [true], languages: [rust], latency_scale: [ns_us] }
   not_when: "Generated code that nobody reads."
   intents:
-    - name a public function
-    - choose a function signature
-    - write a doc comment
+    - ring the harbour bell
+    - hoist the storm flag
+    - log the lighthouse beam
   files:
     - { path: rust.md, role: language, language: rust }
     - { path: measure.md, role: topic, when: "you have no measurement yet", intents: [measure a hot path] }

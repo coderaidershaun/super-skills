@@ -505,3 +505,26 @@ async fn a_temp_file_that_this_call_did_not_make_is_left_alone() {
         "not this call's\n"
     );
 }
+
+/// A store folder that the server may not write to, such as one a person made read-only.
+#[tokio::test]
+async fn a_store_that_cannot_be_written_is_refused_with_unwritable() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let project = TempDir::new().expect("a temp project");
+    let root = project.path();
+    let store = root.join(STORE);
+    fs::create_dir(&store).expect("make the store folder");
+    fs::set_permissions(&store, fs::Permissions::from_mode(0o555)).expect("make it read-only");
+    let server = start_server().await;
+    let refusal = refused(
+        &server,
+        json!({ "root": root, "items": [{ "skill": "rex-code-tdd", "file": "tests.md" }] }),
+    )
+    .await;
+    server.stop().await.expect("stop");
+    fs::set_permissions(&store, fs::Permissions::from_mode(0o755)).expect("make it writable");
+
+    assert_eq!(refusal["code"], "unwritable", "{refusal}");
+    assert_eq!(files_below(root), Vec::<String>::new());
+}

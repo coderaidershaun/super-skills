@@ -2,7 +2,7 @@
 //! against the rules of a skill, and turns the result into the exit code (D6).
 
 use std::io::{self, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::ExitCode;
 
 use crate::engine::{self, SkillsError};
@@ -17,8 +17,7 @@ const WRONG_USE: u8 = 2;
 /// be checked gives one `error:` line on stderr and exit 1; a file that is not `SKILL.md` exit 2.
 pub fn run(folder: &Path) -> ExitCode {
     // The paths printed are the paths as written, so they are joined to no folder.
-    let no_pool_folders: [PathBuf; 0] = [];
-    match engine::check::run(Path::new(""), &[folder.to_path_buf()], &no_pool_folders) {
+    match engine::check::run(Path::new(""), &[folder.to_path_buf()]) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             let code = match error {

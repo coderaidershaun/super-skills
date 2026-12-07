@@ -61,6 +61,8 @@ Start `claude` in the project folder and approve the server. Until you do, `clau
 
 A headless `claude -p` run is different: it connects the servers in `.mcp.json` with no approval prompt. Source: https://code.claude.com/docs/en/headless.
 
+Proven with Claude Code 2.1.337: in a new project after `init claude`, `claude -p "<prompt>" --mcp-config .mcp.json --strict-mcp-config --allowedTools "mcp__super-skills__head,mcp__super-skills__search"` used the file that `init` wrote, with no approval step, and called the server's tools.
+
 **The store.** The store is `.claude/super-skills/`. Claude Code scans only fixed folders under `.claude/`: `skills/`, `commands/`, `agents/`, `rules/`, `output-styles/`, `workflows/` and `agent-memory/`. `super-skills/` is not one of them. So Claude Code lists no skill from the store, and it reads a file there only when a prompt or a tool result names its path. Source: https://code.claude.com/docs/en/claude-directory and https://code.claude.com/docs/en/skills. Not proven in a live session.
 
 **Register for your user instead.** Run:
@@ -99,6 +101,8 @@ In place of `<project>`, `init` prints the absolute path of the project. `codex 
 
 Source: https://learn.chatgpt.com/docs/config-file/config-advanced and https://learn.chatgpt.com/docs/extend/mcp ("trusted projects only"). Proven with codex-cli 0.171.0 and a temporary `CODEX_HOME`. With the trust lines, `codex mcp list` showed `super-skills` as `enabled`. Without them it printed `No MCP servers configured yet.`
 
+Trust given on the command line does not count. Proven with codex-cli 0.171.0: after `init codex`, `codex -c 'projects."<project>".trust_level="trusted"' mcp list` did not list `super-skills`.
+
 **The store.** The store is `.agents/super-skills/`. Inside `.agents/`, Codex reads only `skills/` and the plugin lists `plugins/marketplace.json` and `plugins/api_marketplace.json`. It also scans `.codex/skills/`. `super-skills/` is none of these, so Codex lists no skill from the store. Source: https://learn.chatgpt.com/docs/build-skills, and the Codex source at tag `rust-v0.171.0`, file `codex-rs/ext/skills/src/host_roots.rs`. Not proven in a live session.
 
 **Register for your user instead.** Run:
@@ -132,7 +136,7 @@ It writes `~/.codex/config.toml`, which Codex reads in every project, trusted or
 
 Source: https://antigravity.google/docs/mcp, section "Global and workspace server configs", which says the workspace file `<workspace>/.agents/mcp_config.json` "applies only to that workspace". https://antigravity.google/docs/cli/gcli-migration says the same.
 
-Not proven: no live session loaded this file. `agy mcp list` (agy 1.5.16) reads only the user-level file, so after `init agy` it prints `No MCP servers configured.` Only a live agent session reads the workspace file, and none was started. In your first session, check that the agent has the `super-skills` tools.
+Proven with agy 1.5.16: in a new project after `init agy`, a headless `agy -p` session loaded this file and called the tool `search`, in a workspace that was not trusted, with the user-level file empty and no flag naming the server. `agy mcp list` (agy 1.5.16) reads only the user-level file, so after `init agy` it prints `No MCP servers configured.`
 
 Antigravity accepts comments and trailing commas in `mcp_config.json` (https://antigravity.google/docs/changelog, version 1.1.24). `init agy` does not: it refuses such a file and leaves it as it is, for example:
 

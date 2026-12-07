@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.1.0
+
+The first version. The skill library engine of super-rex 0.18.0 moves into its own crate, with the skill library embedded in the binary.
+
+- The library holds 28 skills in 8 categories: the 25 skills of super-rex's library and its skills `pr-review`, `simplify` and `grill-me`. Each name lost the prefix `rex-`. [docs/library-map.md](docs/library-map.md) says what changed in each skill.
+- Four commands: `mcp` serves the tools over MCP on stdio, `call <tool>` runs one tool from a shell, `init <claude|codex|agy>` registers the server in a project, and `check <folder>` checks a folder of skills.
+- Four tools: `head`, `search`, `describe` and `ingest`. `ingest` copies the chosen files into a store folder that no harness scans. There is no `get`, no MCP prompt and no MCP resource, so no harness lists the skills as its own.
+- `search` takes the request form of rex unchanged. Over a frozen copy of rex's library, `head` and `search` answer what rex 0.18.0 answers, apart from the fields `url`, `engine` and `protocol`; `tests/fixtures/rex-0.18.0/DELTAS.md` lists each other difference with its reason. Each item gains a `url` such as `skill://super-skills/testing/code-tdd/SKILL.md`.
+- The language rule: a file with a language goes only to a task in that language. The library holds language text for Rust and TypeScript.
+- Determinism: the same `version`, `engine` and request give the same bytes on one platform. SQLite is built into the binary at a pinned version.
+- `check` runs the intent check, rule M14, on every run: each phrase of `intents` must find its own skill in the top five, among the checked skills and the embedded library.
+- A store that cannot be written answers the refusal code `unwritable`.
+- `init` is proven in a headless session of Claude Code 2.1.337 and of Antigravity (agy 1.5.16). With codex-cli 0.171.0, Codex accepts the server in a trusted project, but no Codex session that calls the tools is proven yet.

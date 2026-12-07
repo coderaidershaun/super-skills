@@ -30,7 +30,8 @@ pub(super) fn findings(map: &Metadata) -> Vec<(Rule, String)> {
     findings.extend(not_when_problem(map).map(|message| (Rule::M6, message)));
     // The check that each intent phrase finds its own skill in the top five
     // results of a search is not here: it needs every checked skill and the
-    // pool, so the check of skills runs it after the rules of each skill.
+    // embedded library, so the check of skills runs it after the rules of
+    // each skill.
     if let Some(intents) = map.get("intents") {
         findings.extend(
             intents_problem("intents", intents, &INTENT_COUNT).map(|message| (Rule::M7, message)),

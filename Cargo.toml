@@ -10,6 +10,8 @@ repository = "https://github.com/coderaidershaun/super-skills"
 readme = "README.md"
 keywords = ["agent", "skills", "mcp", "search", "cli"]
 categories = ["command-line-utilities", "development-tools"]
+# A list of what ships, not of what stays out, so that a new folder of tests, docs or tooling never ships by mistake.
+include = ["/src/**", "/library/**", "/vocab/**", "/Cargo.toml", "/Cargo.lock", "/README.md", "/LICENSE"]
 
 [workspace]
 members = ["client"]

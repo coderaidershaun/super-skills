@@ -327,7 +327,7 @@ fn check_place(root: &Path, version_folder: &Path, copy: &Copy) -> Result<(), To
         path.push(component);
         let metadata = match fs::symlink_metadata(&path) {
             Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
-            Err(error) => return Err(store_error(&path, &error)),
+            Err(error) => return Err(unwritable(&path, &error)),
             Ok(metadata) => metadata,
         };
         let is_file = path == root.join(&file);
@@ -338,7 +338,7 @@ fn check_place(root: &Path, version_folder: &Path, copy: &Copy) -> Result<(), To
             return Err(store_changed(&path, "is not a plain folder"));
         }
     }
-    let bytes = fs::read(&path).map_err(|error| store_error(&path, &error))?;
+    let bytes = fs::read(&path).map_err(|error| unwritable(&path, &error))?;
     if sha256_hex(&bytes) != copy.sha256 {
         return Err(store_changed(
             &path,
@@ -358,12 +358,12 @@ fn make_folders(root: &Path, relative: &Path) -> Result<(), ToolError> {
             Ok(()) => {}
             Err(error) if error.kind() == ErrorKind::AlreadyExists => {
                 let metadata =
-                    fs::symlink_metadata(&path).map_err(|error| store_error(&path, &error))?;
+                    fs::symlink_metadata(&path).map_err(|error| unwritable(&path, &error))?;
                 if !metadata.is_dir() {
                     return Err(store_changed(&path, "is not a plain folder"));
                 }
             }
-            Err(error) => return Err(store_error(&path, &error)),
+            Err(error) => return Err(unwritable(&path, &error)),
         }
     }
     Ok(())
@@ -376,7 +376,7 @@ fn write_new(path: &Path, bytes: &[u8]) -> Result<(), ToolError> {
     match fs::symlink_metadata(path) {
         Ok(_) => return Ok(()),
         Err(error) if error.kind() == ErrorKind::NotFound => {}
-        Err(error) => return Err(store_error(path, &error)),
+        Err(error) => return Err(unwritable(path, &error)),
     }
     let name = path
         .file_name()
@@ -389,7 +389,12 @@ fn write_new(path: &Path, bytes: &[u8]) -> Result<(), ToolError> {
         .write(true)
         .create_new(true)
         .open(&temp)
-        .map_err(|error| store_error(&temp, &error))?;
+        .map_err(|error| match error.kind() {
+            ErrorKind::AlreadyExists => {
+                store_changed(&temp, "is there, and this call did not make it")
+            }
+            _ => unwritable(&temp, &error),
+        })?;
     let written = file.write_all(bytes);
     drop(file);
     let written = written.and_then(|()| fs::rename(&temp, path));
@@ -397,24 +402,32 @@ fn write_new(path: &Path, bytes: &[u8]) -> Result<(), ToolError> {
         return Ok(());
     };
     match fs::remove_file(&temp) {
-        Ok(()) => Err(store_error(path, &error)),
-        Err(cleanup) if cleanup.kind() == ErrorKind::NotFound => Err(store_error(path, &error)),
-        Err(cleanup) => Err(store_changed(
-            path,
-            &format!(
-                "cannot be written ({error}), and its temp file {} stays ({cleanup})",
+        Ok(()) => Err(unwritable(path, &error)),
+        Err(cleanup) if cleanup.kind() == ErrorKind::NotFound => Err(unwritable(path, &error)),
+        Err(cleanup) => Err(ToolError::new(
+            UNWRITABLE,
+            format!(
+                "{} cannot be written ({error}), and its temp file {} stays ({cleanup})",
+                path.display(),
                 temp.display()
             ),
         )),
     }
 }
 
-/// A store that cannot take a file, as the caller sees it: a person must look at the store, which
-/// is a cache they may delete.
+/// A store that holds something else in the place of a file or folder of this call: a person must
+/// look at the store, which is a cache they may delete.
 fn store_changed(path: &Path, what: &str) -> ToolError {
     ToolError::new("store_changed", format!("{} {what}", path.display()))
 }
 
-fn store_error(path: &Path, error: &io::Error) -> ToolError {
-    store_changed(path, &format!("cannot be used: {error}"))
+/// The code of a store that the system does not let the server use, such as a folder with no
+/// write permission or a full disk, whatever the store holds.
+const UNWRITABLE: &str = "unwritable";
+
+fn unwritable(path: &Path, error: &io::Error) -> ToolError {
+    ToolError::new(
+        UNWRITABLE,
+        format!("{} cannot be used: {error}", path.display()),
+    )
 }

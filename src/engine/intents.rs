@@ -1,20 +1,15 @@
 //! The intent check of a check of skills: each intent phrase of a checked skill must find that
-//! skill near the top of a keyword search among the checked skills and a pool of other skills.
+//! skill near the top of a keyword search among the checked skills and the embedded library.
 
-use std::fs;
-use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
+use super::library::{Embedded, Libraries};
 use super::rules::{Finding, Rule, Skill};
 use super::search::{Index, KeywordTable, SkillEntry, SkillSource};
 use super::{SKILL_FILE, SkillsError};
 
 /// Each intent phrase must find its own skill within this many places.
 const INTENT_TOP: usize = 5;
-
-/// The fewest skills that make the intent check a real test: the checked
-/// skills alone are too few to compete with.
-const MIN_INTENT_POOL: usize = 1000;
 
 /// The library name of the checked skills in the index of the intent check.
 const CHECKED_LIBRARY: &str = "checked";
@@ -27,16 +22,10 @@ fn skill_md(skill: &Skill) -> &str {
         .map_or("", |file| file.text.as_str())
 }
 
-fn file_name(path: &Path) -> String {
-    path.file_name()
-        .unwrap_or_default()
-        .to_string_lossy()
-        .into_owned()
-}
-
 /// The index the intent check searches: each checked skill at the position
-/// it has in `skills`, then each skill of each pool folder.
-fn intent_index(cwd: &Path, skills: &[&Skill], pools: &[PathBuf]) -> Result<Index, SkillsError> {
+/// it has in `skills`, then each skill of the embedded library that no
+/// checked skill hides by its name, as an earlier library hides a later one.
+fn intent_index(skills: &[&Skill]) -> Result<Index, SkillsError> {
     let mut entries: Vec<SkillEntry> = skills
         .iter()
         .map(|skill| {
@@ -48,49 +37,16 @@ fn intent_index(cwd: &Path, skills: &[&Skill], pools: &[PathBuf]) -> Result<Inde
             })
         })
         .collect();
-    for (position, pool) in pools.iter().enumerate() {
-        entries.extend(pool_entries(cwd, pool, position + 1)?);
+    let embedded = Libraries::open(&[], Embedded::Last)
+        .expect("opening the embedded library alone reads no folder");
+    for mut entry in Index::load(&embedded)?.skills {
+        let is_hidden = skills.iter().any(|skill| skill.folder == entry.name);
+        if !is_hidden {
+            entry.library_priority = 1;
+            entries.push(entry);
+        }
     }
     Ok(Index { skills: entries })
-}
-
-/// One entry for each skill folder of the pool folder `written`, in name
-/// order. Pool skills are only searched among, so one whose `SKILL.md`
-/// cannot be read is left out and the check goes on.
-fn pool_entries(
-    cwd: &Path,
-    written: &Path,
-    library_priority: usize,
-) -> Result<Vec<SkillEntry>, SkillsError> {
-    let folder = cwd.join(written);
-    if let Err(error) = fs::metadata(&folder) {
-        if error.kind() == io::ErrorKind::NotFound {
-            return Err(SkillsError::Missing {
-                path: written.to_path_buf(),
-            });
-        }
-        return Err(SkillsError::Read {
-            path: written.to_path_buf(),
-            source: error,
-        });
-    }
-    let mut folders = super::check::skill_folders(&folder)?;
-    folders.sort();
-    let library = file_name(&folder);
-    let entries = folders
-        .iter()
-        .filter_map(|skill_folder| {
-            let bytes = fs::read(skill_folder.join(SKILL_FILE)).ok()?;
-            Some(SkillEntry::read(SkillSource {
-                name: file_name(skill_folder),
-                library: library.clone(),
-                library_priority,
-                skill_md: String::from_utf8_lossy(&bytes).into_owned(),
-                ..SkillSource::default()
-            }))
-        })
-        .collect();
-    Ok(entries)
 }
 
 /// One `M14` finding for each intent of the skill at `position` that does
@@ -130,37 +86,15 @@ fn intent_findings(
 }
 
 /// The findings of the intent check for each skill, in the order of
-/// `skills`. With no pool there is nothing to search among, so none. With a
-/// pool of fewer than [`MIN_INTENT_POOL`] skills, it warns on stderr.
+/// `skills`.
 ///
 /// # Errors
-/// - [`SkillsError::Missing`] or [`SkillsError::Read`] for a pool folder
-///   that is not there or cannot be listed.
-/// - [`SkillsError::Search`] if the keyword search fails.
-pub(super) fn findings(
-    cwd: &Path,
-    skills: &[&Skill],
-    pools: &[PathBuf],
-) -> Result<Vec<Vec<Finding>>, SkillsError> {
-    if pools.is_empty() {
-        return Ok(vec![Vec::new(); skills.len()]);
-    }
-    let index = intent_index(cwd, skills, pools)?;
-    if index.skills.len() < MIN_INTENT_POOL {
-        print_line_to_stderr(&format!(
-            "warning: the intent check searched {} skills; a pool of {MIN_INTENT_POOL} or \
-             more is needed for a real check",
-            index.skills.len()
-        ));
-    }
+/// [`SkillsError::Search`] if the embedded library cannot be read or the
+/// keyword search fails.
+pub(super) fn findings(skills: &[&Skill]) -> Result<Vec<Vec<Finding>>, SkillsError> {
+    let index = intent_index(skills)?;
     let table = KeywordTable::build(&index)?;
     (0..skills.len())
         .map(|position| intent_findings(&table, &index, position))
         .collect()
-}
-
-/// A warning must not stop the check or hide its result, so a failed write
-/// to stderr is ignored.
-fn print_line_to_stderr(line: &str) {
-    let _ = writeln!(io::stderr().lock(), "{line}");
 }

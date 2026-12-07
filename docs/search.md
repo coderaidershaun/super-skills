@@ -147,6 +147,8 @@ A fact is something about the task that the caller states. A skill claims facts 
 
 The server reads no fact from a repo. A caller that knows `repo_has` or `repo_dependencies` sends them in the form.
 
+`vocab/terms.json` marks each fact with `supplied_by`, which `head` shows with `include: ["vocabulary"]`: the part of the orchestrator that is expected to fill the fact in a request form. `mod` means the orchestrator's own code: a program finds the fact, such as the files and dependencies of the repo in `repo_has` and `repo_dependencies`, and no agent guesses it. `decision-agent` means the orchestrator's planning agent: it reads the task and states the fact, such as `writes_code`, `languages`, `role` and `latency_scale`. The search reads neither value and treats every fact alike; `supplied_by` only tells the orchestrator who should supply each fact.
+
 In `claims.facts`, a value has the type of its fact: a boolean for `writes_code`, text for `role`, and a list of at least one value for the list facts. A fact claim holds when every fact it names holds for the request. A boolean or text fact holds when the request's value is equal. A list fact holds when the request's list shares at least one value with the claim's list. A fact the request leaves out does not hold.
 
 A header uses the short name of a language. A request may also give a common full name: `typescript`, `javascript`, `golang`, `c++`, `c#` or `objective-c` is read as `ts`, `js`, `go`, `cpp`, `csharp` or `objc`.
@@ -183,6 +185,8 @@ error: 6 findings in 1 of 1 skills
 ```
 
 **The skills a check knows** are the skills of the folder that holds the checked skill, and the skills of the library embedded in the binary. Rules B4, M10 and M11 look a skill up among them, so a skill checked alone still knows the skills beside it.
+
+**The intent check, rule M14, runs on every check** and takes no option. It ranks the checked skills and the skills of the embedded library with the keyword search of lookup C (section 7), one query for each phrase of `intents`, and the phrase must find its own skill in the top five. A checked skill hides the embedded skill of the same name, as an earlier library hides a later one, so a new version of an embedded skill competes with the other skills and not with its old copy. The rule only shows that a phrase finds its skill among these skills: a phrase can still lose to a skill of another library that a caller serves beside yours.
 
 ### The rules of the header and the text
 
@@ -221,7 +225,7 @@ There is no rule H7.
 | M11 | Each skill that `requires` or `replaces` names exists. |
 | M12 | `max_topics` is a positive whole number. |
 | M13 | The map holds at most 120 words, not counting keys or file paths. |
-| M14 | Each phrase of `intents` finds its own skill in the top five of a keyword search among the checked skills and a pool of other skills. `super-skills check` gives no pool, so it does not run this rule. |
+| M14 | Each phrase of `intents` finds its own skill in the top five of a keyword search among the checked skills and the skills of the library embedded in the binary. A checked skill hides the embedded skill of the same name. |
 
 Rules M1 to M13 run only on a map that holds at least one key of the table of section 2. A header with no `metadata` map gets no finding, and neither does a map that holds only other keys. A map with `category` and no `kind` gets `M1: kind is missing; give one of rule, method, tool, reference`.
 

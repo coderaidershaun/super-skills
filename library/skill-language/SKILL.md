@@ -147,7 +147,7 @@ Header of a library skill = `name`, `description`, `when_to_use`, and one `metad
 | `open_when` | Item names what to open, and the case in `when`. `when` is required. Target must exist. | M10 |
 | `requires`, `replaces` | Lists of names of skills that exist. | M11 |
 | `max_topics` | Positive whole number: most topic files for one request. | M12 |
-| `intents` (search) | Each phrase finds its own skill in top 5 of a keyword search. Runs only when library check gets pool of other skills. | M14 |
+| `intents` (search) | Each phrase finds its own skill in top 5 of a keyword search over checked skills + library skills. | M14 |
 
 `files` item:
 
@@ -169,4 +169,4 @@ Other rules:
 - [ ] IF edit adds, removes, or renames a file of folder, THEN same edit changes `files` (M9) + each `open_when` item that names it (M10).
 - [ ] `claims`: write only what skill is for. A word in the text is not a claim. No check.
 - [ ] General rule that applies to code in any language: no `scope.languages`. No check.
-- [ ] Each phrase of `intents` names a request that this skill answers. M14 checks only that it finds this skill, and only with pool: give a folder of other skills. With no pool, check prints a warning that it skipped M14. A search over less than 1,000 skills (checked skills + pool) also gives a warning.
+- [ ] Each phrase of `intents` names a request that this skill answers. M14 checks only that it finds this skill. In that search, checked skill replaces library skill of same name.

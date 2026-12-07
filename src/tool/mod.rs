@@ -1,12 +1,14 @@
 //! The tools behind both doors: one function takes a tool's name and its JSON arguments and
-//! gives the answer or a refusal of the form `{code, message}`.
+//! gives the answer or a refusal of the form `{code, message}`, which both doors write alike.
 
 mod describe;
 mod head;
 mod ingest;
 mod search;
 
+use std::io::{self, Write};
 use std::path::PathBuf;
+use std::process::ExitCode;
 
 use serde::Serialize;
 use serde_json::Value;
@@ -58,6 +60,18 @@ impl ToolError {
             message: message.into(),
         }
     }
+
+    /// The refusal as the JSON text that both doors give: `{"code": ..., "message": ...}`.
+    pub(crate) fn to_json(&self) -> String {
+        serde_json::to_string(self).expect("a code and a message are JSON")
+    }
+}
+
+/// One `error:` line on stderr for a door that gives no answer, and the exit `code` it ends with.
+pub(crate) fn fail(message: &str, code: u8) -> ExitCode {
+    // The exit code says what happened; a closed stderr cannot change it.
+    let _ = writeln!(io::stderr(), "error: {message}");
+    ExitCode::from(code)
 }
 
 /// Runs the tool `name` with `arguments` over the served libraries.

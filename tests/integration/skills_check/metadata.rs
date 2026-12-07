@@ -166,7 +166,9 @@ struct BadEdit {
 }
 
 const FILES_LIST: &str = "  files:\n";
-const LAST_INTENT: &str = "    - write a doc comment\n";
+/// The intents of `full` are far from the words of the embedded library, which the intent check
+/// searches too, so an edit of the library moves no result here.
+const LAST_INTENT: &str = "    - log the lighthouse beam\n";
 const NOT_WHEN: &str = "  not_when: \"Generated code that nobody reads.\"\n";
 
 #[rustfmt::skip]
@@ -191,7 +193,7 @@ const BAD_EDITS: [BadEdit; 39] = [
     BadEdit { case: "scope with no not_when", rule: "M6", old: NOT_WHEN, new: "", words: "not_when is missing" },
     BadEdit { case: "not_when of two lines", rule: "M6", old: NOT_WHEN, new: "  not_when: |\n    Generated code\n    that nobody reads.\n", words: "one line" },
     BadEdit { case: "two intents", rule: "M7", old: LAST_INTENT, new: "", words: "2 intents" },
-    BadEdit { case: "six intents", rule: "M7", old: LAST_INTENT, new: "    - a\n    - b\n    - c\n    - d\n", words: "6 intents" },
+    BadEdit { case: "six intents", rule: "M7", old: LAST_INTENT, new: "    - foghorn one\n    - foghorn two\n    - foghorn three\n    - foghorn four\n", words: "6 intents" },
     BadEdit { case: "intent that is not text", rule: "M7", old: LAST_INTENT, new: "    - [write, a doc comment]\n", words: "not a list of text" },
     BadEdit { case: "files item with no path", rule: "M8", old: FILES_LIST, new: "  files:\n    - { role: topic }\n", words: "no `path`" },
     BadEdit { case: "files item that is not a map", rule: "M8", old: FILES_LIST, new: "  files:\n    - extra.md\n", words: "not a map" },
