@@ -4,7 +4,7 @@
 use serde::Serialize;
 
 use super::index::{FileEntry, FileRole, Index, SkillEntry, SkillMetadata};
-use crate::engine::SKILL_FILE;
+use crate::library::SKILL_FILE;
 
 /// The protocol of the document, as `head` of rex 0.18.0 reported it.
 const PROTOCOL: &str = "skills/1";

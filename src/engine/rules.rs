@@ -4,10 +4,9 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use super::SKILL_FILE;
-use super::header::{Header, HeaderError, Parts};
 use super::metadata::{self, SkillFolder};
 use super::references::{KnownSkills, broken_links, unknown_skill_paths};
+use crate::library::{Header, HeaderError, Parts, SKILL_FILE};
 
 const MAX_NAME_LENGTH: usize = 64;
 

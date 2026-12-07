@@ -9,9 +9,9 @@ use std::path::{Component, Path, PathBuf};
 use yaml_rust2::Yaml;
 use yaml_rust2::yaml::Hash;
 
-use crate::engine::header::Metadata;
+use crate::engine::Rule;
 use crate::engine::references::KNOWN_SKILLS_TEXT;
-use crate::engine::{Rule, SKILL_FILE};
+use crate::library::{Metadata, SKILL_FILE};
 use crate::vocabulary::Vocabulary;
 
 use super::fields::{FILE_INTENT_COUNT, intents_problem};

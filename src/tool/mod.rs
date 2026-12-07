@@ -14,7 +14,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::ServeOptions;
-use crate::engine::library::{Embedded, Libraries, LibraryError};
+use crate::library::{Embedded, Libraries, LibraryError};
 
 /// The libraries that every tool reads, opened once from the options of a door.
 #[derive(Debug)]

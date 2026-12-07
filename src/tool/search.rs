@@ -4,8 +4,8 @@
 use serde_json::Value;
 
 use super::ToolError;
-use crate::engine::library::Libraries;
 use crate::engine::search::{self, Index, IndexVersion, SearchError, SearchRequest};
+use crate::library::Libraries;
 use crate::vocabulary::embedded_version;
 
 /// The index and its version come from one scan of the disk on each call, as

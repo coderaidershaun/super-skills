@@ -11,8 +11,7 @@ use yaml_rust2::Yaml;
 use yaml_rust2::yaml::Hash;
 
 use crate::engine::{KnownSkills, Rule};
-
-use super::header::Header;
+use crate::library::Header;
 
 /// The skill that the rules read the map of.
 pub(super) struct SkillFolder<'a> {

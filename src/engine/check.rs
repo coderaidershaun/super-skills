@@ -8,13 +8,14 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use super::SkillsError;
 use super::intents;
-use super::library::bundle::{self, LIBRARY_ROOT};
 use super::optional_file::read_dir_if_present;
 use super::references::KnownSkills;
 use super::rules::{Skill, SkillFile, check_skill};
 use super::stdout::print_line_to_stdout;
-use super::{SKILL_FILE, SkillsError};
+use crate::library::SKILL_FILE;
+use crate::library::bundle::{self, LIBRARY_ROOT};
 
 /// One skill read from disk, with the paths to print it by.
 #[derive(Debug)]

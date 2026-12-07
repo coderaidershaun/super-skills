@@ -4,7 +4,7 @@
 use yaml_rust2::Yaml;
 
 use crate::engine::Rule;
-use crate::engine::header::Metadata;
+use crate::library::Metadata;
 use crate::vocabulary::{Fact, FactType, Group, Vocabulary};
 
 use super::shown;

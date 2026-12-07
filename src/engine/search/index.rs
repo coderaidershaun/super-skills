@@ -4,8 +4,7 @@
 use serde::Serialize;
 
 use super::request::Facts;
-use crate::engine::SKILL_FILE;
-use crate::engine::library::library_version;
+use crate::library::{SKILL_FILE, library_version};
 
 /// The skills of one or more library folders, for one search.
 #[derive(Debug, Clone, Default, PartialEq)]

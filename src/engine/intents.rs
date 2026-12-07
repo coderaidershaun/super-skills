@@ -3,10 +3,10 @@
 
 use std::path::{Path, PathBuf};
 
-use super::library::{Embedded, Libraries};
+use super::SkillsError;
 use super::rules::{Finding, Rule, Skill};
 use super::search::{Index, KeywordTable, SkillEntry, SkillSource};
-use super::{SKILL_FILE, SkillsError};
+use crate::library::{Embedded, Libraries, SKILL_FILE};
 
 /// Each intent phrase must find its own skill within this many places.
 const INTENT_TOP: usize = 5;

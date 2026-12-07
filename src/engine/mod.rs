@@ -2,10 +2,7 @@
 //! rules for their header and text, and searches a library with request forms.
 
 pub mod check;
-mod hash;
-mod header;
 mod intents;
-pub(crate) mod library;
 mod metadata;
 mod optional_file;
 mod references;
@@ -19,24 +16,7 @@ pub use rules::{Finding, Rule, Skill, SkillFile, check_skill};
 use std::io;
 use std::path::{Path, PathBuf};
 
-use header::Header;
 use stdout::StdoutError;
-
-/// The file that makes a folder a skill.
-const SKILL_FILE: &str = "SKILL.md";
-
-/// The `description` of the `SKILL.md` at `skill_file`, as one line. `None`
-/// when the file cannot be read, has no header, the header is not valid YAML,
-/// or `description` is missing or not a string.
-pub fn describe(skill_file: &Path) -> Option<String> {
-    Header::of_skill_path(skill_file)?.text("description")
-}
-
-/// True when the `SKILL.md` at `skill_file` has a `metadata` map that holds a
-/// key a skill library search reads.
-pub fn has_metadata(skill_file: &Path) -> bool {
-    Header::of_skill_path(skill_file).is_some_and(|header| header.metadata().is_some())
-}
 
 /// Failure of a check of skills.
 #[derive(thiserror::Error, Debug)]

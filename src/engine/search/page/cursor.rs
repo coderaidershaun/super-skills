@@ -8,7 +8,7 @@ use super::super::index::IndexVersion;
 use super::super::keyword::KeywordSettings;
 use super::super::request::{RequestForm, SearchRequest};
 use super::super::response::SearchError;
-use crate::engine::hash::sha256_hex;
+use crate::library::sha256_hex;
 
 const CURSOR_TAG: &str = "c1";
 const BINDING_DIGITS: usize = 16;

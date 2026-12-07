@@ -9,7 +9,7 @@ use serde::{Serialize, Serializer};
 
 use super::index::{FileRole, IndexVersion, Kind, OpenWhen, Placement};
 use super::request::Need;
-use crate::engine::library::LibraryError;
+use crate::library::LibraryError;
 
 /// The whole answer of one search call.
 #[derive(Debug, Clone, PartialEq, Serialize)]

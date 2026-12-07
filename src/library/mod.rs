@@ -1,19 +1,26 @@
 //! The folders and the embedded copy that the tools read skills from, in priority order, with
 //! shadowing and the hash of every served file.
 
-pub(super) mod bundle;
+pub(crate) mod bundle;
 mod folder;
+mod hash;
+mod header;
+
+pub(crate) use hash::sha256_hex;
+pub(crate) use header::{Header, HeaderError, Metadata, Parts, one_line};
 
 use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::hash::sha256_hex;
 use folder::{
     has_real_skill_file, is_real_folder, is_skill_folder, is_skill_name, served_paths,
     skill_folder_names,
 };
+
+/// The file that makes a folder a skill.
+pub(crate) const SKILL_FILE: &str = "SKILL.md";
 
 /// Why the libraries could not be opened.
 #[derive(thiserror::Error, Debug)]

@@ -7,8 +7,8 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 
 use super::ToolError;
-use crate::engine::library::{Libraries, library_version};
 use crate::engine::search::Index;
+use crate::library::{Libraries, library_version};
 use crate::vocabulary::{embedded_term_groups, embedded_version};
 
 const PROTOCOL: &str = "skills/2";

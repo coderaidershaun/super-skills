@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 
-use super::SKILL_FILE;
+use crate::library::SKILL_FILE;
 
 /// The skills a check knows, as a person reads them in a message.
 pub(super) const KNOWN_SKILLS_TEXT: &str = "beside this one or in the embedded library";
