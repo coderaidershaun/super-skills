@@ -9,7 +9,7 @@ use super::request::FormTerms;
 use super::response::{FileChoice, FileItem, SearchError};
 
 /// The most topic files of one skill when its header gives no `max_topics`.
-pub const DEFAULT_MAX_TOPICS: usize = 5;
+const DEFAULT_MAX_TOPICS: usize = 5;
 
 /// The bm25 weights of the router case and the intents of a topic file.
 const WHEN_WEIGHT: f64 = 1.0;

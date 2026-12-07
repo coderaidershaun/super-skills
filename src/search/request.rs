@@ -7,21 +7,21 @@ use serde_json::{Map, Value};
 use crate::vocabulary::{TermGroup, Vocabulary};
 
 /// How many items one result holds when the caller gives no `limit`.
-pub const DEFAULT_LIMIT: usize = 10;
+const DEFAULT_LIMIT: usize = 10;
 
 /// The most free-text needs one form may hold.
-pub const MAX_NEEDS: usize = 3;
+pub(super) const MAX_NEEDS: usize = 3;
 
 /// The token budget of one result when the caller gives no `token_budget`:
 /// this many tokens for each item of `limit`, so 2,000 for a page of 10.
-pub const DEFAULT_TOKENS_PER_ITEM: usize = 200;
+const DEFAULT_TOKENS_PER_ITEM: usize = 200;
 
 /// The arguments of the `search` tool.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SearchRequest {
     pub requests: Vec<RequestForm>,
-    /// Applies to each request. `None` means [`DEFAULT_LIMIT`].
+    /// Applies to each request. `None` means `DEFAULT_LIMIT`.
     #[serde(default)]
     pub limit: Option<usize>,
     /// Continues an earlier answer for one request. `requests` must then
@@ -33,7 +33,7 @@ pub struct SearchRequest {
     #[serde(default)]
     pub categories: Option<Vec<String>>,
     /// The most tokens that one result may cost. `None` means
-    /// [`DEFAULT_TOKENS_PER_ITEM`] for each item of `limit`.
+    /// `DEFAULT_TOKENS_PER_ITEM` for each item of `limit`.
     #[serde(default)]
     pub token_budget: Option<usize>,
     /// Keep the hash of every item and file, whatever the size. Items still
@@ -59,7 +59,7 @@ pub struct RequestForm {
     pub must_have: Vec<String>,
     #[serde(default)]
     pub artefacts: Vec<String>,
-    /// Free text, at most [`MAX_NEEDS`] items.
+    /// Free text, at most `MAX_NEEDS` items.
     #[serde(default)]
     pub needs: Vec<String>,
     #[serde(default)]

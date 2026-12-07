@@ -11,23 +11,23 @@ use super::response::{Candidate, Found, KeywordScore, Question, SearchError, Tie
 use crate::vocabulary::{TermGroup, Vocabulary};
 
 /// The bm25 weight of each column of the keyword table.
-pub const NAME_WEIGHT: f64 = 4.0;
-pub const CARD_WEIGHT: f64 = 2.0;
-pub const INTENTS_WEIGHT: f64 = 3.0;
+const NAME_WEIGHT: f64 = 4.0;
+const CARD_WEIGHT: f64 = 2.0;
+const INTENTS_WEIGHT: f64 = 3.0;
 
 /// The most candidates one keyword query keeps.
-pub const MAX_KEYWORD_CANDIDATES: usize = 5;
+const MAX_KEYWORD_CANDIDATES: usize = 5;
 
 /// A candidate is kept only when its relevance is at least this share of the
 /// best one of its query. The value is provisional: [`KeywordSettings`]
 /// measures another.
-pub const KEYWORD_SCORE_RATIO: f64 = 0.5;
+pub(super) const KEYWORD_SCORE_RATIO: f64 = 0.5;
 
 /// How lookup C cuts its candidates, and whether an answer shows their
 /// scores. Only a measurement of the keyword search changes them; the
 /// default is the built-in ratio with no scores.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct KeywordSettings {
+pub(super) struct KeywordSettings {
     ratio: f64,
     shows_scores: bool,
 }
@@ -52,7 +52,7 @@ impl KeywordSettings {
         dead_code,
         reason = "no flag of this crate sets a ratio or asks for scores; the search keeps the parameters it had in rex 0.18.0, for a measurement of the keyword search"
     )]
-    pub fn new(ratio: Option<f64>, shows_scores: bool) -> Result<KeywordSettings, SearchError> {
+    fn new(ratio: Option<f64>, shows_scores: bool) -> Result<KeywordSettings, SearchError> {
         let ratio = ratio.unwrap_or(KEYWORD_SCORE_RATIO);
         let is_share = ratio > 0.0 && ratio <= 1.0;
         if !is_share {
@@ -65,19 +65,19 @@ impl KeywordSettings {
     }
 
     #[must_use]
-    pub fn ratio(&self) -> f64 {
+    pub(super) fn ratio(&self) -> f64 {
         self.ratio
     }
 
     #[must_use]
-    pub fn shows_scores(&self) -> bool {
+    pub(super) fn shows_scores(&self) -> bool {
         self.shows_scores
     }
 
     /// The ratio when it is not the built-in one. A cursor binds it, so that
     /// a cursor never continues a list that another ratio cut.
     #[must_use]
-    pub fn changed_ratio(&self) -> Option<f64> {
+    pub(super) fn changed_ratio(&self) -> Option<f64> {
         let is_built_in = self.ratio == KEYWORD_SCORE_RATIO;
         (!is_built_in).then_some(self.ratio)
     }
@@ -190,7 +190,7 @@ pub fn lookup_c(index: &Index, form: &FormTerms) -> Result<Found, SearchError> {
 ///
 /// # Errors
 /// [`SearchError::KeywordSearch`] when SQLite fails.
-pub fn lookup_c_at_ratio(
+pub(super) fn lookup_c_at_ratio(
     index: &Index,
     form: &FormTerms,
     ratio: f64,

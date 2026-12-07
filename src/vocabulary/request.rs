@@ -8,7 +8,7 @@ use super::{Alias, BroaderTerm, TermGroup, Vocabulary};
 impl Vocabulary {
     /// The `version` of terms.json, which `head` reports as `vocabulary`.
     #[must_use]
-    pub fn terms_version(&self) -> &str {
+    pub(super) fn terms_version(&self) -> &str {
         &self.terms_version
     }
 
@@ -24,20 +24,20 @@ impl Vocabulary {
     }
 
     #[must_use]
-    pub fn has_term(&self, group: TermGroup, term: &str) -> bool {
+    pub(crate) fn has_term(&self, group: TermGroup, term: &str) -> bool {
         self.group(group).has(term)
     }
 
     /// True for a fact name of the vocabulary, such as `writes_code`.
     #[must_use]
-    pub fn has_fact(&self, fact: &str) -> bool {
+    pub(crate) fn has_fact(&self, fact: &str) -> bool {
         self.facts.iter().any(|known| known.term == fact)
     }
 
     /// The allowed text values of a closed fact, such as the languages.
     /// `None` for an open fact, a boolean fact, or a name that is no fact.
     #[must_use]
-    pub fn allowed_values(&self, fact: &str) -> Option<Vec<&str>> {
+    pub(crate) fn allowed_values(&self, fact: &str) -> Option<Vec<&str>> {
         let allowed = self.fact(fact)?.allowed.as_ref()?;
         let values: Vec<&str> = allowed.iter().filter_map(Value::as_str).collect();
         (values.len() == allowed.len()).then_some(values)
@@ -45,13 +45,13 @@ impl Vocabulary {
 
     /// Every row of the alias table, in the order of the file.
     #[must_use]
-    pub fn aliases(&self) -> &[Alias] {
+    pub(crate) fn aliases(&self) -> &[Alias] {
         &self.aliases
     }
 
     /// The rows of `group` whose word is `word`, which must be lower case.
     #[must_use]
-    pub fn aliases_of(&self, group: TermGroup, word: &str) -> Vec<&Alias> {
+    pub(crate) fn aliases_of(&self, group: TermGroup, word: &str) -> Vec<&Alias> {
         self.aliases
             .iter()
             .filter(|alias| alias.group == group && alias.word == word)
@@ -61,7 +61,7 @@ impl Vocabulary {
     /// The allowed value of `fact` that `word` names, when the table maps
     /// it. `word` must be lower case.
     #[must_use]
-    pub fn value_of_alias(&self, fact: &str, word: &str) -> Option<&str> {
+    pub(crate) fn value_of_alias(&self, fact: &str, word: &str) -> Option<&str> {
         let mut aliases = self.value_aliases.iter();
         let alias = aliases.find(|alias| alias.fact == fact && alias.word == word)?;
         Some(alias.value.as_str())
@@ -69,7 +69,7 @@ impl Vocabulary {
 
     /// The term that `term` of `group` sits under, when the table names one.
     #[must_use]
-    pub fn broader_of(&self, group: TermGroup, term: &str) -> Option<&BroaderTerm> {
+    pub(crate) fn broader_of(&self, group: TermGroup, term: &str) -> Option<&BroaderTerm> {
         self.broader_terms
             .iter()
             .find(|broader| broader.group == group && broader.term == term)

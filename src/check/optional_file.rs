@@ -9,7 +9,7 @@ use std::path::Path;
 ///
 /// # Errors
 /// Any failure of the listing other than a missing folder.
-pub(crate) fn read_dir_if_present(path: &Path) -> io::Result<Option<ReadDir>> {
+pub(super) fn read_dir_if_present(path: &Path) -> io::Result<Option<ReadDir>> {
     match fs::read_dir(path) {
         Ok(entries) => Ok(Some(entries)),
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),

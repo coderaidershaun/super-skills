@@ -7,7 +7,7 @@ use yaml_rust2::{ScanError, Yaml, YamlLoader};
 /// The keys of the `metadata` map that a skill library search reads. A
 /// harness treats `metadata` as free-form, so any other key, such as
 /// `author`, is left alone.
-pub(crate) const METADATA_KEYS: [&str; 12] = [
+const METADATA_KEYS: [&str; 12] = [
     "kind",
     "category",
     "claims",

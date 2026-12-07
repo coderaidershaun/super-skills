@@ -8,13 +8,13 @@ use include_dir::{Dir, include_dir};
 static EMBEDDED_LIBRARY: Dir = include_dir!("$CARGO_MANIFEST_DIR/library");
 
 /// The folder, relative to the repo root, of the embedded library.
-pub const LIBRARY_ROOT: &str = "library";
+pub(crate) const LIBRARY_ROOT: &str = "library";
 
 /// List every embedded file, paired with its contents, as a path relative to
 /// the repo root: `library/<skill>/<file>`. A file or folder whose name starts
 /// with `.` is left out, at any depth below the root.
 #[must_use]
-pub fn walk() -> Vec<(PathBuf, &'static [u8])> {
+pub(crate) fn walk() -> Vec<(PathBuf, &'static [u8])> {
     let mut entries = Vec::new();
     walk_dir(&EMBEDDED_LIBRARY, Path::new(LIBRARY_ROOT), &mut entries);
     entries

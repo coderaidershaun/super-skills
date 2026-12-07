@@ -91,7 +91,7 @@ pub enum TermGroup {
 /// What an alias word is to its term.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Relation {
+pub(super) enum Relation {
     /// The word means the term.
     Synonym,
     /// The word is one case of the term.
@@ -102,30 +102,30 @@ pub enum Relation {
 
 /// One row of the alias table: a free word and the term it maps onto.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub struct Alias {
+pub(crate) struct Alias {
     /// Lower case, with single spaces between its words.
-    pub word: String,
-    pub relation: Relation,
-    pub group: TermGroup,
-    pub term: String,
+    pub(crate) word: String,
+    pub(super) relation: Relation,
+    pub(crate) group: TermGroup,
+    pub(crate) term: String,
 }
 
 /// A common full name of an allowed value of a closed fact, such as
 /// `typescript` for the language `ts`. It means the value.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub struct ValueAlias {
+pub(crate) struct ValueAlias {
     /// Lower case, with single spaces between its words.
-    pub word: String,
-    pub fact: String,
-    pub value: String,
+    pub(super) word: String,
+    pub(super) fact: String,
+    pub(super) value: String,
 }
 
 /// One term and the broader term it sits under, such as `latency` under the
 /// category `performance`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub struct BroaderTerm {
-    pub group: TermGroup,
-    pub term: String,
-    pub broader_group: TermGroup,
-    pub broader_term: String,
+pub(crate) struct BroaderTerm {
+    pub(super) group: TermGroup,
+    pub(super) term: String,
+    pub(super) broader_group: TermGroup,
+    pub(crate) broader_term: String,
 }

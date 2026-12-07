@@ -55,7 +55,7 @@ fn error_line(error: &SkillsError) -> String {
 
 /// Failure of a check of skills.
 #[derive(thiserror::Error, Debug)]
-pub enum SkillsError {
+enum SkillsError {
     #[error("cannot read {}", path.display())]
     Read {
         path: PathBuf,

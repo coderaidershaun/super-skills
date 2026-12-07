@@ -60,7 +60,7 @@ impl CursorKey {
     }
 
     /// The cursor of the page that starts at `offset`.
-    pub(crate) fn cursor(&self, offset: usize) -> String {
+    pub(super) fn cursor(&self, offset: usize) -> String {
         format!("{CURSOR_TAG}.{offset}.{}.{}", self.version, self.request)
     }
 

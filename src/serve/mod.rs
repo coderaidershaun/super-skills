@@ -24,16 +24,16 @@ use crate::library::{Embedded, Libraries, LibraryError};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ServeOptions {
     /// Folders of skill folders, in the order given: an earlier folder hides a later one.
-    pub libraries: Vec<PathBuf>,
+    pub(crate) libraries: Vec<PathBuf>,
     /// Leave the embedded library out.
-    pub only_given_libraries: bool,
+    pub(crate) only_given_libraries: bool,
     /// Where `ingest` writes; `None` means `.super-skills`.
-    pub store: Option<PathBuf>,
+    pub(crate) store: Option<PathBuf>,
 }
 
 /// The libraries that every tool reads, opened once from the options of a door.
 #[derive(Debug)]
-pub(crate) struct Served {
+struct Served {
     libraries: Libraries,
     /// Where `ingest` writes, relative to the `root` of each call.
     store: PathBuf,
@@ -46,7 +46,7 @@ impl Served {
     /// # Errors
     /// [`LibraryError::NoLibrary`] for a folder that does not exist or is not
     /// a folder.
-    pub(crate) fn open(options: &ServeOptions) -> Result<Served, LibraryError> {
+    fn open(options: &ServeOptions) -> Result<Served, LibraryError> {
         let embedded = if options.only_given_libraries {
             Embedded::Left
         } else {
@@ -63,9 +63,9 @@ impl Served {
 
 /// A refused call: the `code` a program branches on and a message for a person.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub(crate) struct ToolError {
-    pub code: &'static str,
-    pub message: String,
+struct ToolError {
+    code: &'static str,
+    message: String,
 }
 
 impl ToolError {
@@ -77,13 +77,13 @@ impl ToolError {
     }
 
     /// The refusal as the JSON text that both doors give: `{"code": ..., "message": ...}`.
-    pub(crate) fn to_json(&self) -> String {
+    fn to_json(&self) -> String {
         serde_json::to_string(self).expect("a code and a message are JSON")
     }
 }
 
 /// One `error:` line on stderr for a door that gives no answer, and the exit `code` it ends with.
-pub(crate) fn fail(message: &str, code: u8) -> ExitCode {
+fn fail(message: &str, code: u8) -> ExitCode {
     // The exit code says what happened; a closed stderr cannot change it.
     let _ = writeln!(io::stderr(), "error: {message}");
     ExitCode::from(code)
@@ -94,7 +94,7 @@ pub(crate) fn fail(message: &str, code: u8) -> ExitCode {
 /// # Errors
 /// A [`ToolError`] with the code `unknown_tool` for a name that is no tool,
 /// or the refusal of the tool itself.
-pub(crate) fn tool(served: &Served, name: &str, arguments: &Value) -> Result<Value, ToolError> {
+fn tool(served: &Served, name: &str, arguments: &Value) -> Result<Value, ToolError> {
     match name {
         "head" => head::head(&served.libraries, arguments),
         "search" => search::search(&served.libraries, arguments),

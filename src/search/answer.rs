@@ -33,7 +33,7 @@ pub fn search(
 ///
 /// # Errors
 /// The errors of [`search`].
-pub fn search_with(
+fn search_with(
     index: &Index,
     version: &IndexVersion,
     request: &SearchRequest,

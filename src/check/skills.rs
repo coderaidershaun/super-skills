@@ -227,7 +227,7 @@ fn skill_paths_outside() -> BTreeSet<PathBuf> {
 /// - [`SkillsError::Search`] if the keyword search of the intent check fails.
 /// - [`SkillsError::Findings`] with the counts when any rule is broken.
 /// - [`SkillsError::Stdout`] if standard output cannot be written.
-pub fn run(cwd: &Path, paths: &[PathBuf]) -> Result<(), SkillsError> {
+pub(super) fn run(cwd: &Path, paths: &[PathBuf]) -> Result<(), SkillsError> {
     let mut skills = Vec::new();
     for path in paths {
         for skill in skills_of(cwd, path)? {

@@ -6,7 +6,7 @@ use std::io::{self, ErrorKind, Write};
 /// Failure to write the output of a command.
 #[derive(thiserror::Error, Debug)]
 #[error("failed to write to stdout")]
-pub struct StdoutError {
+pub(super) struct StdoutError {
     #[source]
     source: io::Error,
 }

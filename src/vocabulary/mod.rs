@@ -5,7 +5,7 @@ mod file;
 mod header;
 mod request;
 
-pub use file::{Alias, BroaderTerm, TermGroup, ValueAlias};
+pub(crate) use file::{Alias, BroaderTerm, TermGroup, ValueAlias};
 pub(crate) use file::{Fact, FactType, Group};
 
 use std::sync::LazyLock;
@@ -58,7 +58,7 @@ static VOCABULARY: LazyLock<Vocabulary> = LazyLock::new(|| {
 /// The terms of `vocab/terms.json` and the table of
 /// `vocab/aliases.json`.
 #[derive(Debug)]
-pub struct Vocabulary {
+pub(crate) struct Vocabulary {
     terms_version: String,
     aliases_version: String,
     kinds: Group,
@@ -76,7 +76,7 @@ pub struct Vocabulary {
 
 impl Vocabulary {
     #[must_use]
-    pub fn embedded() -> &'static Vocabulary {
+    pub(crate) fn embedded() -> &'static Vocabulary {
         &VOCABULARY
     }
 

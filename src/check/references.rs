@@ -11,19 +11,19 @@ pub(super) const KNOWN_SKILLS_TEXT: &str = "beside this one or in the embedded l
 
 /// The skills that a skill's text may name.
 #[derive(Debug, Clone, Default)]
-pub struct KnownSkills {
+pub(super) struct KnownSkills {
     /// Each Markdown file of each skill, as text names it: `<skill>/<file>`,
     /// such as `code-tdd/mocking.md`. A skill is known when its
     /// `SKILL.md` is here (rule B4).
-    pub paths: BTreeSet<PathBuf>,
+    paths: BTreeSet<PathBuf>,
     /// Each file of each skill, Markdown or not, written the same way. An
     /// `open_when` item of a skill header may name any of them.
-    pub files: BTreeSet<PathBuf>,
+    files: BTreeSet<PathBuf>,
 }
 
 impl KnownSkills {
     /// Adds `file`, a file of a skill written as `<skill>/<file>`.
-    pub fn insert(&mut self, file: PathBuf) {
+    pub(super) fn insert(&mut self, file: PathBuf) {
         if file.extension().is_some_and(|extension| extension == "md") {
             self.paths.insert(file.clone());
         }

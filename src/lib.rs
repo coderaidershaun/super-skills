@@ -5,6 +5,8 @@
 //! Never: answer the same request in two ways over the same version of the library.
 //! Never: let a harness list the skills of the library as skills of its own.
 
+#![deny(unreachable_pub)]
+
 mod check;
 mod cli;
 mod init;

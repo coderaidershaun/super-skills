@@ -44,7 +44,7 @@ const KNOWN_KEYS_TEXT: &str =
 
 /// One rule of a skill. The order is the order findings are given in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Rule {
+pub(super) enum Rule {
     /// The header opens on line 1 with `---` and is closed by `---`. A harness
     /// reads a header only when `---` is the first line.
     H1,
@@ -135,7 +135,7 @@ pub enum Rule {
 impl Rule {
     /// The permanent rule ID, such as `H1`.
     #[must_use]
-    pub fn id(self) -> &'static str {
+    pub(super) fn id(self) -> &'static str {
         match self {
             Rule::H1 => "H1",
             Rule::H2 => "H2",
@@ -170,33 +170,33 @@ impl Rule {
 
 /// One broken rule in one file of a skill.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Finding {
+pub(super) struct Finding {
     /// The file the finding is in, relative to the skill folder.
-    pub file: PathBuf,
-    pub rule: Rule,
+    pub(super) file: PathBuf,
+    pub(super) rule: Rule,
     /// What is wrong, in words for a person.
-    pub message: String,
+    pub(super) message: String,
 }
 
 /// One file of a skill: `SKILL.md` or any other Markdown file in the skill
 /// folder or below it.
 #[derive(Debug, Clone)]
-pub struct SkillFile {
+pub(super) struct SkillFile {
     /// The path relative to the skill folder, such as `SKILL.md`.
-    pub path: PathBuf,
-    pub text: String,
+    pub(super) path: PathBuf,
+    pub(super) text: String,
 }
 
 /// One skill to check.
 #[derive(Debug, Clone)]
-pub struct Skill {
+pub(super) struct Skill {
     /// The name of the skill folder.
-    pub folder: String,
+    pub(super) folder: String,
     /// `SKILL.md` and the skill's other Markdown files.
-    pub files: Vec<SkillFile>,
+    pub(super) files: Vec<SkillFile>,
     /// Every other file of the skill folder or below it, relative to it.
     /// Only rule M9 reads them, and only by their paths.
-    pub other_files: Vec<PathBuf>,
+    pub(super) other_files: Vec<PathBuf>,
 }
 
 /// Checks one skill against every rule and gives the findings in rule order,
@@ -204,7 +204,7 @@ pub struct Skill {
 /// the other header rules are not run. A skill with no `SKILL.md` in its
 /// files breaks H1.
 #[must_use]
-pub fn check_skill(skill: &Skill, known: &KnownSkills) -> Vec<Finding> {
+pub(super) fn check_skill(skill: &Skill, known: &KnownSkills) -> Vec<Finding> {
     let skill_md = Path::new(SKILL_FILE);
     let mut findings = Vec::new();
     let mut finding = |file: &Path, rule: Rule, message: String| {

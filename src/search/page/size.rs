@@ -7,11 +7,11 @@ use crate::search::response::RequestResult;
 
 /// The estimate counts this many tokens for each five bytes of JSON that is
 /// not a hash: 2.5 bytes per token, as measured on answers of words and names.
-pub const TEXT_TOKENS_PER_FIVE_BYTES: usize = 2;
+const TEXT_TOKENS_PER_FIVE_BYTES: usize = 2;
 
 /// The estimate counts this many tokens for each eight bytes of a hash of 64
 /// hex digits: 1.6 bytes per token, as measured.
-pub const HASH_TOKENS_PER_EIGHT_BYTES: usize = 5;
+const HASH_TOKENS_PER_EIGHT_BYTES: usize = 5;
 
 const HASH_DIGITS: usize = 64;
 
