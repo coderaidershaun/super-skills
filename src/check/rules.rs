@@ -1,5 +1,5 @@
-//! The rules a skill must pass, run over text in memory, so that a skill read from disk and a
-//! skill held in memory are held to exactly the same rules.
+//! The rules a skill must pass, run over the text of its files and the paths of the rest, so that
+//! no rule reads the disk.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -39,10 +39,6 @@ const KNOWN_KEYS: [&str; 7] = [
     "allowed-tools",
 ];
 
-/// [`KNOWN_KEYS`] as a person reads them in a message.
-const KNOWN_KEYS_TEXT: &str =
-    "name, description, when_to_use, metadata, license, compatibility and allowed-tools";
-
 /// One file of a skill: `SKILL.md` or any other Markdown file in the skill
 /// folder or below it.
 #[derive(Debug, Clone)]
@@ -60,7 +56,7 @@ pub(super) struct Skill {
     /// `SKILL.md` and the skill's other Markdown files.
     pub(super) files: Vec<SkillFile>,
     /// Every other file of the skill folder or below it, relative to it.
-    /// Only rule M9 reads them, and only by their paths.
+    /// Only rules M9 and M10 read them, and only by their paths.
     pub(super) other_files: Vec<PathBuf>,
 }
 
@@ -188,12 +184,22 @@ fn header_findings(folder: &str, header: &Header) -> Vec<(Rule, String)> {
     findings.extend(header_too_wordy(header).map(|message| (Rule::H9, message)));
     for key in keys {
         if !KNOWN_KEYS.contains(&key.as_str()) {
-            let message =
-                format!("`{key}` is not a header key; a header holds only {KNOWN_KEYS_TEXT}");
+            let message = format!(
+                "`{key}` is not a header key; a header holds only {}",
+                known_keys_text()
+            );
             findings.push((Rule::H8, message));
         }
     }
     findings
+}
+
+/// [`KNOWN_KEYS`] as a person reads them in a message: `a, b and c`.
+fn known_keys_text() -> String {
+    let (last, others) = KNOWN_KEYS
+        .split_last()
+        .expect("a header may hold at least one key");
+    format!("{} and {last}", others.join(", "))
 }
 
 fn name_problem(folder: &str, header: &Header) -> Option<String> {

@@ -1,5 +1,5 @@
-//! `super-skills check`: a skill that passes, the header keys a skill may hold, the rule each bad
-//! skill breaks, the code spans that name a skill file, a folder of skills, and a bad path.
+//! `super-skills check` and the rules of the header and the text: a skill that passes, the rule each
+//! bad skill breaks, the code spans that name a skill file, a folder of skills, and a bad path.
 
 use std::fs;
 use std::path::PathBuf;
@@ -73,40 +73,6 @@ fn check_takes_a_folder_of_skills_as_each_skill_in_it() {
 
 const UNKNOWN_KEY_MESSAGE: &str = "`user-invocable` is not a header key; a header holds only \
     name, description, when_to_use, metadata, license, compatibility and allowed-tools";
-
-// A key of one harness is not a key of the format, so another harness drops it with no word.
-#[test]
-fn check_gives_one_h8_finding_for_a_header_key_that_is_not_allowed() {
-    let output = check_fixture("/unknown-header-key");
-
-    assert_eq!(
-        text_of(&output.stdout),
-        format!("{FIXTURE}/unknown-header-key/SKILL.md: H8: {UNKNOWN_KEY_MESSAGE}\n")
-    );
-    assert_eq!(
-        text_of(&output.stderr),
-        "error: 1 findings in 1 of 1 skills\n"
-    );
-    assert_eq!(output.status.code(), Some(1));
-}
-
-#[test]
-fn check_gives_one_b4_finding_for_a_span_that_names_a_missing_file() {
-    let output = check_fixture("/missing-span-file");
-
-    assert_eq!(
-        text_of(&output.stdout),
-        format!(
-            "{FIXTURE}/missing-span-file/SKILL.md: B4: clean/gone.md is not a file of the skill \
-             `clean`\n"
-        )
-    );
-    assert_eq!(
-        text_of(&output.stderr),
-        "error: 1 findings in 1 of 1 skills\n"
-    );
-    assert_eq!(output.status.code(), Some(1));
-}
 
 const DESCRIPTION: &str = "A skill for a test.";
 const WHEN_TO_USE: &str = "Use when a test needs it.";

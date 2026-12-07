@@ -1,10 +1,10 @@
-//! Integration tests of `super-skills check`, each run over a fixture folder of skills: the
-//! committed one, or a copy of it in a temporary folder that the test adds skills to.
+//! Integration tests of `super-skills check`: each runs over a committed fixture folder, a copy of one
+//! in a temp folder that the test adds skills to, or a skill written into an empty temp folder.
 
-mod check;
 mod frozen;
 mod intents;
 mod metadata;
+mod rules;
 
 use std::fs;
 use std::path::{Path, PathBuf};

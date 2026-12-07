@@ -7,44 +7,32 @@ use toml_edit::{DocumentMut, Item, Table};
 
 use super::Harness;
 
+/// The trust or permission step of a harness, which lets it start or call the server.
+pub(super) enum TrustStep {
+    /// One line of text.
+    Text(&'static str),
+    /// One line of text, then the table that trusts the project in the user's Codex configuration.
+    TextAndCodexProjectTable(&'static str),
+}
+
 /// The lines to print, each without its newline; `project` is the absolute path of the project.
-pub(super) fn lines(harness: Harness, project: &Path, store: &str) -> Vec<String> {
+pub(super) fn lines(harness: &Harness, project: &Path) -> Vec<String> {
     let mut lines = vec!["Steps that init does not take:".to_owned()];
-    match harness {
-        Harness::Claude => lines.push(
-            "  Claude Code asks you to approve the project server super-skills at the next \
-             interactive start of `claude` in this folder."
-                .to_owned(),
-        ),
-        Harness::Codex => {
-            lines.push(
-                "  Codex loads .codex/config.toml only in a trusted project. Trust this one: \
-                 start `codex` here and accept the trust prompt, or add these lines to \
-                 ~/.codex/config.toml:"
-                    .to_owned(),
-            );
+    match harness.trust_step {
+        TrustStep::Text(text) => lines.push(format!("  {text}")),
+        TrustStep::TextAndCodexProjectTable(text) => {
+            lines.push(format!("  {text}"));
             lines.extend(
                 codex_trust_table(project)
                     .lines()
                     .map(|line| format!("    {line}")),
             );
         }
-        Harness::Agy => lines.push(
-            "  Antigravity asks before each call of an MCP tool, and a headless `agy -p` run \
-             denies it. Allow the server: add \"mcp(super-skills/*)\" to permissions.allow in \
-             ~/.gemini/antigravity-cli/settings.json, or pass \
-             --settings '{\"permissions\":{\"allow\":[\"mcp(super-skills/*)\"]}}' to one session."
-                .to_owned(),
-        ),
     }
-    let add = match harness {
-        Harness::Claude => "claude mcp add --scope user",
-        Harness::Codex => "codex mcp add",
-        Harness::Agy => "agy mcp add",
-    };
     lines.push(format!(
         "  To register the server for your user instead, in every project: \
-         {add} super-skills -- super-skills mcp --store {store}"
+         {} super-skills -- super-skills mcp --store {}",
+        harness.user_registration, harness.store
     ));
     lines
 }

@@ -1,5 +1,5 @@
-//! The check of skills: reads each skill from disk, runs the rules on it, and prints `ok` or the findings.
-//! Every file is read before anything is printed, so a bad path stops the command with no partial output.
+//! The check of skills: reads each skill from disk, runs the rules on it, and gives the report of `ok` lines and findings.
+//! Every file is read before the report is made, so a bad path stops the command with no partial output.
 
 use std::collections::BTreeSet;
 use std::ffi::OsStr;
@@ -9,10 +9,8 @@ use std::path::{Path, PathBuf};
 
 use super::SkillsError;
 use super::intents;
-use super::optional_file::read_dir_if_present;
 use super::references::KnownSkills;
 use super::rules::{Skill, SkillFile, check_skill};
-use super::stdout::print_line_to_stdout;
 use crate::library::{SKILL_FILE, embedded_paths};
 
 /// One skill read from disk, with the paths to print it by.
@@ -30,8 +28,8 @@ struct LoadedSkill {
 }
 
 impl LoadedSkill {
-    fn load(cwd: &Path, written: &Path) -> Result<LoadedSkill, SkillsError> {
-        let (skill_file, written_folder) = skill_file_of(cwd, written)?;
+    fn load(written: &Path) -> Result<LoadedSkill, SkillsError> {
+        let (skill_file, written_folder) = skill_file_of(written)?;
         let folder = absolute_skill_folder(&skill_file).map_err(SkillsError::read(written))?;
         let mut files = Vec::new();
         let mut other_files = Vec::new();
@@ -62,12 +60,11 @@ impl LoadedSkill {
 
 /// The skills that `written` names: itself, or, for a folder with no
 /// `SKILL.md` whose folders hold skills, each of those, in name order.
-fn skills_of(cwd: &Path, written: &Path) -> Result<Vec<PathBuf>, SkillsError> {
-    let path = cwd.join(written);
-    if !path.is_dir() || path.join(SKILL_FILE).is_file() {
+fn skills_of(written: &Path) -> Result<Vec<PathBuf>, SkillsError> {
+    if !written.is_dir() || written.join(SKILL_FILE).is_file() {
         return Ok(vec![written.to_path_buf()]);
     }
-    let mut names: Vec<_> = skill_folders(&path)?
+    let mut names: Vec<_> = skill_folders(written)?
         .iter()
         .map(|folder| file_name(folder))
         .collect();
@@ -80,9 +77,8 @@ fn skills_of(cwd: &Path, written: &Path) -> Result<Vec<PathBuf>, SkillsError> {
 
 /// The `SKILL.md` that `written` names, and the skill folder as the user
 /// wrote it.
-fn skill_file_of(cwd: &Path, written: &Path) -> Result<(PathBuf, PathBuf), SkillsError> {
-    let path = cwd.join(written);
-    let metadata = match fs::metadata(&path) {
+fn skill_file_of(written: &Path) -> Result<(PathBuf, PathBuf), SkillsError> {
+    let metadata = match fs::metadata(written) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             return Err(SkillsError::Missing {
@@ -98,7 +94,7 @@ fn skill_file_of(cwd: &Path, written: &Path) -> Result<(PathBuf, PathBuf), Skill
     };
 
     if metadata.is_dir() {
-        let skill_file = path.join(SKILL_FILE);
+        let skill_file = written.join(SKILL_FILE);
         if !skill_file.is_file() {
             return Err(SkillsError::NoSkillFile {
                 path: written.to_path_buf(),
@@ -106,9 +102,9 @@ fn skill_file_of(cwd: &Path, written: &Path) -> Result<(PathBuf, PathBuf), Skill
         }
         return Ok((skill_file, written.to_path_buf()));
     }
-    if path.file_name() == Some(OsStr::new(SKILL_FILE)) {
+    if written.file_name() == Some(OsStr::new(SKILL_FILE)) {
         let folder = written.parent().unwrap_or(Path::new(""));
-        return Ok((path, folder.to_path_buf()));
+        return Ok((written.to_path_buf(), folder.to_path_buf()));
     }
     Err(SkillsError::NotSkillFile {
         path: written.to_path_buf(),
@@ -188,8 +184,15 @@ fn skill_paths(skills_folder: &Path) -> Result<BTreeSet<PathBuf>, SkillsError> {
 
 /// Each skill folder directly in `place`, or none when `place` does not exist.
 fn skill_folders(place: &Path) -> Result<Vec<PathBuf>, SkillsError> {
-    let Some(entries) = read_dir_if_present(place).map_err(SkillsError::read(place))? else {
-        return Ok(Vec::new());
+    let entries = match fs::read_dir(place) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(source) => {
+            return Err(SkillsError::Read {
+                path: place.to_path_buf(),
+                source,
+            });
+        }
     };
     let mut folders = Vec::new();
     for entry in entries {
@@ -201,24 +204,44 @@ fn skill_folders(place: &Path) -> Result<Vec<PathBuf>, SkillsError> {
     Ok(folders)
 }
 
-/// Check each skill in `paths` and print one `ok` line for each skill that
-/// passes, and one line for each finding. Each intent phrase of each skill
-/// must also find that skill among the checked skills and the skills of the
-/// embedded library.
+/// What a check of skills found: the lines for stdout, and the counts that the closing error
+/// line gives when a rule is broken.
+pub(super) struct Report {
+    /// One `ok <path>` line for each skill that passes, and one line for each finding, in the
+    /// order of the skills.
+    pub(super) lines: Vec<String>,
+    findings: usize,
+    skills_with_findings: usize,
+    skills: usize,
+}
+
+impl Report {
+    /// [`SkillsError::Findings`] with the counts when any rule is broken.
+    pub(super) fn verdict(&self) -> Result<(), SkillsError> {
+        if self.findings == 0 {
+            return Ok(());
+        }
+        Err(SkillsError::Findings {
+            findings: self.findings,
+            skills_with_findings: self.skills_with_findings,
+            skills: self.skills,
+        })
+    }
+}
+
+/// Checks each skill that `written` names: the skill itself, or each skill folder in it. Each
+/// intent phrase of each skill must also find that skill among the checked skills and the skills
+/// of the embedded library.
 ///
 /// # Errors
 /// - [`SkillsError::Missing`], [`SkillsError::NoSkillFile`],
 ///   [`SkillsError::NotSkillFile`] or [`SkillsError::Read`] for the first
-///   path that is not a readable skill. Nothing is printed then.
+///   path that is not a readable skill.
 /// - [`SkillsError::Search`] if the keyword search of the intent check fails.
-/// - [`SkillsError::Findings`] with the counts when any rule is broken.
-/// - [`SkillsError::Stdout`] if standard output cannot be written.
-pub(super) fn run(cwd: &Path, paths: &[PathBuf]) -> Result<(), SkillsError> {
+pub(super) fn check(written: &Path) -> Result<Report, SkillsError> {
     let mut skills = Vec::new();
-    for path in paths {
-        for skill in skills_of(cwd, path)? {
-            skills.push(LoadedSkill::load(cwd, &skill)?);
-        }
+    for skill in skills_of(written)? {
+        skills.push(LoadedSkill::load(&skill)?);
     }
     let mut known = KnownSkills::default();
     for file in embedded_paths() {
@@ -232,34 +255,32 @@ pub(super) fn run(cwd: &Path, paths: &[PathBuf]) -> Result<(), SkillsError> {
     let checked: Vec<&Skill> = skills.iter().map(|loaded| &loaded.skill).collect();
     let intent_found = intents::findings(&checked)?;
 
+    let mut lines = Vec::new();
     let mut findings = 0;
     let mut skills_with_findings = 0;
     for (loaded, intent_found) in skills.iter().zip(intent_found) {
         let mut found = check_skill(&loaded.skill, &known);
         found.extend(intent_found);
         if found.is_empty() {
-            print_line_to_stdout(&format!("ok {}", loaded.written.display()))?;
+            lines.push(format!("ok {}", loaded.written.display()));
             continue;
         }
         findings += found.len();
         skills_with_findings += 1;
         for finding in found {
             let file = loaded.written_folder.join(&finding.file);
-            let line = format!(
+            lines.push(format!(
                 "{}: {}: {}",
                 file.display(),
                 finding.rule.id(),
                 finding.message
-            );
-            print_line_to_stdout(&line)?;
+            ));
         }
     }
-    if findings > 0 {
-        return Err(SkillsError::Findings {
-            findings,
-            skills_with_findings,
-            skills: skills.len(),
-        });
-    }
-    Ok(())
+    Ok(Report {
+        lines,
+        findings,
+        skills_with_findings,
+        skills: skills.len(),
+    })
 }

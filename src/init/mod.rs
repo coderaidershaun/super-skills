@@ -9,13 +9,67 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use registration::{Form, ParseError};
+use steps::TrustStep;
 
-/// The agent harness that `init` registers the server in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Harness {
-    Claude,
-    Codex,
-    Agy,
+/// What `init` knows of one agent harness. One more harness is one more row of [`HARNESSES`],
+/// one more [`Form`] only when its registration file has a form of its own, and one more
+/// [`TrustStep`] only when its trust step is more than one line of text.
+struct Harness {
+    /// The name on the command line.
+    name: &'static str,
+    /// The project file that the harness reads its MCP servers from, relative to the project.
+    registration_file: &'static str,
+    form: Form,
+    /// The folder that `ingest` writes into, relative to the project.
+    store: &'static str,
+    trust_step: TrustStep,
+    /// The harness's own command that registers a server for the user, in every project.
+    user_registration: &'static str,
+}
+
+/// Every harness that `init` registers the server in, in the order that the command line lists them.
+const HARNESSES: [Harness; 3] = [
+    Harness {
+        name: "claude",
+        registration_file: ".mcp.json",
+        form: Form::ClaudeJson,
+        store: ".claude/super-skills",
+        trust_step: TrustStep::Text(
+            "Claude Code asks you to approve the project server super-skills at the next \
+             interactive start of `claude` in this folder.",
+        ),
+        user_registration: "claude mcp add --scope user",
+    },
+    Harness {
+        name: "codex",
+        registration_file: ".codex/config.toml",
+        form: Form::CodexToml,
+        store: ".agents/super-skills",
+        trust_step: TrustStep::TextAndCodexProjectTable(
+            "Codex loads .codex/config.toml only in a trusted project. Trust this one: \
+             start `codex` here and accept the trust prompt, or add these lines to \
+             ~/.codex/config.toml:",
+        ),
+        user_registration: "codex mcp add",
+    },
+    Harness {
+        name: "agy",
+        registration_file: ".agents/mcp_config.json",
+        form: Form::AgyJson,
+        store: ".agents/super-skills",
+        trust_step: TrustStep::Text(
+            "Antigravity asks before each call of an MCP tool, and a headless `agy -p` run \
+             denies it. Allow the server: add \"mcp(super-skills/*)\" to permissions.allow in \
+             ~/.gemini/antigravity-cli/settings.json, or pass \
+             --settings '{\"permissions\":{\"allow\":[\"mcp(super-skills/*)\"]}}' to one session.",
+        ),
+        user_registration: "agy mcp add",
+    },
+];
+
+/// The name of each harness, as the command line takes it.
+pub(crate) fn harness_names() -> impl Iterator<Item = &'static str> {
+    HARNESSES.iter().map(|harness| harness.name)
 }
 
 /// Whether `init` writes its files or only names them.
@@ -23,35 +77,6 @@ pub(crate) enum Harness {
 pub(crate) enum InitMode {
     Write,
     DryRun,
-}
-
-/// The files of one harness, relative to the project.
-struct Layout {
-    registration_file: &'static str,
-    form: Form,
-    store: &'static str,
-}
-
-impl Layout {
-    fn of(harness: Harness) -> Self {
-        match harness {
-            Harness::Claude => Layout {
-                registration_file: ".mcp.json",
-                form: Form::ClaudeJson,
-                store: ".claude/super-skills",
-            },
-            Harness::Codex => Layout {
-                registration_file: ".codex/config.toml",
-                form: Form::CodexToml,
-                store: ".agents/super-skills",
-            },
-            Harness::Agy => Layout {
-                registration_file: ".agents/mcp_config.json",
-                form: Form::AgyJson,
-                store: ".agents/super-skills",
-            },
-        }
-    }
 }
 
 /// Why `init` stopped. Each error names the file it was about.
@@ -85,8 +110,12 @@ struct FileWrite {
     content: String,
 }
 
-/// Registers the server for one harness and returns the exit code.
-pub(crate) fn run(harness: Harness, mode: InitMode) -> ExitCode {
+/// Registers the server for the harness of `name`, one of [`harness_names`], and returns the exit code.
+pub(crate) fn run(name: &str, mode: InitMode) -> ExitCode {
+    let harness = HARNESSES
+        .iter()
+        .find(|harness| harness.name == name)
+        .expect("the command line takes only the name of a harness of the table");
     match init(harness, mode) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
@@ -101,14 +130,13 @@ pub(crate) fn run(harness: Harness, mode: InitMode) -> ExitCode {
 }
 
 /// Decides every write before the first one, so a file that cannot be parsed stops the run with nothing written.
-fn init(harness: Harness, mode: InitMode) -> Result<(), InitError> {
+fn init(harness: &Harness, mode: InitMode) -> Result<(), InitError> {
     let project = std::env::current_dir().map_err(InitError::CurrentFolder)?;
-    let layout = Layout::of(harness);
-    let registration = planned_registration(&layout)?;
-    let gitignore = planned_gitignore(&layout)?;
+    let registration = planned_registration(harness)?;
+    let gitignore = planned_gitignore(harness)?;
     for (path, planned) in [
-        (Path::new(layout.registration_file), registration),
-        (&Path::new(layout.store).join(".gitignore"), gitignore),
+        (Path::new(harness.registration_file), registration),
+        (&Path::new(harness.store).join(".gitignore"), gitignore),
     ] {
         match (planned, mode) {
             (None, _) => println!("unchanged {}", path.display()),
@@ -119,28 +147,28 @@ fn init(harness: Harness, mode: InitMode) -> Result<(), InitError> {
             }
         }
     }
-    for line in steps::lines(harness, &project, layout.store) {
+    for line in steps::lines(harness, &project) {
         println!("{line}");
     }
     Ok(())
 }
 
-fn planned_registration(layout: &Layout) -> Result<Option<FileWrite>, InitError> {
-    let path = PathBuf::from(layout.registration_file);
+fn planned_registration(harness: &Harness) -> Result<Option<FileWrite>, InitError> {
+    let path = PathBuf::from(harness.registration_file);
     let existing = match std::fs::read_to_string(&path) {
         Ok(text) => Some(text),
         Err(error) if error.kind() == ErrorKind::NotFound => None,
         Err(source) => return Err(InitError::Read { path, source }),
     };
-    match registration::merge(layout.form, existing.as_deref(), layout.store) {
+    match registration::merge(harness.form, existing.as_deref(), harness.store) {
         Ok(content) => Ok(content.map(|content| FileWrite { path, content })),
         Err(source) => Err(InitError::Parse { path, source }),
     }
 }
 
 /// The store gets a `.gitignore` of `*` only when it has none; one that is there is the person's.
-fn planned_gitignore(layout: &Layout) -> Result<Option<FileWrite>, InitError> {
-    let path = Path::new(layout.store).join(".gitignore");
+fn planned_gitignore(harness: &Harness) -> Result<Option<FileWrite>, InitError> {
+    let path = Path::new(harness.store).join(".gitignore");
     match std::fs::symlink_metadata(&path) {
         Ok(_) => Ok(None),
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(Some(FileWrite {

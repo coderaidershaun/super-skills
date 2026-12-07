@@ -98,11 +98,6 @@ fn assert_one_finding(draft: &Draft, case: &str, rule: &str, words: &str) {
     assert_eq!(output.status.code(), Some(1), "{case}");
 }
 
-#[test]
-fn check_passes_a_skill_with_the_full_metadata_map() {
-    assert_passes(&Draft::full());
-}
-
 // The Agent Skills format leaves `metadata` free-form, so a map of other keys, or no map at all,
 // is a skill that is not in the search and is still valid.
 #[test]
@@ -186,7 +181,7 @@ const BAD_EDITS: [BadEdit; 39] = [
     BadEdit { case: "fact of the wrong type", rule: "M3", old: "writes_code: true,", new: "writes_code: yes,", words: "writes_code" },
     BadEdit { case: "fact value of no closed list", rule: "M3", old: "languages: [rust], role", new: "languages: [klingon], role", words: "`klingon`" },
     BadEdit { case: "fact value against its pattern", rule: "M3", old: "role: plan-reviewer", new: "role: Plan_Reviewer", words: "`Plan_Reviewer`" },
-    BadEdit { case: "placement of no form", rule: "M4", old: "placement: full", new: "placement: read-first", words: "`read-first`" },
+    BadEdit { case: "placement of no form", rule: "M4", old: "placement: full", new: "placement: read-first", words: "placement `read-first` is not `full` or `open-when`" },
     BadEdit { case: "scope key of no vocabulary", rule: "M5", old: "latency_scale: [ns_us] }", new: "latency_scale: [ns_us], os: [linux] }", words: "`os`" },
     BadEdit { case: "scope value of no closed list", rule: "M5", old: "languages: [rust], latency", new: "languages: [klingon], latency", words: "`klingon`" },
     BadEdit { case: "scope value as text", rule: "M5", old: "latency_scale: [ns_us] }", new: "latency_scale: ns_us }", words: "scope.latency_scale is not a list" },

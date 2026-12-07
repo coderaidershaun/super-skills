@@ -205,7 +205,8 @@ impl Library {
         }
     }
 
-    /// The embedded library has none: it is built from skill folders only.
+    /// Each real folder (not a link) with a skill's name whose `SKILL.md` is missing or is not a
+    /// real file; none for the embedded library, which leaves such a folder out without naming it.
     fn skipped_folders(&self) -> io::Result<Vec<PathBuf>> {
         let Library::Folder { root, .. } = self else {
             return Ok(Vec::new());

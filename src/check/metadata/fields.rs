@@ -6,7 +6,7 @@ use std::ops::RangeInclusive;
 use yaml_rust2::Yaml;
 
 use super::{shown, text_list};
-use crate::check::Rule;
+use crate::check::finding::Rule;
 use crate::library::Metadata;
 
 const PLACEMENTS: [&str; 2] = ["full", "open-when"];
@@ -29,8 +29,7 @@ pub(super) fn findings(map: &Metadata) -> Vec<(Rule, String)> {
     findings.extend(not_when_problem(map).map(|message| (Rule::M6, message)));
     // The check that each intent phrase finds its own skill in the top five
     // results of a search is not here: it needs every checked skill and the
-    // embedded library, so the check of skills runs it after the rules of
-    // each skill.
+    // embedded library, so the check of skills runs it once over all of them.
     if let Some(intents) = map.get("intents") {
         findings.extend(
             intents_problem("intents", intents, &INTENT_COUNT).map(|message| (Rule::M7, message)),
@@ -48,8 +47,9 @@ fn placement_problem(placement: &Yaml) -> Option<String> {
         .as_str()
         .is_some_and(|placement| PLACEMENTS.contains(&placement));
     (!is_form).then(|| {
+        let [full, open_when] = PLACEMENTS;
         format!(
-            "placement {} is not `full` or `open-when`",
+            "placement {} is not `{full}` or `{open_when}`",
             shown(placement)
         )
     })

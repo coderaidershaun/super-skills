@@ -8,26 +8,6 @@ use expected::{AGY_FILE, CASES, CLAUDE_FILE, CODEX_FILE, CODEX_REGISTRATION, exp
 use project::{Project, stderr, stdout};
 
 #[test]
-fn a_first_run_writes_the_exact_registration() {
-    for case in &CASES {
-        let project = Project::new();
-        let output = project.run(&["init", case.harness]);
-        assert!(
-            output.status.success(),
-            "{}: {}",
-            case.harness,
-            stderr(&output)
-        );
-        assert_eq!(
-            project.read(case.registration_file),
-            case.registration,
-            "{}",
-            case.harness
-        );
-    }
-}
-
-#[test]
 fn a_first_run_creates_only_the_registration_and_the_store() {
     let expected: [&[&str]; 3] = [
         &[
@@ -62,12 +42,18 @@ fn a_first_run_creates_only_the_registration_and_the_store() {
         let snapshot = project.snapshot();
         let paths: Vec<&str> = snapshot.keys().map(String::as_str).collect();
         assert_eq!(paths, expected, "{}", case.harness);
+        assert_eq!(
+            project.read(case.registration_file),
+            case.registration,
+            "{}",
+            case.harness
+        );
         assert_eq!(project.read(&case.gitignore()), "*\n", "{}", case.harness);
     }
 }
 
 #[test]
-fn a_second_run_changes_no_byte() {
+fn a_second_run_changes_no_byte_and_a_dry_run_after_it_names_no_file_to_write() {
     for case in &CASES {
         let project = Project::new();
         assert!(project.run(&["init", case.harness]).status.success());
@@ -88,6 +74,20 @@ fn a_second_run_changes_no_byte() {
         assert!(
             text.contains(&format!("unchanged {}\n", case.gitignore())),
             "{text}"
+        );
+
+        let output = project.run(&["init", case.harness, "--dry-run"]);
+        assert!(
+            output.status.success(),
+            "{}: {}",
+            case.harness,
+            stderr(&output)
+        );
+        assert_eq!(project.snapshot(), before, "{}", case.harness);
+        assert!(
+            !stdout(&output).contains("would write"),
+            "{}",
+            stdout(&output)
         );
     }
 }
@@ -265,28 +265,6 @@ fn a_dry_run_writes_nothing_and_names_each_file() {
 }
 
 #[test]
-fn a_dry_run_over_a_registered_project_names_no_file_to_write() {
-    for case in &CASES {
-        let project = Project::new();
-        assert!(project.run(&["init", case.harness]).status.success());
-        let before = project.snapshot();
-        let output = project.run(&["init", case.harness, "--dry-run"]);
-        assert!(
-            output.status.success(),
-            "{}: {}",
-            case.harness,
-            stderr(&output)
-        );
-        assert_eq!(project.snapshot(), before, "{}", case.harness);
-        assert!(
-            !stdout(&output).contains("would write"),
-            "{}",
-            stdout(&output)
-        );
-    }
-}
-
-#[test]
 fn each_run_prints_the_steps_it_does_not_take() {
     for case in &CASES {
         let project = Project::new();
@@ -314,5 +292,6 @@ fn an_unknown_harness_is_wrong_use() {
     let project = Project::new();
     let output = project.run(&["init", "nope"]);
     assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
+    assert!(stderr(&output).contains("nope"), "{}", stderr(&output));
     assert!(project.snapshot().is_empty());
 }

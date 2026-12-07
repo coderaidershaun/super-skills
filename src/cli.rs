@@ -5,9 +5,10 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use clap::{Args, Parser, Subcommand, ValueEnum};
+use clap::builder::PossibleValuesParser;
+use clap::{Args, Parser, Subcommand};
 
-use crate::init::{Harness, InitMode};
+use crate::init::InitMode;
 use crate::serve::ServeOptions;
 
 #[derive(Parser)]
@@ -30,7 +31,8 @@ enum Command {
     },
     /// Register the server in a project for one harness
     Init {
-        harness: HarnessArg,
+        #[arg(value_parser = PossibleValuesParser::new(crate::init::harness_names()))]
+        harness: String,
         /// Write nothing; name each file
         #[arg(long)]
         dry_run: bool,
@@ -55,29 +57,12 @@ struct ServeArgs {
     store: Option<PathBuf>,
 }
 
-#[derive(Clone, Copy, ValueEnum)]
-enum HarnessArg {
-    Claude,
-    Codex,
-    Agy,
-}
-
 impl From<ServeArgs> for ServeOptions {
     fn from(args: ServeArgs) -> Self {
         ServeOptions {
             libraries: args.libraries,
             only_given_libraries: args.only,
             store: args.store,
-        }
-    }
-}
-
-impl From<HarnessArg> for Harness {
-    fn from(arg: HarnessArg) -> Self {
-        match arg {
-            HarnessArg::Claude => Harness::Claude,
-            HarnessArg::Codex => Harness::Codex,
-            HarnessArg::Agy => Harness::Agy,
         }
     }
 }
@@ -95,7 +80,7 @@ pub fn run(args: impl IntoIterator<Item = OsString>) -> ExitCode {
             } else {
                 InitMode::Write
             };
-            crate::init::run(harness.into(), mode)
+            crate::init::run(&harness, mode)
         }
         Command::Check { folder } => crate::check::run(&folder),
     }

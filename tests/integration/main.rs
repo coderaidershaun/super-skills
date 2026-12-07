@@ -2,8 +2,8 @@
 //! `super-skills` binary and real files.
 
 mod call;
+mod check;
 mod head_include;
-mod skills_check;
 mod skills_search;
 
 use std::io::Write;
