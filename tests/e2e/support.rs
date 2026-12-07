@@ -15,7 +15,7 @@ use tempfile::TempDir;
 pub const BINARY: &str = env!("CARGO_BIN_EXE_super-skills");
 
 /// The number of skills that the embedded library holds (D11).
-pub const SKILL_COUNT: usize = 28;
+pub const SKILL_COUNT: usize = 29;
 
 /// The most files that one `ingest` call copies (D4).
 pub const MAX_INGEST_FILES: usize = 50;

@@ -1,6 +1,6 @@
 # super-skills
 
-`super-skills` serves a library of 28 skills for coding agents over MCP, and finds the skills for a task with a deterministic search. You install one binary with `cargo`, run `super-skills init` in a project, and an agent in Claude Code or Antigravity can then search the library, choose skills, and copy their files into the project. `init` also sets up Codex. On the test machine, a Codex session called the tools only with a workaround for a fault of Codex itself (see [Codex](#codex)).
+`super-skills` serves a library of 29 skills for coding agents over MCP, and finds the skills for a task with a deterministic search. You install one binary with `cargo`, run `super-skills init` in a project, and an agent in Claude Code or Antigravity can then search the library, choose skills, and copy their files into the project. `init` also sets up Codex. On the test machine, a Codex session called the tools only with a workaround for a fault of Codex itself (see [Codex](#codex)).
 
 A skill is a folder of plain Markdown files: a `SKILL.md`, and often files on one topic or for one programming language. The library is embedded in the binary, so the install needs no other file.
 
@@ -123,7 +123,7 @@ An orchestrator calls `search`, then `describe`, then `ingest`, then reads the f
 ```console
 $ echo '{"requests":[{"id":"t1","facts":{"writes_code":true,"languages":["rust"]},"activity":"build"}]}' \
     | super-skills call search
-{"index_version":"sha256:88c12f86924593a62a1d6b78471cb20f0f46dad763ed5e12038654f343df0dcc","results":[{"request":"t1","items":[
+{"index_version":"sha256:905f5ae2989a89069cf59ba7d7c2dc2398e945cc293f66d93fb677401bb9b803","results":[{"request":"t1","items":[
   {"skill":"code-essentials",…,"tier":"A","why":"rule: writes_code=true",…,"files":[{"path":"rust.md","role":"language","language":"rust",…}],"open_when":[…]},
   {"skill":"code-tdd",…,"tier":"B","why":"declared: activity build; scope met",…,"files":[{"path":"rust.md","role":"language","language":"rust",…}],"open_when":[{"file":"deep-modules.md","when":"you look for deep modules while you plan"},…]}],
   "more":0,"cursor":null,"gaps":[],"unrecognised":[],"dropped":[]}]}
@@ -135,7 +135,7 @@ The tier says which lookup found the skill. Tier A matched the facts that the sk
 
 ```console
 $ echo '{"skills":["code-tdd"]}' | super-skills call describe
-{"version":"sha256:88c12f86…","skills":[{"skill":"code-tdd","library":"super-skills","url":"skill://super-skills/testing/code-tdd/SKILL.md",
+{"version":"sha256:905f5ae2…","skills":[{"skill":"code-tdd","library":"super-skills","url":"skill://super-skills/testing/code-tdd/SKILL.md",
   "description":"This skill gives test-driven development with a red-green-refactor loop.",…,"words":751,"files":[
   {"path":"deep-modules.md","role":"topic","when":"you look for deep modules while you plan","words":102,…},…,
   {"path":"rust.md","role":"language","language":"rust","words":34,…},…]}],"more":[]}
@@ -144,9 +144,9 @@ $ echo '{"skills":["code-tdd"]}' | super-skills call describe
 **3. Ingest** the chosen files. `root` is the absolute path of the project. `version` binds the call to the search: if the library changed since, `ingest` refuses with `changed`.
 
 ```console
-$ echo '{"root":"/path/to/project","version":"sha256:88c12f86924593a62a1d6b78471cb20f0f46dad763ed5e12038654f343df0dcc","items":[{"skill":"code-tdd","file":"SKILL.md"},{"skill":"code-tdd","file":"rust.md"}]}' \
+$ echo '{"root":"/path/to/project","version":"sha256:905f5ae2989a89069cf59ba7d7c2dc2398e945cc293f66d93fb677401bb9b803","items":[{"skill":"code-tdd","file":"SKILL.md"},{"skill":"code-tdd","file":"rust.md"}]}' \
     | super-skills call ingest
-{"version":"sha256:88c12f86…","dir":"/path/to/project/.super-skills/88c12f869245","files":[
+{"version":"sha256:905f5ae2…","dir":"/path/to/project/.super-skills/905f5ae2989a","files":[
   {"skill":"code-tdd","file":"SKILL.md","sha256":"ef5c4297…"},
   {"skill":"code-tdd","file":"rust.md","sha256":"3fbd5cf0…"}]}
 ```
@@ -156,7 +156,7 @@ $ echo '{"root":"/path/to/project","version":"sha256:88c12f86924593a62a1d6b78471
 **4. Read** a file under `dir`, or give its path to the worker.
 
 ```console
-$ head -3 /path/to/project/.super-skills/88c12f869245/code-tdd/rust.md
+$ head -3 /path/to/project/.super-skills/905f5ae2989a/code-tdd/rust.md
 # Test-Driven Development: Rust
 
 Rust form of rules in `code-tdd/SKILL.md` and its topic files.
@@ -172,7 +172,7 @@ The hierarchy has four levels: library, category, skill, file. The embedded libr
 
 ```console
 $ echo '{"include":["tree"]}' | super-skills call head
-{…,"skills":28,…,"tree":{"agent-instructions":["agent-prompting","simplify","skill-language"],"code-health":[…],"coding-standards":[…],"design":[…],"diagrams":["mermaid-diagrams"],"performance":["code-latency"],"review":["codex-adversarial-review","pr-review"],"testing":["code-tdd",…]}}
+{…,"skills":29,…,"tree":{"agent-instructions":["agent-prompting","communicate-clearly","simplify","skill-language"],"code-health":[…],"coding-standards":[…],"design":[…],"diagrams":["mermaid-diagrams"],"performance":["code-latency"],"review":["codex-adversarial-review","pr-review"],"testing":["code-tdd",…]}}
 ```
 
 A file other than `SKILL.md` has one of three roles: `topic` (one subject), `language` (the text for one programming language) or `code` (the code examples of a topic file, in one language). Each skill and file has a `url` label such as `skill://super-skills/testing/code-tdd/SKILL.md`; no tool takes it as input.
@@ -214,7 +214,7 @@ Then serve the folder with `--library`. Both `mcp` and `call` take the same thre
 
 ```console
 $ echo '{}' | super-skills call head --library my-skills
-{"protocol":"skills/2","library":"my-skills","version":"sha256:149bea62…","skills":29,"vocabulary":"2","engine":"super-skills/0.1.0 sqlite/3.54.1"}
+{"protocol":"skills/2","library":"my-skills","version":"sha256:4e51c8d7…","skills":30,"vocabulary":"2","engine":"super-skills/0.1.0 sqlite/3.54.1"}
 ```
 
 The `library` of a skill is the base name of its folder. To serve the folder in a harness, add `"--library"` and the folder's absolute path to the `args` of the `super-skills` entry in the file that `init` wrote. Running `init` again replaces that entry whole and drops the option.

@@ -1,4 +1,4 @@
-//! End-to-end tests of the joined product: the built binary serves its embedded library of 28
+//! End-to-end tests of the joined product: the built binary serves its embedded library of 29
 //! skills, and each test calls it through `super-skills-client` or a door, as a user's harness does.
 
 mod harness_store;

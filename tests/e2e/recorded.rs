@@ -138,6 +138,14 @@ fn fixed_calls() -> Vec<Recorded> {
             json!({ "requests": [{ "id": "latency", "facts": { "writes_code": true, "languages": ["rust"] }, "needs": ["remove allocations from the hot path", "pin threads to cores"] }] }),
         ),
         search(
+            "search-needs-answer-for-person",
+            json!({ "requests": [{ "id": "person", "needs": ["explain an answer of a model to a person"] }] }),
+        ),
+        search(
+            "search-needs-summary-for-person",
+            json!({ "requests": [{ "id": "summary", "facts": { "writes_code": false }, "activity": "document", "needs": ["a summary of the job in plain sentences for the user"] }] }),
+        ),
+        search(
             "search-needs-three",
             json!({ "requests": [{ "id": "three", "needs": ["write a brief for a sub-agent", "review a pull request", "grill me on this plan"] }] }),
         ),

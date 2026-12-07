@@ -1,4 +1,4 @@
-//! `head` over the embedded library: 28 skills, and a tree that holds each of them once, under the
+//! `head` over the embedded library: 29 skills, and a tree that holds each of them once, under the
 //! category that its own header names.
 
 use std::collections::BTreeMap;
@@ -11,7 +11,7 @@ use crate::support::{
 };
 
 #[tokio::test]
-async fn head_answers_28_skills_and_the_tree_lists_each_under_its_category() {
+async fn head_answers_29_skills_and_the_tree_lists_each_under_its_category() {
     let home = temp_home();
     let server = start_server(home.path(), &[]).await;
 

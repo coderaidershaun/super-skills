@@ -19,6 +19,8 @@ metadata:
     - find where a reader gets lost in a text
   files:
     - { path: how-to.md, role: topic, when: "before you start any stage" }
+  open_when:
+    - { skill: communicate-clearly, when: "content is dense or garbled, and its facts are all there" }
 ---
 
 # Simplify
@@ -36,6 +38,12 @@ You cannot see gaps in content that you know: your context fills each gap. Reade
 | 5 Check | New test reader reads result. |
 
 Do no stage before you read `simplify/how-to.md` IN FULL. It holds steps of each stage, brief of test reader, and fault tables.
+
+## This skill or `communicate-clearly`
+
+- This skill: you cannot see what reader misses, or result must be short. Test reader with no context reads content.
+- `communicate-clearly`: content is dense or garbled, and its facts are all there. You choose a sentence framework + fill its slots. No word limit.
+- Both: `communicate-clearly/SKILL.md` first. Then this skill on its result.
 
 ## Words
 

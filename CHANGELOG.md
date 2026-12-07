@@ -4,7 +4,7 @@
 
 The first version. The skill library engine of super-rex 0.18.0 moves into its own crate, with the skill library embedded in the binary.
 
-- The library holds 28 skills in 8 categories: the 25 skills of super-rex's library and its skills `pr-review`, `simplify` and `grill-me`. Each name lost the prefix `rex-`. [docs/library-map.md](docs/library-map.md) says what changed in each skill.
+- The library holds 29 skills in 8 categories: the 25 skills of super-rex's library, its skills `pr-review`, `simplify` and `grill-me`, and `communicate-clearly`, which was written for this library and has no original in super-rex. Each name of a copied skill lost the prefix `rex-`. [docs/library-map.md](docs/library-map.md) says what changed in each skill.
 - Four commands: `mcp` serves the tools over MCP on stdio, `call <tool>` runs one tool from a shell, `init <claude|codex|agy>` registers the server in a project, and `check <folder>` checks a folder of skills.
 - Four tools: `head`, `search`, `describe` and `ingest`. `ingest` copies the chosen files into a store folder that no harness scans. There is no `get`, no MCP prompt and no MCP resource, so no harness lists the skills as its own.
 - `search` takes the request form of rex unchanged. Over a frozen copy of rex's library, `head` and `search` answer what rex 0.18.0 answers, apart from the fields `url`, `engine` and `protocol`; `tests/fixtures/rex-0.18.0/DELTAS.md` lists each other difference with its reason. Each item gains a `url` such as `skill://super-skills/testing/code-tdd/SKILL.md`.
