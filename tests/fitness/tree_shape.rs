@@ -69,13 +69,15 @@ fn no_source_file_is_longer_than_the_line_limit() {
 }
 
 #[test]
-fn no_folder_of_src_holds_fewer_than_two_entries_beside_its_mod_rs() {
+fn no_folder_of_src_holds_fewer_than_two_modules_beside_its_mod_rs() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
 
     let mut lonely = Vec::new();
     for folder in folders_below(&root.join("src")) {
+        // A child is a module: a folder, or a `.rs` file. Another file makes no module.
         let others: Vec<String> = entries(&folder)
             .iter()
+            .filter(|entry| entry.is_dir() || entry.extension().is_some_and(|end| end == "rs"))
             .filter(|entry| !entry.ends_with("mod.rs"))
             .map(|entry| {
                 entry

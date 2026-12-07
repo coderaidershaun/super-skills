@@ -188,8 +188,9 @@ fn no_file_climbs_out_of_its_top_module_with_super() {
 #[test]
 fn the_root_of_the_crate_has_no_other_name_than_crate() {
     // `use crate as root;` and `extern crate self as root;` give the root a name that the tests
-    // of this file do not follow.
-    let renamed = Regex::new(r"\bcrate\s+as\b|\bextern\s+crate\b").expect("the pattern is valid");
+    // of this file do not follow, and so does `use super as root;` in the root file of a top module.
+    let renamed =
+        Regex::new(r"\b(?:crate|super)\s+as\b|\bextern\s+crate\b").expect("the pattern is valid");
 
     let mut broken = Vec::new();
     for file in rust_files("src") {
@@ -202,7 +203,7 @@ fn the_root_of_the_crate_has_no_other_name_than_crate() {
 
     assert!(
         broken.is_empty(),
-        "the code of src/ names the root of the crate only as `crate`, so that the tests of this file read every path that leaves a top module:\n{}\n\
+        "the code of src/ names the root of the crate only as `crate` and a parent module only as `super`, so that the tests of this file read every path that leaves a top module:\n{}\n\
          Write the path from `crate::`.",
         broken.join("\n")
     );

@@ -88,18 +88,16 @@ fn lent_names(text: &str) -> Vec<String> {
     names
 }
 
-/// Adds the text of every `.rs` file under `folder` to `text`, but not the text of this file.
-fn add_rust_text(folder: &Path, text: &mut String) {
-    let entries = fs::read_dir(folder)
-        .unwrap_or_else(|error| panic!("cannot list {}: {error}", folder.display()));
-    for entry in entries {
-        let path = entry.expect("an entry of a folder of tests").path();
-        if path.is_dir() {
-            add_rust_text(&path, text);
-        } else if path.extension().is_some_and(|ext| ext == "rs") && !path.ends_with(THIS_FILE) {
-            text.push_str(&text_of(&path));
-        }
-    }
+/// The code of every `.rs` file under `tests/` but this one, line after line. What follows `//` on
+/// a line is left out, because a name that only a comment holds is imported by no test.
+fn code_of_the_tests() -> String {
+    crate::source::rust_files("tests")
+        .iter()
+        .filter(|file| !file.path.ends_with(THIS_FILE))
+        .flat_map(|file| file.lines())
+        .map(|(_, line)| line.split("//").next().unwrap_or(line))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 #[test]
@@ -121,6 +119,26 @@ fn the_crate_promises_the_one_function_run_and_hides_the_module_that_it_lends_to
     );
     // The signature of the promise, as code that must compile.
     let _promise = |args: Vec<OsString>| -> ExitCode { super_skills::run(args) };
+}
+
+#[test]
+fn the_binary_names_the_one_promise_of_the_crate_and_nothing_else_of_it() {
+    let binary = source("src/main.rs");
+    let named = Regex::new(r"\bsuper_skills\b(?:::\w+)?").expect("the pattern is valid");
+
+    let others: Vec<&str> = binary
+        .lines()
+        .filter(|line| !line.trim_start().starts_with("//"))
+        .flat_map(|line| named.find_iter(line))
+        .map(|found| found.as_str())
+        .filter(|name| *name != "super_skills::run")
+        .collect();
+
+    assert!(
+        others.is_empty(),
+        "src/main.rs names the library crate only as `super_skills::run` (D2), and it holds {others:?}: \
+         the module `search` is lent to the tests, and the binary is no test"
+    );
 }
 
 #[test]
@@ -148,7 +166,7 @@ fn the_door_of_search_lends_the_listed_names_and_no_other() {
 }
 
 /// The names that `tests` takes from the door: each name after `super_skills::search::`, alone or
-/// in a group in braces. A word that only stands in a comment or in another path is none of them.
+/// in a group in braces. A word that only stands in another path is none of them.
 fn imported_names(tests: &str) -> Vec<&str> {
     let taken = Regex::new(r"super_skills::search::(\{[^}]*\}|\w+)").expect("the pattern is valid");
     let mut names = Vec::new();
@@ -162,11 +180,7 @@ fn imported_names(tests: &str) -> Vec<&str> {
 
 #[test]
 fn every_name_that_the_door_lends_is_imported_by_a_test() {
-    let mut tests = String::new();
-    add_rust_text(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests"),
-        &mut tests,
-    );
+    let tests = code_of_the_tests();
     let imported = imported_names(&tests);
 
     let unread: Vec<&str> = DOOR_NAMES

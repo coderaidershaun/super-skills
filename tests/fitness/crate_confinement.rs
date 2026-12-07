@@ -52,19 +52,42 @@ fn the_code_of_the_crate_names_each_outside_crate_with_one_job_only_in_its_home(
     );
 }
 
+/// The words of the `use` statements of `text` that import from `outside`: the short name that
+/// the file has for each module and item of the crate.
+fn imported_words<'a>(text: &'a str, outside: &str) -> Vec<&'a str> {
+    let statement = Regex::new(&format!(r"\buse\s+(?:::)?{outside}\b([^;]*);"))
+        .expect("the name of a crate is a valid pattern");
+    let word = Regex::new(r"\w+").expect("the pattern is valid");
+
+    let mut words = Vec::new();
+    for found in statement.captures_iter(text) {
+        let (_, [rest]) = found.extract();
+        words.extend(word.find_iter(rest).map(|found| found.as_str()));
+    }
+    words.retain(|word| !["as", "self"].contains(word));
+    words
+}
+
 #[test]
 fn no_file_lends_an_item_of_such_a_crate_to_other_files() {
+    // A type alias that other files can see, and the first word of the type that it names.
+    let alias = Regex::new(r"\bpub(?:\([^)]*\))?\s+type\s+\w+[^=]*=\s*(?:::)?(\w+)")
+        .expect("the pattern is valid");
+
     let mut broken = Vec::new();
     for (outside, _) in HOMES {
-        // A re-export, or a type alias that other files can see, takes an item of the crate out
-        // of its home under a name that the test above does not read.
-        let lent = Regex::new(&format!(
-            r"\bpub(?:\([^)]*\))?\s+use\s+{outside}\b|\bpub(?:\([^)]*\))?\s+type\s+\w+[^=]*=\s*{outside}::"
-        ))
-        .expect("the name of a crate is a valid pattern");
+        // A re-export or such an alias takes an item of the crate out of its home under a name
+        // that the test above does not read.
+        let exported = Regex::new(&format!(r"\bpub(?:\([^)]*\))?\s+use\s+(?:::)?{outside}\b"))
+            .expect("the name of a crate is a valid pattern");
         for file in rust_files("src") {
+            let short_names = imported_words(&file.text, outside);
             for (number, line) in file.code_lines() {
-                if lent.is_match(line) {
+                let is_alias = alias.captures(line).is_some_and(|found| {
+                    let (_, [first]) = found.extract();
+                    first == outside || short_names.contains(&first)
+                });
+                if exported.is_match(line) || is_alias {
                     broken.push(format!(
                         "{}:{number} lends an item of `{outside}`: `{}`",
                         file.path,

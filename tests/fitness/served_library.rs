@@ -18,13 +18,22 @@ const READS: [&str; 5] = [
 /// The call that loads the index, under whatever name its type has in the file.
 const LOAD: &str = "::load(";
 
+/// The words that read a file or a folder of the disk with no help of the library: the module
+/// `fs` of the standard library, and `read_dir`, which a path has as a method too.
+const DISK: [&str; 2] = ["fs", "read_dir"];
+
 /// The one file of `src/serve/` whose code may hold those names.
 const ONLY_READER: &str = "src/serve/served.rs";
+
+/// The one other file of `src/serve/` that reads the disk: the store of `ingest`, which is no library.
+const STORE: &str = "src/serve/store.rs";
 
 #[test]
 fn in_the_server_only_one_file_reads_the_served_libraries() {
     let read = Regex::new(&format!(r"\b(?:{})\b", READS.join("|")))
         .expect("the names make a valid pattern");
+    let disk = Regex::new(&format!(r"\b(?:{})\b", DISK.join("|")))
+        .expect("the words make a valid pattern");
 
     let mut broken = Vec::new();
     for file in rust_files("src/serve") {
@@ -38,12 +47,21 @@ fn in_the_server_only_one_file_reads_the_served_libraries() {
             if line.contains(LOAD) {
                 broken.push(format!("{}:{number} calls `{LOAD}`", file.path));
             }
+            if file.path != STORE
+                && let Some(found) = disk.find(line)
+            {
+                broken.push(format!(
+                    "{}:{number} reads the disk with `{}`",
+                    file.path,
+                    found.as_str()
+                ));
+            }
         }
     }
 
     assert!(
         broken.is_empty(),
-        "in src/serve/, only the code of {ONLY_READER} names {READS:?} or calls `{LOAD}`, so that every tool reads one version of the library:\n{}\n\
+        "in src/serve/, only the code of {ONLY_READER} names {READS:?} or calls `{LOAD}`, and beside it only {STORE} names {DISK:?}, so that every tool reads one version of the library:\n{}\n\
          Take what the tool needs from `Served` or from its `Scan`, and give {ONLY_READER} a new method if neither holds it.",
         broken.join("\n")
     );
