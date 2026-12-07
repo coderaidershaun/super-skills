@@ -48,6 +48,10 @@ impl KeywordSettings {
     /// # Errors
     /// [`SearchError::BadKeywordRatio`] when `ratio` is not above 0 and at
     /// most 1.
+    #[expect(
+        dead_code,
+        reason = "no flag of this crate sets a ratio or asks for scores; the search keeps the parameters it had in rex 0.18.0, for a measurement of the keyword search"
+    )]
     pub fn new(ratio: Option<f64>, shows_scores: bool) -> Result<KeywordSettings, SearchError> {
         let ratio = ratio.unwrap_or(KEYWORD_SCORE_RATIO);
         let is_share = ratio > 0.0 && ratio <= 1.0;

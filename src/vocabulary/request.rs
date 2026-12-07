@@ -14,8 +14,12 @@ impl Vocabulary {
 
     /// The `version` of aliases.json. A change to the table changes keyword
     /// results, though `head` does not report it.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "only a test reads the version of the alias table")
+    )]
     #[must_use]
-    pub fn aliases_version(&self) -> &str {
+    fn aliases_version(&self) -> &str {
         &self.aliases_version
     }
 
@@ -75,7 +79,7 @@ impl Vocabulary {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::vocabulary::Relation;
+    use crate::vocabulary::file::Relation;
 
     #[test]
     fn every_alias_maps_onto_a_term_of_its_own_group() {

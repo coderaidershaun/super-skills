@@ -5,7 +5,7 @@ mod file;
 mod header;
 mod request;
 
-pub use file::{Alias, BroaderTerm, Relation, TermGroup, ValueAlias};
+pub use file::{Alias, BroaderTerm, TermGroup, ValueAlias};
 pub(crate) use file::{Fact, FactType, Group};
 
 use std::sync::LazyLock;

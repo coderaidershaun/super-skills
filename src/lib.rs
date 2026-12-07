@@ -9,6 +9,8 @@ mod check;
 mod cli;
 mod init;
 mod library;
+/// No promise: the names that the tests of this package read. It may change with any version.
+#[doc(hidden)]
 pub mod search;
 mod serve;
 mod vocabulary;

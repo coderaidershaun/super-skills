@@ -12,26 +12,19 @@ mod page;
 mod request;
 mod response;
 
-pub use crate::vocabulary::{Alias, BroaderTerm, Relation, TermGroup, ValueAlias, Vocabulary};
-pub use answer::{search, search_with};
+pub use answer::search;
 pub use claims::{language_gaps, lookup_a, lookup_b, required_skills};
-pub use files::{DEFAULT_MAX_TOPICS, choose_files};
+pub use files::choose_files;
+pub(crate) use index::{Claims, Scope};
 pub use index::{
-    Claims, FileEntry, FileRole, Index, IndexVersion, Kind, OpenWhen, Placement, Scope, SkillEntry,
-    SkillMetadata,
+    FileEntry, FileRole, Index, IndexVersion, Kind, OpenWhen, Placement, SkillEntry, SkillMetadata,
 };
-pub use index_file::{IndexFile, IndexFileFile, IndexFileSkill};
-pub use keyword::{
-    CARD_WEIGHT, INTENTS_WEIGHT, KEYWORD_SCORE_RATIO, KeywordSettings, KeywordTable,
-    MAX_KEYWORD_CANDIDATES, NAME_WEIGHT, Ranked, lookup_c, lookup_c_at_ratio,
-};
-pub use load::{CARD_WORDS, SkillSource};
-pub use page::{HASH_TOKENS_PER_EIGHT_BYTES, TEXT_TOKENS_PER_FIVE_BYTES, estimated_tokens};
+pub use index_file::IndexFile;
+pub use keyword::{KeywordTable, lookup_c};
+pub use load::CARD_WORDS;
+pub(crate) use load::SkillSource;
+pub use page::estimated_tokens;
 pub use request::{
-    AskedTerm, DEFAULT_LIMIT, DEFAULT_TOKENS_PER_ITEM, Evidence, Facts, FormTerms, MAX_NEEDS, Need,
-    RequestForm, SearchRequest, TermField, TextQuery,
+    AskedTerm, Evidence, FormTerms, Need, RequestForm, SearchRequest, TermField, TextQuery,
 };
-pub use response::{
-    Candidate, Dropped, FileChoice, FileItem, Found, Gap, Item, KeywordScore, Question,
-    RequestResult, SearchError, SearchResponse, Slot, Tier,
-};
+pub use response::{Candidate, FileChoice, Found, Gap, Question, SearchError, Tier};
