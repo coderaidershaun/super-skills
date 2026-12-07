@@ -1,0 +1,170 @@
+//! The public surface of the crate: one promise, the function `run`, and the 35 names that `search` lends to the tests of this package.
+//! A wider surface is silent, because a name made public by mistake breaks no other test, so these tests read the source.
+
+use std::ffi::OsString;
+use std::fs;
+use std::path::Path;
+use std::process::ExitCode;
+
+use regex::Regex;
+
+/// The names that `src/search/mod.rs` lends to the tests, sorted. A name joins it only when a test reads it.
+const DOOR_NAMES: [&str; 35] = [
+    "AskedTerm",
+    "CARD_WORDS",
+    "Candidate",
+    "Evidence",
+    "FileChoice",
+    "FileEntry",
+    "FileRole",
+    "FormTerms",
+    "Found",
+    "Gap",
+    "Index",
+    "IndexFile",
+    "IndexVersion",
+    "KeywordTable",
+    "Kind",
+    "Need",
+    "OpenWhen",
+    "Placement",
+    "Question",
+    "RequestForm",
+    "SearchError",
+    "SearchRequest",
+    "SkillEntry",
+    "SkillMetadata",
+    "TermField",
+    "TextQuery",
+    "Tier",
+    "choose_files",
+    "estimated_tokens",
+    "language_gaps",
+    "lookup_a",
+    "lookup_b",
+    "lookup_c",
+    "required_skills",
+    "search",
+];
+
+/// How the path of this file ends. The file lists every name of the door, so it is left out when
+/// the tests are read for a name.
+const THIS_FILE: &str = "fitness/public_surface.rs";
+
+fn text_of(path: &Path) -> String {
+    fs::read_to_string(path)
+        .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()))
+}
+
+/// The text of one file of the package, by its path from the package root.
+fn source(path: &str) -> String {
+    text_of(&Path::new(env!("CARGO_MANIFEST_DIR")).join(path))
+}
+
+fn public_lines(text: &str) -> Vec<&str> {
+    text.lines()
+        .filter(|line| line.starts_with("pub "))
+        .collect()
+}
+
+/// The names inside the `pub use …;` statements of `text`, sorted. A rename or a nested group gives
+/// a name that is not on the list, so the test of the door fails on it.
+fn lent_names(text: &str) -> Vec<String> {
+    let statement = Regex::new(r"(?m)^pub use ([^;]+);").expect("the pattern is valid");
+    let mut names = Vec::new();
+    for found in statement.captures_iter(text) {
+        let path = &found[1];
+        let last = path.rsplit("::").next().unwrap_or(path);
+        let group = last.trim_matches(['{', '}']);
+        names.extend(
+            group
+                .split(',')
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .map(str::to_owned),
+        );
+    }
+    names.sort();
+    names
+}
+
+/// Adds the text of every `.rs` file under `folder` to `text`, but not the text of this file.
+fn add_rust_text(folder: &Path, text: &mut String) {
+    let entries = fs::read_dir(folder)
+        .unwrap_or_else(|error| panic!("cannot list {}: {error}", folder.display()));
+    for entry in entries {
+        let path = entry.expect("an entry of a folder of tests").path();
+        if path.is_dir() {
+            add_rust_text(&path, text);
+        } else if path.extension().is_some_and(|ext| ext == "rs") && !path.ends_with(THIS_FILE) {
+            text.push_str(&text_of(&path));
+        }
+    }
+}
+
+#[test]
+fn the_crate_promises_the_one_function_run_and_hides_the_module_that_it_lends_to_its_tests() {
+    let root = source("src/lib.rs");
+
+    assert_eq!(
+        public_lines(&root),
+        ["pub mod search;", "pub use cli::run;"],
+        "each `pub` line of src/lib.rs is a promise to every caller of the published crate"
+    );
+    assert!(
+        root.contains("\n#[doc(hidden)]\npub mod search;\n"),
+        "`pub mod search;` is no promise, so the line before it must be `#[doc(hidden)]`"
+    );
+    assert!(
+        root.lines().any(|line| line == "#![deny(unreachable_pub)]"),
+        "src/lib.rs must hold `#![deny(unreachable_pub)]`, so that the compiler refuses a `pub` that no caller can reach"
+    );
+    // The signature of the promise, as code that must compile.
+    let _promise = |args: Vec<OsString>| -> ExitCode { super_skills::run(args) };
+}
+
+#[test]
+fn the_door_of_search_lends_the_listed_names_and_no_other() {
+    let door = source("src/search/mod.rs");
+
+    let not_use: Vec<&str> = public_lines(&door)
+        .into_iter()
+        .filter(|line| !line.starts_with("pub use "))
+        .collect();
+    assert!(
+        not_use.is_empty(),
+        "src/search/mod.rs lends a name only with `pub use`: {not_use:?}"
+    );
+    assert!(
+        !door.contains("::*"),
+        "a glob in src/search/mod.rs lends names that this test cannot list"
+    );
+    assert_eq!(
+        lent_names(&door),
+        DOOR_NAMES,
+        "the `pub use` lines of src/search/mod.rs and the list of this test must hold the same names: \
+         a name that no test reads is `pub(crate)`"
+    );
+}
+
+#[test]
+fn every_name_that_the_door_lends_is_read_by_a_test() {
+    let mut tests = String::new();
+    add_rust_text(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests"),
+        &mut tests,
+    );
+
+    let unread: Vec<&str> = DOOR_NAMES
+        .into_iter()
+        .filter(|name| {
+            let word = Regex::new(&format!(r"\b{name}\b")).expect("a name is a valid pattern");
+            !word.is_match(&tests)
+        })
+        .collect();
+
+    assert!(
+        unread.is_empty(),
+        "no test reads {unread:?}: make each one `pub(crate)` in src/search/mod.rs and take it off the list of this test"
+    );
+}

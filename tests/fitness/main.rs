@@ -2,4 +2,5 @@
 //! whatever the code inside looks like.
 
 mod differential;
+mod public_surface;
 mod skills_search;
