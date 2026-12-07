@@ -8,7 +8,7 @@ use std::process::ExitCode;
 
 use regex::Regex;
 
-/// The names that `src/search/mod.rs` lends to the tests, sorted. A name joins it only when a test reads it.
+/// The names that `src/search/mod.rs` lends to the tests, sorted. A name joins it only when a test imports it.
 const DOOR_NAMES: [&str; 35] = [
     "AskedTerm",
     "CARD_WORDS",
@@ -147,25 +147,55 @@ fn the_door_of_search_lends_the_listed_names_and_no_other() {
     );
 }
 
+/// The names that `tests` takes from the door: each name after `super_skills::search::`, alone or
+/// in a group in braces. A word that only stands in a comment or in another path is none of them.
+fn imported_names(tests: &str) -> Vec<&str> {
+    let taken = Regex::new(r"super_skills::search::(\{[^}]*\}|\w+)").expect("the pattern is valid");
+    let mut names = Vec::new();
+    for found in taken.captures_iter(tests) {
+        let (_, [path]) = found.extract();
+        let group = path.trim_matches(['{', '}']);
+        names.extend(group.split(',').map(str::trim));
+    }
+    names
+}
+
 #[test]
-fn every_name_that_the_door_lends_is_read_by_a_test() {
+fn every_name_that_the_door_lends_is_imported_by_a_test() {
     let mut tests = String::new();
     add_rust_text(
         &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests"),
         &mut tests,
     );
+    let imported = imported_names(&tests);
 
     let unread: Vec<&str> = DOOR_NAMES
         .into_iter()
-        .filter(|name| {
-            let word = Regex::new(&format!(r"\b{name}\b")).expect("a name is a valid pattern");
-            !word.is_match(&tests)
-        })
+        .filter(|name| !imported.contains(name))
         .collect();
 
     assert!(
         unread.is_empty(),
-        "no test reads {unread:?}: make each one `pub(crate)` in src/search/mod.rs and take it off the list of this test"
+        "no test imports {unread:?} from `super_skills::search`: make each one `pub(crate)` in src/search/mod.rs and take it off the list of this test"
+    );
+}
+
+#[test]
+fn no_file_of_the_crate_exports_a_macro() {
+    let exported: Vec<String> = crate::source::rust_files("src")
+        .iter()
+        .flat_map(|file| {
+            file.lines()
+                .filter(|(_, line)| line.contains("macro_export"))
+                .map(|(number, _)| format!("{}:{number}", file.path))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+
+    assert!(
+        exported.is_empty(),
+        "a `#[macro_export]` macro is public at the root of the crate from whatever file holds it, and no `pub` line of src/lib.rs shows it: {exported:?}\n\
+         Keep the macro inside the crate: without the attribute it is in reach of the code after it."
     );
 }
 

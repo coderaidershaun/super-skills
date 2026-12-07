@@ -141,13 +141,17 @@ Each rule of the tree has a guard, which fails when a change breaks the rule:
 
 | Rule | Guard |
 | --- | --- |
-| The library crate promises one function, `run` (D2). Every other item is as narrow as it compiles, and no lint is switched off for an item. | `#![deny(unreachable_pub)]` in `src/lib.rs`, and `tests/fitness/public_surface.rs` |
-| The top modules depend in one direction: `cli` on `serve`, `check` and `init`; `serve` and `check` on `search`, `library` and `vocabulary`; `search` on `library` and `vocabulary`; `init`, `library` and `vocabulary` on no other. A file names another top module only through its root file. | `tests/fitness/module_direction.rs` |
-| An outside crate with one job is named in one place: `rmcp` and `tokio` in `src/serve/mcp/`, `clap` in `src/cli.rs`, `include_dir` in `src/library/bundle.rs`, `sha2` in `src/library/hash.rs`, `toml_edit` in `src/init/`, and `rusqlite` in `src/search/` and in `src/serve/head.rs` for the field `engine`. | `tests/fitness/crate_confinement.rs` |
+| The library crate promises one function, `run` (D2), and exports no macro. Its module `search` lends the tests of the package the names that the guard lists, each imported by a test, and no other module has a path from outside. The compiler refuses a `pub` that no caller of the crate can reach; no `allow` attribute switches a lint off, and each `expect` attribute gives its reason. | `#![deny(unreachable_pub)]` in `src/lib.rs`, and `tests/fitness/public_surface.rs` |
+| The top modules depend in one direction: `cli` on `serve`, `check` and `init`; `serve` and `check` on `search`, `library` and `vocabulary`; `search` on `library` and `vocabulary`; `init`, `library` and `vocabulary` on no other. A file names another top module only through its root file, and every `mod` line below the root of the crate is private, so the compiler refuses a path into a child of another module. | `tests/fitness/module_direction.rs` |
+| An outside crate with one job is named in one place: `rmcp` and `tokio` in `src/serve/mcp/`, `clap` in `src/cli.rs`, `include_dir` in `src/library/bundle.rs`, `sha2` in `src/library/hash.rs`, `toml_edit` in `src/init/`, and `rusqlite` in `src/search/` and in `src/serve/head.rs` for the field `engine`. No home lends an item of its crate by a re-export or a type alias. | `tests/fitness/crate_confinement.rs` |
 | In `src/serve/`, only `served.rs` reads the served libraries. Each tool takes the version of a call, the entry of a name and the bytes of a file from it, so no two tools can name two versions for one state of the library (D12). | `tests/fitness/served_library.rs` |
-| No code file has more than 500 lines, no folder of `src/` holds one child, and every source file opens with a comment of one or two lines that says what the file is for (`AGENTS.md`). | `tests/fitness/tree_shape.rs` |
+| No code file has more than 500 lines, no folder of `src/` holds fewer than two children, and every source file opens with a comment of one or two lines that says what the file is for (`AGENTS.md`). | `tests/fitness/tree_shape.rs` |
 
 A change that needs another shape changes the table of its guard in the same commit, so the reviewer sees it.
+
+Outside `src/`, three folders hold fewer than two children, because each is the root of a Cargo target: `tests/cli/` and `client/src/` hold only their root file, and `tests/contract/` holds one folder of tests.
+
+The guards of `tests/fitness/` read the text of the source, so each holds a path and not a meaning. No guard holds a public function or field of a name that `search` lends to as narrow as it compiles, and a type of an outside crate can still leave its home inside a type of this crate, as `rusqlite::Error` does inside `SearchError`.
 
 - Each folder of `tests/` is one test target with its own `main.rs`, so a new test adds no test target to `Cargo.toml`.
 - A test of the search, the check or the server that depends on what a library holds runs over a fixture folder with `--only`. Only `tests/e2e/` depends on the content of `library/`.

@@ -1,4 +1,4 @@
-//! The shape of the tree of source files: no file is longer than the line limit, no folder of `src/` holds a single child, and every file opens with a comment of one or two lines that says what it is for.
+//! The shape of the tree of source files: no file is longer than the line limit, no folder of `src/` holds fewer than two children, and every file opens with a comment of one or two lines that says what it is for.
 //! No compiler and no other test reads the size of a file or its opening comment, and the map of the codebase that a reader starts from is only as true as those comments are present.
 
 use std::fs;
@@ -69,27 +69,33 @@ fn no_source_file_is_longer_than_the_line_limit() {
 }
 
 #[test]
-fn no_folder_of_src_holds_exactly_one_entry_beside_its_mod_rs() {
+fn no_folder_of_src_holds_fewer_than_two_entries_beside_its_mod_rs() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
 
     let mut lonely = Vec::new();
     for folder in folders_below(&root.join("src")) {
-        let others: Vec<PathBuf> = entries(&folder)
-            .into_iter()
+        let others: Vec<String> = entries(&folder)
+            .iter()
             .filter(|entry| !entry.ends_with("mod.rs"))
+            .map(|entry| {
+                entry
+                    .strip_prefix(&folder)
+                    .unwrap_or(entry)
+                    .display()
+                    .to_string()
+            })
             .collect();
-        if let [only] = others.as_slice() {
+        if others.len() < 2 {
             lonely.push(format!(
-                "{} holds only `{}` beside its `mod.rs`",
-                folder.strip_prefix(root).unwrap_or(&folder).display(),
-                only.strip_prefix(&folder).unwrap_or(only).display()
+                "{} holds only {others:?} beside its `mod.rs`",
+                folder.strip_prefix(root).unwrap_or(&folder).display()
             ));
         }
     }
 
     assert!(
         lonely.is_empty(),
-        "a folder of src/ with one child adds a level to the tree that tells a reader nothing:\n{}\n\
+        "a folder of src/ with fewer than two children adds a level to the tree that tells a reader nothing:\n{}\n\
          Keep the module as one file beside its parent until it has two parts, or move the code of the child into the `mod.rs`.",
         lonely.join("\n")
     );

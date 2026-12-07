@@ -163,7 +163,7 @@ impl Index {
 
     /// The served entry whose `replaces` names the entry at `position`.
     #[must_use]
-    pub fn replaced_by(&self, position: usize) -> Option<&SkillEntry> {
+    pub(super) fn replaced_by(&self, position: usize) -> Option<&SkillEntry> {
         let name = &self.skills[position].name;
         self.skills.iter().find(|replacer| {
             replacer.shadowed_by.is_none()

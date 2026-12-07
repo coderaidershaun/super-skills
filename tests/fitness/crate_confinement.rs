@@ -51,3 +51,34 @@ fn the_code_of_the_crate_names_each_outside_crate_with_one_job_only_in_its_home(
         broken.join("\n")
     );
 }
+
+#[test]
+fn no_file_lends_an_item_of_such_a_crate_to_other_files() {
+    let mut broken = Vec::new();
+    for (outside, _) in HOMES {
+        // A re-export, or a type alias that other files can see, takes an item of the crate out
+        // of its home under a name that the test above does not read.
+        let lent = Regex::new(&format!(
+            r"\bpub(?:\([^)]*\))?\s+use\s+{outside}\b|\bpub(?:\([^)]*\))?\s+type\s+\w+[^=]*=\s*{outside}::"
+        ))
+        .expect("the name of a crate is a valid pattern");
+        for file in rust_files("src") {
+            for (number, line) in file.code_lines() {
+                if lent.is_match(line) {
+                    broken.push(format!(
+                        "{}:{number} lends an item of `{outside}`: `{}`",
+                        file.path,
+                        line.trim()
+                    ));
+                }
+            }
+        }
+    }
+
+    assert!(
+        broken.is_empty(),
+        "the home of an outside crate lends no item of that crate, by `pub use` or by a `pub type`, or the code outside the home knows the crate under another name:\n{}\n\
+         Lend a type of this crate that holds what the other code needs.",
+        broken.join("\n")
+    );
+}

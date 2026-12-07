@@ -171,7 +171,7 @@ impl Candidate {
     /// True for a skill that is there only because other skills require it. It
     /// passes the filters and takes its place right after a skill that requires it.
     #[must_use]
-    pub fn is_only_required(&self) -> bool {
+    pub(super) fn is_only_required(&self) -> bool {
         let mut needs = self.needs.iter();
         needs.all(|need| matches!(need, Need::Required(_)))
     }
@@ -245,7 +245,7 @@ pub enum SearchError {
 impl SearchError {
     /// The `code` of the tool error.
     #[must_use]
-    pub fn code(&self) -> &'static str {
+    pub(crate) fn code(&self) -> &'static str {
         match self {
             SearchError::BadArguments { .. } | SearchError::BadKeywordRatio { .. } => {
                 "bad_arguments"

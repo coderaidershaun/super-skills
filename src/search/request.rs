@@ -160,13 +160,13 @@ pub struct TextQuery {
 impl SearchRequest {
     /// The number of items one result may hold.
     #[must_use]
-    pub fn limit(&self) -> usize {
+    pub(super) fn limit(&self) -> usize {
         self.limit.unwrap_or(DEFAULT_LIMIT)
     }
 
     /// The most tokens that one result may cost.
     #[must_use]
-    pub fn token_budget(&self) -> usize {
+    pub(super) fn token_budget(&self) -> usize {
         let default = || DEFAULT_TOKENS_PER_ITEM.saturating_mul(self.limit());
         self.token_budget.unwrap_or_else(default)
     }
@@ -175,7 +175,7 @@ impl SearchRequest {
 impl TermField {
     /// The field of a request form that takes this field's terms.
     #[must_use]
-    pub fn request_name(self) -> &'static str {
+    pub(super) fn request_name(self) -> &'static str {
         match self {
             TermField::Quality => "must_have",
             TermField::Artefact => "artefacts",
@@ -186,7 +186,7 @@ impl TermField {
 
     /// The field of `metadata.claims` that takes this field's terms.
     #[must_use]
-    pub fn claim_name(self) -> &'static str {
+    pub(super) fn claim_name(self) -> &'static str {
         match self {
             TermField::Quality => "quality",
             TermField::Artefact => "artefact",

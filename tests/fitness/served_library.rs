@@ -6,13 +6,17 @@ use regex::Regex;
 use crate::source::rust_files;
 
 /// The names that open the served libraries, list or load their files, or give their version.
+/// `IndexVersion` stands whole, so that no import can give its `of` another name.
 const READS: [&str; 5] = [
     "Libraries",
-    "Index::load",
+    "IndexVersion",
+    "from_folders",
     "library_version",
     "served_files",
-    "IndexVersion::of",
 ];
+
+/// The call that loads the index, under whatever name its type has in the file.
+const LOAD: &str = "::load(";
 
 /// The one file of `src/serve/` whose code may hold those names.
 const ONLY_READER: &str = "src/serve/served.rs";
@@ -31,12 +35,15 @@ fn in_the_server_only_one_file_reads_the_served_libraries() {
             for found in read.find_iter(line) {
                 broken.push(format!("{}:{number} names `{}`", file.path, found.as_str()));
             }
+            if line.contains(LOAD) {
+                broken.push(format!("{}:{number} calls `{LOAD}`", file.path));
+            }
         }
     }
 
     assert!(
         broken.is_empty(),
-        "in src/serve/, only the code of {ONLY_READER} names {READS:?}, so that every tool reads one version of the library:\n{}\n\
+        "in src/serve/, only the code of {ONLY_READER} names {READS:?} or calls `{LOAD}`, so that every tool reads one version of the library:\n{}\n\
          Take what the tool needs from `Served` or from its `Scan`, and give {ONLY_READER} a new method if neither holds it.",
         broken.join("\n")
     );

@@ -1,4 +1,4 @@
-//! The direction of the dependencies between the top modules of `src/`: each one names only the modules that the table of this file allows, and only through their root files.
+//! The direction of the dependencies between the top modules of `src/`: each one names only the modules that the table of this file allows, and only through their root files, which keep every child module private.
 //! An import against the direction compiles and passes every other test, and the tree then stops telling how the code works, so these tests read the source.
 
 use regex::Regex;
@@ -181,6 +181,53 @@ fn no_file_climbs_out_of_its_top_module_with_super() {
         broken.is_empty(),
         "a path with `super` must stay inside the top module of its file, or it reaches another top module with no `crate::` for these tests to read:\n{}\n\
          Write the path from `crate::`. The root file of a top module holds no `super::` but the line `use super::*;` of an inline test module.",
+        broken.join("\n")
+    );
+}
+
+#[test]
+fn the_root_of_the_crate_has_no_other_name_than_crate() {
+    // `use crate as root;` and `extern crate self as root;` give the root a name that the tests
+    // of this file do not follow.
+    let renamed = Regex::new(r"\bcrate\s+as\b|\bextern\s+crate\b").expect("the pattern is valid");
+
+    let mut broken = Vec::new();
+    for file in rust_files("src") {
+        for (number, line) in file.code_lines() {
+            if renamed.is_match(line) {
+                broken.push(format!("{}:{number} writes `{}`", file.path, line.trim()));
+            }
+        }
+    }
+
+    assert!(
+        broken.is_empty(),
+        "the code of src/ names the root of the crate only as `crate`, so that the tests of this file read every path that leaves a top module:\n{}\n\
+         Write the path from `crate::`.",
+        broken.join("\n")
+    );
+}
+
+#[test]
+fn every_module_below_the_root_of_the_crate_is_private() {
+    // The one module with a path from outside: the door that `search` lends to the tests (D2).
+    let lent = ("src/lib.rs", "pub mod search;");
+    let declaration =
+        Regex::new(r"^\s*pub(?:\([^)]*\))?\s+mod\s+\w+").expect("the pattern is valid");
+
+    let mut broken = Vec::new();
+    for file in rust_files("src") {
+        for (number, line) in file.code_lines() {
+            if declaration.is_match(line) && (file.path.as_str(), line) != lent {
+                broken.push(format!("{}:{number} writes `{}`", file.path, line.trim()));
+            }
+        }
+    }
+
+    assert!(
+        broken.is_empty(),
+        "a `mod` line of src/ has no `pub`, so the compiler refuses a path from another module into a child, and each module is read through what its root file lends:\n{}\n\
+         Keep the `mod` line private and lend the one name that the other module needs, with `pub(super) use` or `pub(crate) use` in the root file.",
         broken.join("\n")
     );
 }
