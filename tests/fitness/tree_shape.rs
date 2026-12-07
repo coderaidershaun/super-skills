@@ -15,7 +15,7 @@ const MAX_COMMENT_LINES: usize = 2;
 /// The folders whose `.rs` files keep to the line limit.
 const SIZED: [&str; 3] = ["src", "tests", "client"];
 
-/// The folder of the shell scripts of the package, which keep to the line limit too.
+/// The folder of the shell scripts of the package. Its `.sh` files keep to the line limit too.
 const SCRIPTS: &str = "scripts";
 
 /// The folders whose `.rs` files open with a comment.
@@ -65,6 +65,11 @@ fn no_source_file_is_longer_than_the_line_limit() {
         })
         .collect();
     for script in entries(&root.join(SCRIPTS)) {
+        // A script is a `.sh` file. Another entry, such as a file that the system writes into the
+        // folder, is none.
+        if script.extension().is_none_or(|end| end != "sh") {
+            continue;
+        }
         let lines = fs::read_to_string(&script)
             .unwrap_or_else(|error| panic!("cannot read {}: {error}", script.display()))
             .lines()
@@ -79,7 +84,7 @@ fn no_source_file_is_longer_than_the_line_limit() {
 
     assert!(
         too_long.is_empty(),
-        "a `.rs` file or a script has at most {MAX_LINES} lines, so that a reader can hold the whole of it:\n{}\n\
+        "a `.rs` file or a `.sh` script has at most {MAX_LINES} lines, so that a reader can hold the whole of it:\n{}\n\
          Split the file by what its parts are for, each part in a file that says so in its opening comment. Do not raise the limit.",
         too_long.join("\n")
     );
