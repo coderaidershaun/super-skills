@@ -168,3 +168,39 @@ fn every_name_that_the_door_lends_is_read_by_a_test() {
         "no test reads {unread:?}: make each one `pub(crate)` in src/search/mod.rs and take it off the list of this test"
     );
 }
+
+#[test]
+fn no_file_of_the_crate_allows_a_lint_and_every_expected_lint_gives_its_reason() {
+    // An attribute runs to its first `]`. The lint level may stand inside another attribute.
+    let allow_attribute = Regex::new(r"#!?\[[^\]]*\ballow\(").expect("the pattern is valid");
+    let expect_attribute =
+        Regex::new(r"#!?\[[^\]]*\bexpect\([^\]]*\]").expect("the pattern is valid");
+
+    let mut broken = Vec::new();
+    for file in crate::source::rust_files("src") {
+        for found in allow_attribute.find_iter(&file.text) {
+            broken.push(format!(
+                "{}:{} holds an `allow(` attribute",
+                file.path,
+                file.line_at(found.start())
+            ));
+        }
+        for found in expect_attribute.find_iter(&file.text) {
+            if !found.as_str().contains("reason =") {
+                broken.push(format!(
+                    "{}:{} holds an `expect(` attribute with no `reason`",
+                    file.path,
+                    file.line_at(found.start())
+                ));
+            }
+        }
+    }
+
+    assert!(
+        broken.is_empty(),
+        "`#![deny(unreachable_pub)]` guards the public surface only while no attribute of src/ switches a lint off without a trace:\n{}\n\
+         Correct the code so that the lint passes. Where it cannot pass, write an `expect(` attribute with a `reason`: \
+         it says why, and it fails the build once the exception is no longer needed.",
+        broken.join("\n")
+    );
+}

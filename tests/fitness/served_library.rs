@@ -1,0 +1,43 @@
+//! One file of `src/serve/` reads the served libraries, and every tool and door gets the version, the entries and the bytes of a call from it.
+//! A tool that opens or loads the library by itself compiles and passes every other test, yet it can name another version than the other tools for the same state of the library, so this test reads the source.
+
+use regex::Regex;
+
+use crate::source::rust_files;
+
+/// The names that open the served libraries, list or load their files, or give their version.
+const READS: [&str; 5] = [
+    "Libraries",
+    "Index::load",
+    "library_version",
+    "served_files",
+    "IndexVersion::of",
+];
+
+/// The one file of `src/serve/` whose code may hold those names.
+const ONLY_READER: &str = "src/serve/served.rs";
+
+#[test]
+fn in_the_server_only_one_file_reads_the_served_libraries() {
+    let read = Regex::new(&format!(r"\b(?:{})\b", READS.join("|")))
+        .expect("the names make a valid pattern");
+
+    let mut broken = Vec::new();
+    for file in rust_files("src/serve") {
+        if file.path == ONLY_READER {
+            continue;
+        }
+        for (number, line) in file.code_lines() {
+            for found in read.find_iter(line) {
+                broken.push(format!("{}:{number} names `{}`", file.path, found.as_str()));
+            }
+        }
+    }
+
+    assert!(
+        broken.is_empty(),
+        "in src/serve/, only the code of {ONLY_READER} names {READS:?}, so that every tool reads one version of the library:\n{}\n\
+         Take what the tool needs from `Served` or from its `Scan`, and give {ONLY_READER} a new method if neither holds it.",
+        broken.join("\n")
+    );
+}

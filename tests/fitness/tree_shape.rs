@@ -1,0 +1,114 @@
+//! The shape of the tree of source files: no file is longer than the line limit, no folder of `src/` holds a single child, and every file opens with a comment that says what it is for.
+//! No compiler and no other test reads the size of a file or its opening comment, and the map of the codebase that a reader starts from is only as true as those comments are present.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use crate::source::{SourceFile, rust_files};
+
+/// The most lines of one `.rs` file.
+const MAX_LINES: usize = 500;
+
+/// The folders whose `.rs` files keep to the line limit.
+const SIZED: [&str; 3] = ["src", "tests", "client"];
+
+/// The folders whose `.rs` files open with a comment.
+const COMMENTED: [&str; 3] = ["src", "tests", "client/src"];
+
+/// The data of the tests. It holds no source file of the package, so no rule of this file reads it.
+const FIXTURES: &str = "tests/fixtures/";
+
+/// Every `.rs` file of the package below `folders`.
+fn source_files(folders: &[&str]) -> Vec<SourceFile> {
+    folders
+        .iter()
+        .flat_map(|folder| rust_files(folder))
+        .filter(|file| !file.path.starts_with(FIXTURES))
+        .collect()
+}
+
+/// Each folder below `folder`, sorted.
+fn folders_below(folder: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    for path in entries(folder) {
+        if path.is_dir() {
+            found.extend(folders_below(&path));
+            found.push(path);
+        }
+    }
+    found.sort();
+    found
+}
+
+fn entries(folder: &Path) -> Vec<PathBuf> {
+    fs::read_dir(folder)
+        .unwrap_or_else(|error| panic!("cannot list {}: {error}", folder.display()))
+        .map(|entry| entry.expect("an entry of a folder of src").path())
+        .collect()
+}
+
+#[test]
+fn no_source_file_is_longer_than_the_line_limit() {
+    let too_long: Vec<String> = source_files(&SIZED)
+        .iter()
+        .filter_map(|file| {
+            let lines = file.text.lines().count();
+            (lines > MAX_LINES).then(|| format!("{} has {lines} lines", file.path))
+        })
+        .collect();
+
+    assert!(
+        too_long.is_empty(),
+        "a `.rs` file has at most {MAX_LINES} lines, so that a reader can hold the whole of it:\n{}\n\
+         Split the file by what its parts are for, each part in a file that says so in its opening comment. Do not raise the limit.",
+        too_long.join("\n")
+    );
+}
+
+#[test]
+fn no_folder_of_src_holds_exactly_one_entry_beside_its_mod_rs() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+
+    let mut lonely = Vec::new();
+    for folder in folders_below(&root.join("src")) {
+        let others: Vec<PathBuf> = entries(&folder)
+            .into_iter()
+            .filter(|entry| !entry.ends_with("mod.rs"))
+            .collect();
+        if let [only] = others.as_slice() {
+            lonely.push(format!(
+                "{} holds only `{}` beside its `mod.rs`",
+                folder.strip_prefix(root).unwrap_or(&folder).display(),
+                only.strip_prefix(&folder).unwrap_or(only).display()
+            ));
+        }
+    }
+
+    assert!(
+        lonely.is_empty(),
+        "a folder of src/ with one child adds a level to the tree that tells a reader nothing:\n{}\n\
+         Keep the module as one file beside its parent until it has two parts, or move the code of the child into the `mod.rs`.",
+        lonely.join("\n")
+    );
+}
+
+#[test]
+fn every_source_file_opens_with_a_comment_that_says_what_it_is_for() {
+    let silent: Vec<String> = source_files(&COMMENTED)
+        .iter()
+        .filter_map(|file| {
+            let first = file.text.lines().next().unwrap_or_default();
+            let says_something = first
+                .strip_prefix("//! ")
+                .is_some_and(|words| words.chars().any(char::is_alphabetic));
+            (!says_something).then(|| format!("{} opens with `{first}`", file.path))
+        })
+        .collect();
+
+    assert!(
+        silent.is_empty(),
+        "the first line of a `.rs` file starts with `//! ` and says in words what the file is for, because the map of the codebase prints that sentence:\n{}\n\
+         Write one or two lines of `//!` comment at the very top of the file: why it exists, not what its name already says.",
+        silent.join("\n")
+    );
+}
