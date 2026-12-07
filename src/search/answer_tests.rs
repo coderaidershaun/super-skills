@@ -178,7 +178,7 @@ fn a_skill_that_lookup_c_finds_never_pulls_a_declared_skill_forward() {
     assert_eq!(names(&after), ["d-one", "p-one", "d-two", "p-two"]);
 }
 
-/// The default budget of a page is 200 tokens for each item of `limit`.
+/// A budget that the full page of ten items is over, so the page must be shortened to fit.
 const BUDGET_OF_TEN: usize = 2000;
 /// The fields that the size limit may leave out. `files` and `open_when` are
 /// never among them.
@@ -205,7 +205,7 @@ fn ten_items_fit_the_token_budget() {
 
     let answer = answer_of(
         &index,
-        json!({ "requests": [ten_item_form()], "limit": 10 }),
+        json!({ "requests": [ten_item_form()], "limit": 10, "token_budget": BUDGET_OF_TEN }),
     );
 
     let result = &answer["results"][0];

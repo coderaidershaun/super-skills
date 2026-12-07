@@ -188,7 +188,7 @@ It writes `~/.gemini/config/mcp_config.json`, which the Antigravity App, CLI and
 
 **Size of a tool result.** A result over 10,240 bytes is written to a file, and the agent must read that file in an extra step. The SDK option for this limit is `mcp_max_output_bytes`. Source: https://antigravity.google/docs/sdk/mcp ("Control large MCP output spillover") and https://antigravity.google/docs/changelog, version 1.4.7. Not proven at runtime.
 
-This is the smallest limit of the three harnesses. `head`, `describe` and `ingest` answer at most 10,000 bytes, so they stay under it. A `search` can be larger. It takes one request for each task, and each request may take up to 2.5 bytes for each token of the call's `token_budget`, which is 5,000 bytes at the default. Source: rule D4 of `docs/design.md`, the design contract beside this page.
+This is the smallest limit of the three harnesses. `head`, `describe` and `ingest` answer at most 10,000 bytes, so they stay under it. A `search` can be larger. It takes one request for each task, and each request may take up to 2.5 bytes for each token of the call's `token_budget`, which is 25,000 bytes at the default. To stay under this limit, lower `limit` or `token_budget`. Source: rule D4 of `docs/design.md`, the design contract beside this page.
 
 ## Notes
 

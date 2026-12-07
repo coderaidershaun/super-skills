@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use super::answer::{go_service, main_library, result, run_search, rust_loop, skills};
 
-const TOKENS_PER_ITEM: usize = 200;
+const TOKENS_PER_ITEM: usize = 1000;
 
 /// The tokens of the compact JSON `text`, rounded up, as the search promises to count them: 2 for
 /// each 5 bytes, and 5 for each 8 bytes of a hash of 64 hex digits.

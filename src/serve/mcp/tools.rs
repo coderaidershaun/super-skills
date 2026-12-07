@@ -86,7 +86,7 @@ fn search(terms: &Terms) -> Tool {
             "cursor": { "type": "string", "description": "The cursor of an earlier result, to continue it; `requests` then holds only that form, as sent." },
             "kinds": strings(&terms.describe("kinds", "Keep only these kinds:")),
             "categories": strings(&terms.describe("categories", "Keep only these categories:")),
-            "token_budget": { "type": "integer", "description": "Most tokens one result may cost; default 200 for each item of `limit`." },
+            "token_budget": { "type": "integer", "description": "Most tokens one result may cost; default 1000 for each item of `limit`." },
             "keep_hashes": { "type": "boolean", "description": "Keep the sha256 of every item and file, whatever the size." },
         },
         "required": ["requests"],
@@ -332,19 +332,16 @@ mod tests {
             run_search(&served, &with("limit", limit + 1)),
             "the form must find more than {limit} skills, or the limit is not shown"
         );
-        assert_ne!(
-            default,
-            run_search(&served, &with("token_budget", 2 * tokens_per_item * limit)),
-            "the default budget must cut the page of the form, or the budget is not shown"
-        );
         assert_eq!(default, run_search(&served, &with("limit", limit)));
         for items in 1..=limit {
-            let budget = tokens_per_item * items;
-            let with_budget = json!({ "requests": [form], "limit": items, "token_budget": budget });
+            // No page of the fixture costs the default budget, so two answers cannot show it:
+            // the request itself says what budget it gives a page of this many items.
+            let request: SearchRequest =
+                serde_json::from_value(with("limit", items)).expect("the arguments are a request");
             assert_eq!(
-                run_search(&served, &with("limit", items)),
-                run_search(&served, &with_budget),
-                "a page of {items} items has a default budget of {budget} tokens"
+                request.token_budget(),
+                tokens_per_item * items,
+                "the default budget of a page of {items} items"
             );
         }
 
