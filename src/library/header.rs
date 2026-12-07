@@ -1,5 +1,5 @@
 //! Reads the header at the top of a `SKILL.md`, with its `metadata` map.
-//! Listing and checking skills both read it here, so they see the same fields.
+//! The search and the check of skills both read it here, so they see the same fields.
 
 use yaml_rust2::yaml::Hash;
 use yaml_rust2::{ScanError, Yaml, YamlLoader};

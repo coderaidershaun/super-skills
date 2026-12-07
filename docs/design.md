@@ -18,7 +18,7 @@ The principles that decide a doubt, in this order:
 
 ## D1. Move, do not rewrite
 
-The engine is `src/commands/skills/**` of super-rex 0.18.0 (7,430 lines of Rust), carried over file by file, with its tests, into `src/engine/`.
+The engine is `src/commands/skills/**` of super-rex 0.18.0 (7,430 lines of Rust), carried over file by file, with its tests, into `src/search/`, `src/check/`, `src/library/` and `src/vocabulary/`.
 
 The proof is the differential test. The frozen fixture `tests/fixtures/rex-0.18.0/` holds a byte copy of super-rex `plugin/library` as `library/` and of `plugin/vocab/terms.json` as `vocab/terms.json`. Served alone (`--only --library tests/fixtures/rex-0.18.0/library`), every answer of `head` and `search` equals, as a JSON value, the answer recorded from `rex skills serve --library <fixture>/library` of rex 0.18.0, with `version`, `index_version` and each cursor included, once the fields `engine`, `url` and `protocol` are set aside. Any other difference is a defect, or one line of `tests/fixtures/rex-0.18.0/DELTAS.md` with its reason. Each named change of this contract is chosen so that it shows no difference over the frozen fixture.
 
@@ -136,7 +136,7 @@ The same `version`, the same `engine` and the same request give the same bytes o
 ## D14. Build rules
 
 - `Cargo.toml` (both crates), `Cargo.lock`, `src/lib.rs`, `src/main.rs` and `src/cli.rs` are made by the foundation job and hold everything the later jobs need. A later job changes one of them only for a crate or a line it cannot do without, and names that change in its report.
-- Each job has its own folders. Foundation: the five files above, `tests/cli/`, and a stub of each folder below. Engine: `src/engine/`, `src/tool/` (`head`, `search`), `src/call/`, `src/check/`, `vocab/`, `tests/contract/`, `tests/fitness/`, `tests/integration/`, `tests/fixtures/`, `docs/search.md`. Library: `library/`, `docs/library-map.md`, `scripts/`. Server: `src/mcp/`, `src/tool/describe.rs`, `src/tool/ingest.rs`, `client/`, `tests/server/`, `docs/mcp.md`. Init: `src/init/`, `tests/init/`, `docs/harnesses.md`. Proof: `tests/e2e/`, `README.md`, `CHANGELOG.md`.
+- Each job has its own folders. Foundation: the five files above, `tests/cli/`, and a stub of each folder below. Engine: `src/search/`, `src/library/`, `src/vocabulary/`, `src/serve/` (`head`, `search`), `src/serve/call.rs`, `src/check/`, `vocab/`, `tests/contract/`, `tests/fitness/`, `tests/integration/`, `tests/fixtures/`, `docs/search.md`. Library: `library/`, `docs/library-map.md`, `scripts/`. Server: `src/serve/mcp/`, `src/serve/describe.rs`, `src/serve/ingest.rs`, `client/`, `tests/server/`, `docs/mcp.md`. Init: `src/init/`, `tests/init/`, `docs/harnesses.md`. Proof: `tests/e2e/`, `README.md`, `CHANGELOG.md`.
 - Each folder of `tests/` is one test target with its own `main.rs`, so no job adds a test target to `Cargo.toml`.
 - Every test of the engine and the server runs over a fixture folder with `--only`. Only `tests/e2e/` reads the content of `library/`.
 - Every source file opens with a comment of one or two lines that says what the file is for (`AGENTS.md`).

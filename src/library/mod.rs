@@ -1,5 +1,5 @@
-//! The folders and the embedded copy that the tools read skills from, in priority order, with
-//! shadowing and the hash of every served file.
+//! Where skills come from and how the header of a `SKILL.md` is read: the folders and the embedded
+//! copy in priority order, with shadowing and the hash of every served file.
 
 pub(crate) mod bundle;
 mod folder;

@@ -1,5 +1,5 @@
 //! Serves a library of skills to agent orchestrators and finds the skills of a task with a deterministic search.
-//! This root of the library crate declares the module of each command and holds the types that their entry functions take.
+//! This root of the library crate declares the module of each job and of the data that the jobs share, and holds the types that the entry functions of the commands take.
 //!
 //! Priorities, in order: correctness (the deterministic match of skills to a task, by the search and over MCP), simplicity, extensibility (programming languages of the library, agent harnesses).
 //! Never: answer the same request in two ways over the same version of the library.

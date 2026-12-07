@@ -1,4 +1,4 @@
-//! The tools behind both doors: one function takes a tool's name and its JSON arguments and
+//! Serves the tools through two doors: one function takes a tool's name and its JSON arguments and
 //! gives the answer or a refusal of the form `{code, message}`, which both doors write alike.
 
 pub mod call;
