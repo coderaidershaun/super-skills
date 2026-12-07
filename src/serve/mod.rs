@@ -7,6 +7,7 @@ mod head;
 mod ingest;
 mod mcp;
 mod search;
+mod served;
 mod store;
 
 pub(crate) use call::run as call;
@@ -19,7 +20,7 @@ use std::process::ExitCode;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::library::{Embedded, Libraries, LibraryError};
+use served::Served;
 
 /// The options that `mcp` and `call` share (D3).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -30,36 +31,6 @@ pub(crate) struct ServeOptions {
     pub(crate) only_given_libraries: bool,
     /// Where `ingest` writes; `None` means `.super-skills`.
     pub(crate) store: Option<PathBuf>,
-}
-
-/// The libraries that every tool reads, opened once from the options of a door.
-#[derive(Debug)]
-struct Served {
-    libraries: Libraries,
-    /// Where `ingest` writes, relative to the `root` of each call.
-    store: PathBuf,
-}
-
-impl Served {
-    /// The folders of `options` in their order, then the embedded library
-    /// unless `options` leaves it out.
-    ///
-    /// # Errors
-    /// [`LibraryError::NoLibrary`] for a folder that does not exist or is not
-    /// a folder.
-    fn open(options: &ServeOptions) -> Result<Served, LibraryError> {
-        let embedded = if options.only_given_libraries {
-            Embedded::Left
-        } else {
-            Embedded::Last
-        };
-        let libraries = Libraries::open(&options.libraries, embedded)?;
-        let store = options
-            .store
-            .clone()
-            .unwrap_or_else(|| PathBuf::from(".super-skills"));
-        Ok(Served { libraries, store })
-    }
 }
 
 /// A refused call: the `code` a program branches on and a message for a person.

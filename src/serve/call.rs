@@ -6,7 +6,8 @@ use std::process::ExitCode;
 
 use serde_json::Value;
 
-use super::{ServeOptions, Served, ToolError, fail, tool};
+use super::served::Served;
+use super::{ServeOptions, ToolError, fail, tool};
 
 /// The exit code of an answer, of a refusal, and of wrong use of the command.
 const ANSWERED: u8 = 0;
@@ -15,12 +16,6 @@ const WRONG_USE: u8 = 2;
 
 /// Runs one tool with JSON arguments from stdin; returns 0, 1 for a refusal, 2 for wrong use.
 pub(crate) fn run(tool_name: &str, options: &ServeOptions) -> ExitCode {
-    if options.only_given_libraries && options.libraries.is_empty() {
-        return fail(
-            "--only leaves no library; give at least one --library",
-            WRONG_USE,
-        );
-    }
     let served = match Served::open(options) {
         Ok(served) => served,
         Err(error) => return fail(&error.to_string(), WRONG_USE),

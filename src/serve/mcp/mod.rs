@@ -19,12 +19,6 @@ const WRONG_USE: u8 = 2;
 
 /// Serves the four tools over MCP on stdio until stdin closes, then returns 0.
 pub(crate) fn run(options: &ServeOptions) -> ExitCode {
-    if options.only_given_libraries && options.libraries.is_empty() {
-        return fail(
-            "--only leaves no library; give at least one --library",
-            WRONG_USE,
-        );
-    }
     let served = match Served::open(options) {
         Ok(served) => served,
         Err(error) => return fail(&error.to_string(), WRONG_USE),
