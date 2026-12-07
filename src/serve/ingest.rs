@@ -56,7 +56,7 @@ struct IngestedFile<'a> {
 /// Copies each chosen file to `<root>/<store>/<12 digits of version>/<skill>/<file>`. Every check
 /// runs before the first write, so a refused call writes nothing.
 pub(super) fn ingest(served: &Served, arguments: &Value) -> Result<Value, ToolError> {
-    let store = served.store.as_path();
+    let store = served.store();
     if !is_plain_path(store) {
         return Err(ToolError::new(
             "bad_arguments",

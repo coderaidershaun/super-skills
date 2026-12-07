@@ -75,7 +75,7 @@ fn fail(message: &str, code: u8) -> ExitCode {
 /// or the refusal of the tool itself.
 fn tool(served: &Served, name: &str, arguments: &Value) -> Result<Value, ToolError> {
     match name {
-        "head" => head::head(&served.libraries, arguments),
+        "head" => head::head(served, arguments),
         "search" => search::search(served, arguments),
         "describe" => describe::describe(served, arguments),
         "ingest" => ingest::ingest(served, arguments),

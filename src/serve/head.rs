@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 
 use super::ToolError;
-use crate::library::{Libraries, library_version};
+use super::served::Served;
 use crate::search::Index;
 use crate::vocabulary::{embedded_term_groups, embedded_version};
 
@@ -15,22 +15,32 @@ const PROTOCOL: &str = "skills/2";
 
 /// The six fields that every answer has, then each part that `include`
 /// names, in the order `terms`, `names`, `skipped`, `tree`.
-pub(super) fn head(libraries: &Libraries, arguments: &Value) -> Result<Value, ToolError> {
+pub(super) fn head(served: &Served, arguments: &Value) -> Result<Value, ToolError> {
     let include = Include::of(arguments)?;
-    let unreadable =
-        |error: &dyn std::fmt::Display| ToolError::new("unreadable", error.to_string());
-    let files = libraries
-        .served_files()
-        .map_err(|error| unreadable(&error))?;
+    let listing = served.listing()?;
+    let skipped = if include.has_skipped {
+        Some(served.skipped()?)
+    } else {
+        None
+    };
+    let scan = if include.has_tree {
+        Some(served.scan()?)
+    } else {
+        None
+    };
+    // A call that scans takes its version, its count and its names from that scan, so they and
+    // the tree are of one state of the disk.
+    let listing = match &scan {
+        Some(scan) => scan.listing(),
+        None => listing,
+    };
     let vocabulary = embedded_version();
-
-    let skills = skill_names(&files);
 
     let mut answer = json!({
         "protocol": PROTOCOL,
-        "library": libraries.name(),
-        "version": library_version(files, Some(&vocabulary)),
-        "skills": skills.len(),
+        "library": served.name(),
+        "version": listing.version,
+        "skills": listing.names.len(),
         "vocabulary": vocabulary,
         "engine": engine(),
     });
@@ -38,18 +48,13 @@ pub(super) fn head(libraries: &Libraries, arguments: &Value) -> Result<Value, To
         answer["terms"] = Value::Object(embedded_term_groups());
     }
     if include.has_names {
-        answer["names"] = json!(skills);
+        answer["names"] = json!(listing.names);
     }
-    if include.has_skipped {
-        let folders = libraries
-            .skipped_folders()
-            .map_err(|error| unreadable(&error))?;
-        answer["skipped"] = json!(folder_names(&folders));
+    if let Some(folders) = &skipped {
+        answer["skipped"] = json!(folder_names(folders));
     }
-    if include.has_tree {
-        let index = Index::load(libraries)
-            .map_err(|error| ToolError::new(error.code(), error.to_string()))?;
-        answer["tree"] = json!(tree(&index));
+    if let Some(scan) = &scan {
+        answer["tree"] = json!(tree(&scan.index));
     }
     Ok(answer)
 }
@@ -62,16 +67,6 @@ fn engine() -> String {
         env!("CARGO_PKG_VERSION"),
         rusqlite::version()
     )
-}
-
-/// The name of each served skill, in name order, each once. The paths are in
-/// another order: `alpha-b/SKILL.md` sorts before `alpha/SKILL.md`.
-fn skill_names(files: &[(String, String)]) -> Vec<String> {
-    let names: BTreeSet<&str> = files
-        .iter()
-        .filter_map(|(path, _)| path.split('/').next())
-        .collect();
-    names.into_iter().map(str::to_owned).collect()
 }
 
 /// Each category in name order with the name of each served skill that

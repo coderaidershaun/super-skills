@@ -1,19 +1,21 @@
-//! The libraries that the tools read, opened once from the options of a door and scanned again on
-//! each call: a tool reads the index, its version and each file of a skill from one scan.
+//! The served libraries as the tools and the doors read them: opened once from the options of a
+//! door, then read again on each call, so that every tool names one version and one entry for a name.
 
-use std::path::PathBuf;
+use std::collections::BTreeSet;
+use std::io;
+use std::path::{Path, PathBuf};
 
 use super::{ServeOptions, ToolError};
-use crate::library::{Embedded, Libraries, LibraryError, ReadError};
+use crate::library::{Embedded, Libraries, LibraryError, ReadError, library_version};
 use crate::search::{Index, IndexVersion, SkillEntry};
 use crate::vocabulary::embedded_version;
 
 /// The libraries that every tool reads, opened once from the options of a door.
 #[derive(Debug)]
 pub(super) struct Served {
-    pub(super) libraries: Libraries,
+    libraries: Libraries,
     /// Where `ingest` writes, relative to the `root` of each call.
-    pub(super) store: PathBuf,
+    store: PathBuf,
 }
 
 /// Why a door cannot open the libraries of its options. The text is the `error:` line of the door.
@@ -31,6 +33,14 @@ pub(super) struct Scan<'a> {
     pub(super) index: Index,
     pub(super) version: IndexVersion,
     libraries: &'a Libraries,
+}
+
+/// What `head` reports of the library: its version and the name of each served skill, in name
+/// order, each once.
+#[derive(Debug)]
+pub(super) struct Listing {
+    pub(super) version: IndexVersion,
+    pub(super) names: Vec<String>,
 }
 
 impl Served {
@@ -73,6 +83,42 @@ impl Served {
             libraries: &self.libraries,
         })
     }
+
+    /// The version and the names from the list of the served files. `head` asks for this and
+    /// builds no index: a scan also reads each skill that an earlier library hides, and words
+    /// what it cannot read in another way.
+    ///
+    /// # Errors
+    /// The refusal `unreadable` for a library folder that cannot be listed.
+    pub(super) fn listing(&self) -> Result<Listing, ToolError> {
+        let files = self
+            .libraries
+            .served_files()
+            .map_err(|error| unreadable(&error))?;
+        let names = skill_names(&files);
+        let version = IndexVersion(library_version(files, Some(&embedded_version())));
+        Ok(Listing { version, names })
+    }
+
+    /// Each folder that no tool serves, because it has a skill's name and holds no `SKILL.md`.
+    ///
+    /// # Errors
+    /// The refusal `unreadable` for a library folder that cannot be listed.
+    pub(super) fn skipped(&self) -> Result<Vec<PathBuf>, ToolError> {
+        self.libraries
+            .skipped_folders()
+            .map_err(|error| unreadable(&error))
+    }
+
+    /// The name of the first library, which `head` reports.
+    pub(super) fn name(&self) -> &str {
+        self.libraries.name()
+    }
+
+    /// Where `ingest` writes, relative to the `root` of each call.
+    pub(super) fn store(&self) -> &Path {
+        &self.store
+    }
 }
 
 impl Scan<'_> {
@@ -113,12 +159,40 @@ impl Scan<'_> {
             .read(&entry.name, file)
     }
 
+    /// The same two facts as [`Served::listing`], read from the index of this scan.
+    pub(super) fn listing(&self) -> Listing {
+        let names: BTreeSet<&str> = self.served().map(|entry| entry.name.as_str()).collect();
+        Listing {
+            version: self.version.clone(),
+            names: names.into_iter().map(str::to_owned).collect(),
+        }
+    }
+
     fn find(&self, name: &str) -> Option<&SkillEntry> {
+        self.served().find(|entry| entry.name == name)
+    }
+
+    /// Each entry that no earlier library hides.
+    fn served(&self) -> impl Iterator<Item = &SkillEntry> {
         self.index
             .skills
             .iter()
-            .find(|entry| entry.shadowed_by.is_none() && entry.name == name)
+            .filter(|entry| entry.shadowed_by.is_none())
     }
+}
+
+/// The name of each served skill, in name order, each once. The paths are in
+/// another order: `alpha-b/SKILL.md` sorts before `alpha/SKILL.md`.
+fn skill_names(files: &[(String, String)]) -> Vec<String> {
+    let names: BTreeSet<&str> = files
+        .iter()
+        .filter_map(|(path, _)| path.split('/').next())
+        .collect();
+    names.into_iter().map(str::to_owned).collect()
+}
+
+fn unreadable(error: &io::Error) -> ToolError {
+    ToolError::new("unreadable", error.to_string())
 }
 
 fn not_found(names: &[&str]) -> ToolError {
@@ -126,4 +200,32 @@ fn not_found(names: &[&str]) -> ToolError {
         "not_found",
         format!("no served library holds a skill named {}", names.join(", ")),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_scan_and_a_listing_name_the_same_version_and_the_same_skills() {
+        let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/skills-serve");
+        let options = ServeOptions {
+            libraries: vec![fixtures.join("lib-a"), fixtures.join("lib-b")],
+            ..ServeOptions::default()
+        };
+        let served = Served::open(&options).expect("the fixtures open");
+
+        let listed = served.listing().expect("the libraries list");
+        let scan = served.scan().expect("the libraries load");
+        let scanned = scan.listing();
+
+        let hidden = scan
+            .index
+            .skills
+            .iter()
+            .filter(|entry| entry.shadowed_by.is_some());
+        assert_eq!(hidden.count(), 1, "`alpha` of lib-b is hidden by lib-a");
+        assert_eq!(scanned.version, listed.version);
+        assert_eq!(scanned.names, listed.names);
+    }
 }
