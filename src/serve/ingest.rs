@@ -7,14 +7,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::served::{Scan, Served};
-use super::store::{Copy, store_copies};
+use super::store::{FileCopy, store_copies};
 use super::{MAX_ANSWER_BYTES, ToolError};
 use crate::library::{ReadError, SKILL_FILE, sha256_hex};
 use crate::search::SkillEntry;
 
 /// The most files of one call. With names of usual length, 50 entries of `{skill, file, sha256}`
-/// stay under 10,000 bytes; the size check of the answer covers long names.
-const MAX_FILES: usize = 50;
+/// stay under `MAX_ANSWER_BYTES`; the size check of the answer covers long names.
+pub(super) const MAX_FILES: usize = 50;
 /// The hex digits of the library version that name its folder in the store.
 const VERSION_DIGITS: usize = 12;
 
@@ -50,8 +50,9 @@ struct IngestedFile<'a> {
     sha256: &'a str,
 }
 
-/// Copies each chosen file to `<root>/<store>/<12 digits of version>/<skill>/<file>`. Every check
-/// runs before the first write, so a refused call writes nothing.
+/// Copies each chosen file to `<root>/<store>/<12 digits of version>/<skill>/<file>`. The checks
+/// of the arguments and of each place run before the first write; a temp file that the call did
+/// not make, a refused write, or a store that changes during the call can end it after some writes.
 pub(super) fn ingest(served: &Served, arguments: &Value) -> Result<Value, ToolError> {
     let store = served.store();
     if !is_plain_path(store) {
@@ -218,7 +219,11 @@ fn is_plain_path(path: &Path) -> bool {
 
 /// The bytes the library serves now. Bytes that differ from the index mean the library changed
 /// during the call, and a version folder must only ever hold the bytes of its version.
-fn read_copy<'a>(scan: &Scan, entry: &'a SkillEntry, file: &'a str) -> Result<Copy<'a>, ToolError> {
+fn read_copy<'a>(
+    scan: &Scan,
+    entry: &'a SkillEntry,
+    file: &'a str,
+) -> Result<FileCopy<'a>, ToolError> {
     let indexed = if file == SKILL_FILE {
         Some(entry.sha256.as_str())
     } else {
@@ -245,7 +250,7 @@ fn read_copy<'a>(scan: &Scan, entry: &'a SkillEntry, file: &'a str) -> Result<Co
             ),
         ));
     }
-    Ok(Copy {
+    Ok(FileCopy {
         skill: &entry.name,
         file,
         bytes,

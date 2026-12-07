@@ -25,7 +25,7 @@ The proof is the differential test. The frozen fixture `tests/fixtures/rex-0.18.
 ## D2. One workspace, two crates
 
 - Root package `super-skills`: library crate `super_skills` and binary `super-skills`. The library crate promises one function, `run`, which runs one command line and returns its exit code, and the binary only calls it, so the four commands (D10) are the one contract of the package. Every module of the crate is private, so the compiler holds the whole public surface: `run` alone. A test that reads the inside of a module is a unit test inside `src/`; every other test reaches the crate through the binary. The skill library (`library/`) and the vocabulary (`vocab/`) are embedded in the binary, so `cargo install super-skills` needs no other file.
-- Member `client/`: crate `super-skills-client`, `publish = false`. It starts the real `super-skills mcp` binary as a child process and speaks MCP to it over stdio, as an end user's harness does. Every end-to-end test of the server goes through it. Tests that start the binary sit in `tests/` of the root package, where Cargo gives the path of the binary, and use the client as a path dev-dependency.
+- Member `client/`: crate `super-skills-client`, `publish = false`. It starts the real `super-skills mcp` binary as a child process and speaks MCP to it over stdio, as an end user's harness does. The end-to-end tests of the server go through it, and `tests/e2e/recorded.rs` also runs the `call` door. Tests that start the binary sit in `tests/` of the root package, where Cargo gives the path of the binary, and use the client as a path dev-dependency.
 
 ## D3. One function, two doors
 
@@ -48,7 +48,7 @@ Both doors take the same three options and no other:
 | --- | --- | --- |
 | `head` | `include`: any of `vocabulary`, `names`, `skipped`, `tree` | `protocol` (`skills/2`), `library`, `version`, `skills`, `vocabulary`, `engine`; then what `include` asks for. `tree` is each category with the names of its skills. |
 | `search` | The arguments of rex, unchanged: `requests` (one form for each task), `limit`, `cursor`, `kinds`, `categories`, `token_budget`, `keep_hashes` | As rex. Each item gains one `url`, added after the size limit, so that no page changes. |
-| `describe` | `skills`: 1 or more names | The detail of each skill, in the order asked, and no text of a skill: library, `url`, description, when_to_use, kind, category, claims, scope, not_when, intents, placement, relations, the sha256 and word count of `SKILL.md`, and each file with path, role, language, `when`, words and sha256. It stops before 10,000 bytes and lists the rest under `more`. |
+| `describe` | `skills`: 1 or more names | The detail of each skill, in the order asked, and no text of a skill: library, `url`, description, when_to_use, kind, category, claims, scope, not_when, intents, placement, relations, the sha256 and word count of `SKILL.md`, and each file with path, role, language, `when`, words and sha256. It stops before 10,000 bytes, after at least one skill, and lists the rest under `more`. |
 | `ingest` | `root` (required: the absolute path of the project or worktree), `items` of `{skill, file?}` (no `file` = every file of the skill), `version?` | It copies each file into the store (D8) and answers `version`, `dir` and `{skill, file, sha256}` for each file. At most 50 files in one call. |
 
 Rules for all four:
@@ -57,7 +57,7 @@ Rules for all four:
 2. A refusal is a result with `isError: true` and the text `{"code": "...", "message": "..."}`. Codes: `not_found`, `bad_cursor`, `stale_cursor`, `bad_arguments`, `unreadable`, `search_failed`, `changed`, `store_changed`, `unwritable`, and `unknown_tool` at the `call` door.
 3. The server offers no MCP prompts, no MCP resources, and not the MCP Skills extension. With any of them a harness would list the library's skills by itself.
 4. Annotations: `head`, `search`, `describe` are read-only, idempotent, closed world. `ingest` is not read-only, not destructive, idempotent, closed world. A headless run can then call each tool with no approval.
-5. Sizes: `tools/list` is at most 6,000 bytes. `head`, `describe` and `ingest` answer at most 10,000 bytes. `search`: each form costs at most 2.5 bytes for each token of its `token_budget` (5,000 bytes at the default), not counting the `url` of each item, which is added after the size limit, and except a page marked `over_budget`.
+5. Sizes: `tools/list` is at most 6,000 bytes. `ingest` answers at most 10,000 bytes, and `describe` too, except one skill whose detail alone is larger. `head` does not bound its answer; over the embedded library it stays under 10,000 bytes. `search`: each form costs at most 2.5 bytes for each token of its `token_budget` (5,000 bytes at the default), not counting the `url` of each item, which is added after the size limit, and except a page marked `over_budget`.
 6. The server's `instructions` are a few sentences: search with one form for each task, describe, then ingest and read the paths. The description and schema of `search` teach the form: the schema declares every field of a form, and the descriptions name the terms of the vocabulary.
 7. There is no `get`. A caller that wants text calls `ingest` and reads the file.
 
@@ -94,7 +94,7 @@ A file with a `language` goes only to a task in that language.
 
 - The same path always holds the same bytes. Two jobs at once cannot change each other's files. There is no manifest file.
 - `ingest` only adds. A file that is there with the same bytes is left. A file that is there with other bytes refuses the whole call with `store_changed`, and nothing is written. A `version` that is given and is not the library's refuses with `changed`.
-- `ingest` makes the store, and a `.gitignore` in it that holds the one line `*`, when they are missing. It writes each file through a temp file and a rename. It refuses a path that leaves the store and never follows a link out of it. It removes nothing: the store is a cache that a person may delete.
+- `ingest` makes the store, and a `.gitignore` in it that holds the one line `*`, when they are missing. It writes each file through a temp file and a rename. It refuses a path that leaves the store and never follows a link out of it. It removes nothing but its own temp file after a failed write: the store is a cache that a person may delete.
 - `<store>` is never a folder that a harness scans: `.claude/super-skills` for Claude Code, `.agents/super-skills` for Codex and Antigravity, `.super-skills` by default.
 
 ## D9. `super-skills init <claude|codex|agy>`

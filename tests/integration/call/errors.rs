@@ -1,5 +1,5 @@
 //! What the `call` door does with a call it cannot answer: a refusal is one `{code, message}`
-//! line with exit 1, and wrong use of the command is one error line on stderr with exit 2.
+//! line with exit 1, and wrong use of the command is an `error:` line on stderr with exit 2.
 
 use std::process::Command;
 
@@ -50,15 +50,6 @@ fn a_name_that_is_no_tool_is_refused_as_unknown_tool() {
         refusal,
         json!({ "code": "unknown_tool", "message": "no tool nope" })
     );
-}
-
-#[test]
-fn empty_stdin_is_an_empty_object_of_arguments() {
-    let output = call_tool("head", &[&fixture("lib-a")], "");
-    let with_braces = call_tool("head", &[&fixture("lib-a")], "{}");
-
-    assert_eq!(output.status.code(), Some(0));
-    assert_eq!(output.stdout, with_braces.stdout);
 }
 
 #[test]

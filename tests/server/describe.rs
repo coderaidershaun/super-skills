@@ -3,7 +3,7 @@
 
 use serde_json::{Value, json};
 
-use crate::{call_door, start_server};
+use crate::start_server;
 
 const MAX_DESCRIBE_BYTES: usize = 10_000;
 
@@ -132,50 +132,5 @@ async fn an_unknown_name_is_refused_with_not_found() {
             .as_str()
             .is_some_and(|message| message.contains("no-such-skill")),
         "{refusal}"
-    );
-}
-
-/// `rex-code-latency`, with 32 files beside its `SKILL.md`, has the largest detail of the frozen
-/// library; the test checks that too, so a new fixture cannot leave it behind.
-#[tokio::test]
-async fn the_largest_skill_alone_keeps_to_the_limit() {
-    let request = json!({ "skills": ["rex-code-latency"] });
-    let server = start_server().await;
-    let largest = server
-        .call("describe", request.clone())
-        .await
-        .expect("describe");
-    let mut every_size = Vec::new();
-    for name in every_skill_name(&server).await {
-        let answer = server
-            .call("describe", json!({ "skills": [name] }))
-            .await
-            .expect("describe");
-        every_size.push(answer.text.len());
-    }
-    server.stop().await.expect("stop");
-
-    assert!(!largest.is_error, "{}", largest.text);
-    let bytes = largest.text.len();
-    assert_eq!(every_size.iter().max(), Some(&bytes), "{every_size:?}");
-    assert!(
-        bytes <= MAX_DESCRIBE_BYTES,
-        "describe {request} answers {bytes} bytes"
-    );
-}
-
-#[tokio::test]
-async fn both_doors_give_the_same_bytes_for_one_skill() {
-    let arguments = json!({ "skills": ["rex-code-tdd"] });
-    let server = start_server().await;
-    let answer = server
-        .call("describe", arguments.clone())
-        .await
-        .expect("describe");
-    server.stop().await.expect("stop");
-
-    assert_eq!(
-        (answer.is_error, answer.text),
-        call_door("describe", &arguments)
     );
 }

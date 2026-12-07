@@ -23,11 +23,11 @@ use serde_json::Value;
 use crate::search::SearchError;
 use served::Served;
 
-/// The most bytes of one answer, so that no harness diverts it to a file.
+/// The most bytes of an answer of `describe` or `ingest`, so that no harness diverts it to a file.
 const MAX_ANSWER_BYTES: usize = 10_000;
 
 /// The options that `mcp` and `call` share (D3).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Default)]
 pub(crate) struct ServeOptions {
     /// Folders of skill folders, in the order given: an earlier folder hides a later one.
     pub(crate) libraries: Vec<PathBuf>,
@@ -38,7 +38,7 @@ pub(crate) struct ServeOptions {
 }
 
 /// A refused call: the `code` a program branches on and a message for a person.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, PartialEq, Serialize)]
 struct ToolError {
     code: &'static str,
     message: String,

@@ -18,7 +18,7 @@ super-skills mcp [--library <folder>]... [--only] [--store <dir>]
 | `--only` | Leave the embedded library out. It needs a `--library`. |
 | `--store <dir>` | Where `ingest` writes, relative to the `root` of each call. Left out, `.super-skills`. It must be a relative path below `root`: a store that is absolute, holds `..` or is `.` makes each `ingest` call refuse with `bad_arguments`. |
 
-The server speaks MCP over stdin and stdout and exits 0 when its stdin closes. Wrong use of the command, such as `--only` with no `--library` or a library folder that does not exist, exits 2 with one line on stderr.
+The server speaks MCP over stdin and stdout and exits 0 when its stdin closes. Wrong use of the command, such as `--only` with no `--library` or a library folder that does not exist, exits 2 with an `error:` line on stderr.
 
 `super-skills init <claude|codex|agy>` writes the project registration of one harness, with the right `--store`. `super-skills call <tool>` runs one tool with no MCP client: it reads the JSON arguments on stdin and prints the same bytes that the server answers, as one line. It exits 0 with an answer and 1 with a refusal.
 
@@ -30,7 +30,7 @@ The server offers tools only. Its `instructions` tell a model the order above in
 - A refusal is a result with `isError: true` and the one text block `{"code": "...", "message": "..."}`. A program branches on `code`. The `message` is for a person. A bad argument is a refusal too, not an MCP error. Two calls get an MCP error before any tool runs: a tool name that `tools/list` does not hold (`-32602`), and `arguments` that is not a JSON object, which MCP does not allow.
 - The folders are read again on each call, so a changed file shows at once.
 - The annotations let a headless run call each tool with no approval. `head`, `search` and `describe` have `readOnlyHint: true`, `idempotentHint: true` and `openWorldHint: false` (closed world: they touch nothing outside the server). `ingest` has `readOnlyHint: false`, `destructiveHint: false`, `idempotentHint: true` and `openWorldHint: false`.
-- Sizes: `tools/list` is at most 6,000 bytes. `head` and `ingest` answer at most 10,000 bytes. `describe` does too, except one skill whose detail alone is larger; see `describe` below. The result of one `search` form is at most 2.5 bytes for each token of its `token_budget`, which is 5,000 bytes at the default budget of 2,000 tokens for a page of 10. Two things are not counted in that bound: the `url` of each item, and a page marked `over_budget`, which is over it.
+- Sizes: `tools/list` is at most 6,000 bytes. `ingest` answers at most 10,000 bytes. `head` does not bound its answer; over the embedded library, with every part of `include`, it answers about 7,400 bytes. `describe` answers at most 10,000 bytes, except one skill whose detail alone is larger; see `describe` below. The result of one `search` form is at most 2.5 bytes for each token of its `token_budget`, which is 5,000 bytes at the default budget of 2,000 tokens for a page of 10. Two things are not counted in that bound: the `url` of each item, and a page marked `over_budget`, which is over it.
 
 Some harnesses move a tool result over 10,240 bytes to a file and give the model only its path. Two `search` forms at the default budget, with the `url` of each item, can pass that size: two forms over the test library of this repo, `tests/fixtures/rex-0.18.0/library` with 25 skills, answered 10,434 bytes. On such a harness, send one form in each `search` call, or lower `token_budget`.
 
@@ -96,11 +96,11 @@ It copies each file to `<root>/<store>/<first 12 hex digits of version>/<skill>/
 The rules of the store:
 
 - `ingest` only adds. A file that is there with the same bytes is left as it is. A file that is there with other bytes refuses the whole call with `store_changed`, and that call writes nothing.
-- Every check runs before the first write, so a call refused by a check writes nothing. A write that fails part way, such as on a full disk or a folder with no write permission, refuses with `unwritable` and leaves the files already written. Each of them holds the bytes of its version, and a second call writes the rest.
+- The checks of the arguments and of the place of each file run before the first write, so a call that they refuse writes nothing. A temp file that the call did not make, or another writer that changes the store during the call, can make the call refuse with `store_changed` after the `.gitignore`, folders or some files are written. A write that fails part way, such as on a full disk or a folder with no write permission, refuses with `unwritable` and leaves the files already written. Each of them holds the bytes of its version, and a second call writes the rest.
 - Each file is written to a temp file beside it and then renamed. A reader never sees half a file. Two servers that ingest into one root at once write the same bytes to each path, so every file ends with the answered sha256.
-- It never follows a link. Every folder from `root` down to a file must be a real folder, and the file must be a real file. A link in either place refuses the call with `store_changed`.
+- It never follows a link below `root`. Every folder between `root` and a file must be a real folder, and the file must be a real file. A link in either place refuses the call with `store_changed`.
 - A `skill` or `file` that would leave the store, such as `../x`, refuses with `bad_arguments`.
-- It removes nothing.
+- It removes nothing but its own temp file after a write that fails.
 - It makes the store and a `.gitignore` in it that holds the one line `*`, when they are missing. A `.gitignore` that is there is left as it is.
 
 One call copies at most 50 files. More refuses with `bad_arguments`, and the message says how to split the call: name single files with `file`, or send fewer skills in each call. A call whose answer would pass 10,000 bytes, because of long skill or file names, refuses with `bad_arguments` in the same way, before any write.
@@ -180,7 +180,7 @@ There is no `get` tool that answers the text of a skill. Text in a tool result g
 
 ## The client crate: `super-skills-client`
 
-`client/` holds the crate `super-skills-client`. It starts the real `super-skills mcp` binary as a child process and speaks MCP to it over stdio, as a harness does. Every test of the server goes through it. It is not published (`publish = false`). An orchestrator written in Rust can depend on it by path, or copy `client/src/lib.rs`, which is one file of about 180 lines on `rmcp`, `tokio` and `serde_json`.
+`client/` holds the crate `super-skills-client`. It starts the real `super-skills mcp` binary as a child process and speaks MCP to it over stdio, as a harness does. The tests of `tests/server/` go through it, but for two that write raw stdio. It is not published (`publish = false`). An orchestrator written in Rust can depend on it by path, or copy `client/src/lib.rs`, which is one file of about 170 lines on `rmcp`, `tokio` and `serde_json`.
 
 ```rust
 use serde_json::json;

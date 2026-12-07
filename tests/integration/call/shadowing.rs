@@ -25,12 +25,3 @@ fn the_first_library_hides_every_file_of_a_skill_with_the_same_name() {
         "only-in-b.md of the hidden alpha is not served"
     );
 }
-
-#[test]
-fn head_counts_each_skill_name_once_and_names_the_first_library() {
-    let door = Door::over(&[&fixture("lib-a"), &fixture("lib-b")]);
-    let head = door.head();
-
-    assert_eq!(head["skills"], 3);
-    assert_eq!(head["library"], "lib-a");
-}

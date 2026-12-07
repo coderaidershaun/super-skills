@@ -7,8 +7,7 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 
 use super::ToolError;
-use super::served::Served;
-use crate::search::Index;
+use super::served::{Scan, Served};
 use crate::vocabulary::{embedded_term_groups, embedded_version};
 
 const PROTOCOL: &str = "skills/2";
@@ -54,7 +53,7 @@ pub(super) fn head(served: &Served, arguments: &Value) -> Result<Value, ToolErro
         answer["skipped"] = json!(folder_names(folders));
     }
     if let Some(scan) = &scan {
-        answer["tree"] = json!(tree(&scan.index));
+        answer["tree"] = json!(tree(scan));
     }
     Ok(answer)
 }
@@ -72,13 +71,9 @@ fn engine() -> String {
 /// Each category in name order with the name of each served skill that
 /// claims it, in name order. A skill with no `metadata` has no category, so
 /// only `names` lists it.
-fn tree(index: &Index) -> BTreeMap<&str, BTreeSet<&str>> {
+fn tree<'a>(scan: &'a Scan) -> BTreeMap<&'a str, BTreeSet<&'a str>> {
     let mut tree: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
-    let served = index
-        .skills
-        .iter()
-        .filter(|entry| entry.shadowed_by.is_none());
-    for entry in served {
+    for entry in scan.served() {
         if let Some(metadata) = &entry.metadata {
             tree.entry(metadata.category.as_str())
                 .or_default()

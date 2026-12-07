@@ -1,11 +1,12 @@
 //! What the server shows a harness before any call: its instructions, and the four tools with
 //! their descriptions, input schemas and annotations.
 
-use std::sync::Arc;
+use std::borrow::Cow;
 
 use rmcp::model::{Tool, ToolAnnotations, object};
 use serde_json::{Map, Value, json};
 
+use crate::serve::ingest::MAX_FILES;
 use crate::vocabulary::embedded_term_groups;
 
 pub(super) const INSTRUCTIONS: &str = "super-skills serves a library of skills: plain \
@@ -30,8 +31,8 @@ fn reader() -> ToolAnnotations {
         .open_world(false)
 }
 
-fn tool(name: &'static str, description: &'static str, schema: Value) -> Tool {
-    Tool::new(name, description, Arc::new(object(schema)))
+fn tool(name: &'static str, description: impl Into<Cow<'static, str>>, schema: Value) -> Tool {
+    Tool::new(name, description, object(schema))
 }
 
 fn head() -> Tool {
@@ -139,7 +140,7 @@ fn ingest() -> Tool {
         .open_world(false);
     tool(
         "ingest",
-        "Copy the files of the chosen skills into the store under `root`, and answer `version`, `dir` and the sha256 of each file. At most 50 files in one call. A path of the store always holds the same bytes. Read the files under `dir`.",
+        format!("Copy the files of the chosen skills into the store under `root`, and answer `version`, `dir` and the sha256 of each file. At most {MAX_FILES} files in one call. A path of the store always holds the same bytes. Read the files under `dir`."),
         schema,
     )
     .with_annotations(annotations)
@@ -225,8 +226,11 @@ impl FactTerm {
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
     use super::*;
     use crate::search::SearchRequest;
+    use crate::serve::{ServeOptions, Served, ToolError, tool};
 
     fn sorted_keys(value: &Value) -> Vec<&str> {
         let object = value.as_object().expect("an object");
@@ -265,5 +269,89 @@ mod tests {
             sorted_keys(evidence_schema),
             sorted_keys(&written["requests"][0]["evidence"][0])
         );
+    }
+
+    /// The description of the property at `path` of the input schema of `search`.
+    fn search_property(path: &[&str]) -> String {
+        let search = list()
+            .into_iter()
+            .find(|tool| tool.name == "search")
+            .expect("the server lists `search`");
+        let mut property = &Value::Object((*search.input_schema).clone());
+        for name in path {
+            property = &property["properties"][name];
+            if property["type"] == "array" && property["items"]["type"] == "object" {
+                property = &property["items"];
+            }
+        }
+        property["description"]
+            .as_str()
+            .expect("the property has a description")
+            .to_owned()
+    }
+
+    /// The whole number that comes right after `before` in `text`.
+    fn number_after(text: &str, before: &str) -> usize {
+        let (_, rest) = text
+            .split_once(before)
+            .unwrap_or_else(|| panic!("{text:?} holds no {before:?}"));
+        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        digits
+            .parse()
+            .unwrap_or_else(|_| panic!("{text:?} holds no number after {before:?}"))
+    }
+
+    fn run_search(served: &Served, arguments: &Value) -> Result<Value, ToolError> {
+        tool(served, "search", arguments)
+    }
+
+    /// The text of `tools/list` is frozen, and the defaults it names live in the search, which the
+    /// server cannot read; so the search must answer as the text says.
+    #[test]
+    fn the_search_schema_names_the_limit_budget_and_needs_that_the_search_holds() {
+        let limit = number_after(&search_property(&["limit"]), "default ");
+        let tokens_per_item = number_after(&search_property(&["token_budget"]), "default ");
+        let needs = number_after(&search_property(&["requests", "needs"]), "At most ");
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/skills-search");
+        let options = ServeOptions {
+            libraries: vec![fixture],
+            only_given_libraries: true,
+            store: None,
+        };
+        let served = Served::open(&options).expect("the fixture opens");
+
+        let form = json!({
+            "id": "t",
+            "needs": ["test", "code", "design"],
+            "touches": ["errors", "diagrams", "release", "latency", "validation", "debugging"],
+        });
+        let with = |key: &str, value: usize| json!({ "requests": [form], key: value });
+        let default = run_search(&served, &json!({ "requests": [form] }));
+        assert_ne!(
+            default,
+            run_search(&served, &with("limit", limit + 1)),
+            "the form must find more than {limit} skills, or the limit is not shown"
+        );
+        assert_ne!(
+            default,
+            run_search(&served, &with("token_budget", 2 * tokens_per_item * limit)),
+            "the default budget must cut the page of the form, or the budget is not shown"
+        );
+        assert_eq!(default, run_search(&served, &with("limit", limit)));
+        for items in 1..=limit {
+            let budget = tokens_per_item * items;
+            let with_budget = json!({ "requests": [form], "limit": items, "token_budget": budget });
+            assert_eq!(
+                run_search(&served, &with("limit", items)),
+                run_search(&served, &with_budget),
+                "a page of {items} items has a default budget of {budget} tokens"
+            );
+        }
+
+        let with_needs =
+            |count: usize| json!({ "requests": [{ "id": "n", "needs": vec!["word"; count] }] });
+        assert!(run_search(&served, &with_needs(needs)).is_ok());
+        let refusal = run_search(&served, &with_needs(needs + 1)).expect_err("one need too many");
+        assert_eq!(refusal.code, "bad_arguments");
     }
 }

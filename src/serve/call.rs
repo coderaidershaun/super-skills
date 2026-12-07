@@ -14,7 +14,8 @@ const ANSWERED: u8 = 0;
 const REFUSED: u8 = 1;
 const WRONG_USE: u8 = 2;
 
-/// Runs one tool with JSON arguments from stdin; returns 0, 1 for a refusal, 2 for wrong use.
+/// Runs one tool with JSON arguments from stdin; returns 0, 1 for a refusal or an answer that
+/// stdout does not take, 2 for wrong use.
 pub(crate) fn run(tool_name: &str, options: &ServeOptions) -> ExitCode {
     let served = match Served::open(options) {
         Ok(served) => served,

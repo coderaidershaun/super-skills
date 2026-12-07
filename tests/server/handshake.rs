@@ -9,11 +9,13 @@ use serde_json::{Value, json};
 use crate::{BINARY, door_arguments, start_server};
 
 #[tokio::test]
-async fn the_server_offers_tools_and_nothing_else() {
+async fn the_initialize_answer_offers_tools_only_and_names_the_server_with_short_instructions() {
     let server = start_server().await;
-    let capabilities = server.initialize_result()["capabilities"].clone();
-    let Value::Object(capabilities) = capabilities else {
-        panic!("capabilities must be an object: {capabilities}");
+    let result = server.initialize_result();
+    server.stop().await.expect("stop");
+
+    let Value::Object(capabilities) = &result["capabilities"] else {
+        panic!("capabilities must be an object: {result}");
     };
     let offered: Vec<&str> = capabilities.keys().map(String::as_str).collect();
     assert_eq!(
@@ -21,13 +23,6 @@ async fn the_server_offers_tools_and_nothing_else() {
         ["tools"],
         "no prompts, no resources, no extension: {capabilities:?}"
     );
-    server.stop().await.expect("stop");
-}
-
-#[tokio::test]
-async fn the_server_names_itself_and_gives_short_instructions() {
-    let server = start_server().await;
-    let result = server.initialize_result();
     assert_eq!(
         result["serverInfo"]["name"],
         json!("super-skills"),
@@ -46,7 +41,6 @@ async fn the_server_names_itself_and_gives_short_instructions() {
         (1..2_000).contains(&length),
         "{length} characters: {instructions}"
     );
-    server.stop().await.expect("stop");
 }
 
 #[tokio::test]

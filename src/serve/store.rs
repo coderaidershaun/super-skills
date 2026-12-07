@@ -13,20 +13,22 @@ const GITIGNORE: &[u8] = b"*\n";
 
 /// One file to copy, with the bytes the library serves.
 #[derive(Debug)]
-pub(super) struct Copy<'a> {
+pub(super) struct FileCopy<'a> {
     pub(super) skill: &'a str,
     pub(super) file: &'a str,
     pub(super) bytes: Vec<u8>,
     pub(super) sha256: String,
 }
 
-/// Writes each copy that the store lacks, below `version_folder` of `root`, after checking the
-/// place of every copy, so a refused call writes nothing.
+/// Writes each copy that the store lacks, below `version_folder` of `root`. Every place is checked
+/// before the first write; a temp file that the call did not make, a refused write, or a place
+/// that changes during the call can still end the call after the `.gitignore`, folders or earlier
+/// copies are written.
 pub(super) fn store_copies(
     root: &Path,
     store: &Path,
     version_folder: &Path,
-    copies: &[Copy],
+    copies: &[FileCopy],
 ) -> Result<(), ToolError> {
     for copy in copies {
         check_place(root, version_folder, copy)?;
@@ -44,7 +46,7 @@ pub(super) fn store_copies(
 
 /// Refuses the call when the place of `copy` in the store holds anything but nothing or the same
 /// bytes: other bytes, or a link on the way to it, which is never followed.
-fn check_place(root: &Path, version_folder: &Path, copy: &Copy) -> Result<(), ToolError> {
+fn check_place(root: &Path, version_folder: &Path, copy: &FileCopy) -> Result<(), ToolError> {
     let file = version_folder.join(copy.skill).join(copy.file);
     let mut path = root.to_path_buf();
     for component in file.components() {

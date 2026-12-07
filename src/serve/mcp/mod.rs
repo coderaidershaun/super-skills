@@ -17,7 +17,8 @@ use door::Door;
 const FAILED: u8 = 1;
 const WRONG_USE: u8 = 2;
 
-/// Serves the four tools over MCP on stdio until stdin closes, then returns 0.
+/// Serves the four tools over MCP on stdio until stdin closes, then returns 0; returns 1 when the
+/// server fails and 2 for wrong use.
 pub(crate) fn run(options: &ServeOptions) -> ExitCode {
     let served = match Served::open(options) {
         Ok(served) => served,

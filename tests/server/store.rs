@@ -1,5 +1,5 @@
-//! The store of `ingest` on disk: a second call changes no file, two servers at once leave each
-//! file with its sha256, and a store that holds something else or is unwritable refuses the call.
+//! The store of `ingest` on disk: a second call changes no file, two servers at once copy 50 files
+//! under the size limit with their sha256, and a changed or unwritable store refuses the call.
 
 use std::fs;
 use std::path::Path;
@@ -7,10 +7,12 @@ use std::path::Path;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use super::ingest::{
-    STORE, assert_files_match, fifty_files, files_below, ingested, refused, version_folder,
+use crate::{
+    BINARY, STORE, assert_files_match, door_arguments, files_below, frozen_library, ingested,
+    refused, start_server, version_folder,
 };
-use crate::{BINARY, door_arguments, frozen_library, start_server};
+
+const MAX_INGEST_BYTES: usize = 10_000;
 
 /// Each file below `folder` with its bytes and the time it was last changed.
 fn snapshot(folder: &Path) -> Vec<(String, Vec<u8>, std::time::SystemTime)> {
@@ -96,8 +98,19 @@ async fn a_link_in_the_store_that_points_out_of_it_is_not_followed() {
     assert_eq!(files_below(outside.path()), Vec::<String>::new());
 }
 
+/// Every file of `rex-code-latency`, `rex-code-improve-codebase-architecture` and
+/// `rex-mermaid-diagrams`, and the `SKILL.md` of `rex-code-tdd`: 50 files with long paths.
+fn fifty_files() -> Value {
+    json!([
+        { "skill": "rex-code-latency" },
+        { "skill": "rex-code-improve-codebase-architecture" },
+        { "skill": "rex-mermaid-diagrams" },
+        { "skill": "rex-code-tdd", "file": "SKILL.md" },
+    ])
+}
+
 #[tokio::test]
-async fn two_servers_at_once_over_one_root_leave_every_file_with_its_sha256() {
+async fn two_servers_at_once_copy_fifty_files_within_the_size_limit_each_with_its_sha256() {
     let (first, second) = tokio::join!(start_server(), start_server());
     for _ in 0..5 {
         let project = TempDir::new().expect("a temp project");
@@ -108,7 +121,11 @@ async fn two_servers_at_once_over_one_root_leave_every_file_with_its_sha256() {
         );
         for answer in [one.expect("ingest"), two.expect("ingest")] {
             assert!(!answer.is_error, "{}", answer.text);
+            let bytes = answer.text.len();
+            assert!(bytes <= MAX_INGEST_BYTES, "ingest answers {bytes} bytes");
             let answer: Value = serde_json::from_str(&answer.text).expect("the text is JSON");
+            let files = answer["files"].as_array().map(Vec::len);
+            assert_eq!(files, Some(50), "{answer}");
             assert_files_match(&answer);
         }
     }

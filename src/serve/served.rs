@@ -5,9 +5,11 @@ use std::collections::BTreeSet;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use serde::Serialize;
+
 use super::{ServeOptions, ToolError};
 use crate::library::{Embedded, Libraries, LibraryError, ReadError, library_version};
-use crate::search::{Index, IndexVersion, SkillEntry};
+use crate::search::{self, Index, IndexVersion, SearchError, SearchRequest, SkillEntry};
 use crate::vocabulary::embedded_version;
 
 /// The libraries that every tool reads, opened once from the options of a door.
@@ -30,7 +32,7 @@ pub(super) enum OpenError {
 /// One scan of the served libraries: `index` and `version` belong to one state of the disk.
 #[derive(Debug)]
 pub(super) struct Scan<'a> {
-    pub(super) index: Index,
+    index: Index,
     pub(super) version: IndexVersion,
     libraries: &'a Libraries,
 }
@@ -159,6 +161,14 @@ impl Scan<'_> {
             .read(&entry.name, file)
     }
 
+    /// The answer of the search `request` over this scan, under its version.
+    ///
+    /// # Errors
+    /// The [`SearchError`] of a request that the search refuses.
+    pub(super) fn search(&self, request: &SearchRequest) -> Result<impl Serialize, SearchError> {
+        search::search(&self.index, &self.version, request)
+    }
+
     /// The same two facts as [`Served::listing`], read from the index of this scan.
     pub(super) fn listing(&self) -> Listing {
         let names: BTreeSet<&str> = self.served().map(|entry| entry.name.as_str()).collect();
@@ -172,8 +182,8 @@ impl Scan<'_> {
         self.served().find(|entry| entry.name == name)
     }
 
-    /// Each entry that no earlier library hides.
-    fn served(&self) -> impl Iterator<Item = &SkillEntry> {
+    /// Each entry that no earlier library hides, in the order of the index.
+    pub(super) fn served(&self) -> impl Iterator<Item = &SkillEntry> {
         self.index
             .skills
             .iter()

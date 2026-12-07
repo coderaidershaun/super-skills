@@ -19,7 +19,7 @@ pub struct Server {
 }
 
 /// What one tool call answered.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct Answer {
     /// The text of the one text block of the result.
     pub text: String,
@@ -166,14 +166,6 @@ impl fmt::Display for ClientError {
     }
 }
 
-impl Error for ClientError {
-    fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match self {
-            ClientError::Spawn(error) | ClientError::Wait(error) => Some(error),
-            ClientError::Handshake(error) => Some(error.as_ref()),
-            ClientError::Request(error) => Some(error),
-            ClientError::Shutdown(error) => Some(error),
-            ClientError::ArgumentsNotObject(_) | ClientError::NotOneTextBlock(_) => None,
-        }
-    }
-}
+/// Each message already holds the text of the error it wraps, so `source` gives none: the docs of
+/// `Error` ask for one of the two, never both, or a report prints the cause twice.
+impl Error for ClientError {}

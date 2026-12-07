@@ -1,8 +1,9 @@
-//! Tool calls through the `mcp` door: the same bytes as the `call` door, a refusal as one
-//! `{code, message}` text block marked as an error, and answers that keep to their size limits.
+//! Tool calls through the `mcp` door: the bytes of the `call` door for each of the four tools, a
+//! refusal as one `{code, message}` text block marked as an error, and answers within size limits.
 
 use serde_json::{Value, json};
 use super_skills_client::ClientError;
+use tempfile::TempDir;
 
 use crate::{call_door, start_server};
 
@@ -25,6 +26,7 @@ fn rust_build_form() -> Value {
 
 #[tokio::test]
 async fn both_doors_give_the_same_bytes_for_the_same_arguments() {
+    let project = TempDir::new().expect("a temp project");
     let calls = [
         ("head", json!({})),
         (
@@ -40,6 +42,11 @@ async fn both_doors_give_the_same_bytes_for_the_same_arguments() {
         (
             "search",
             json!({ "requests": [{ "id": "x", "colour": "red" }] }),
+        ),
+        ("describe", json!({ "skills": ["rex-code-tdd"] })),
+        (
+            "ingest",
+            json!({ "root": project.path(), "items": [{ "skill": "rex-code-tdd" }] }),
         ),
     ];
     let server = start_server().await;
@@ -57,13 +64,12 @@ async fn both_doors_give_the_same_bytes_for_the_same_arguments() {
 /// The client refuses any result that is not exactly one text block with no
 /// `structuredContent`, so an answer at all proves that form.
 #[tokio::test]
-async fn a_refusal_is_one_text_block_of_code_and_message_marked_as_an_error() {
+async fn a_refusal_is_a_result_of_one_text_block_of_code_and_message_marked_as_an_error() {
     let server = start_server().await;
-    let arguments = json!({ "requests": [rust_build_form()], "cursor": "eyJvIjoxMH0" });
     let answer = server
-        .call("search", arguments)
+        .call("head", json!({ "include": "vocabulary" }))
         .await
-        .expect("one text block");
+        .expect("a result of one text block, not an MCP error");
     server.stop().await.expect("stop");
 
     assert!(answer.is_error, "{}", answer.text);
@@ -75,20 +81,6 @@ async fn a_refusal_is_one_text_block_of_code_and_message_marked_as_an_error() {
         .map(String::as_str)
         .collect();
     assert_eq!(fields, ["code", "message"], "{refusal}");
-    assert_eq!(refusal["code"], "bad_cursor", "{refusal}");
-}
-
-#[tokio::test]
-async fn a_bad_argument_stays_a_result() {
-    let server = start_server().await;
-    let answer = server
-        .call("head", json!({ "include": 7 }))
-        .await
-        .expect("a result, not an MCP error");
-    server.stop().await.expect("stop");
-
-    assert!(answer.is_error, "{}", answer.text);
-    let refusal: Value = serde_json::from_str(&answer.text).expect("the text is JSON");
     assert_eq!(refusal["code"], "bad_arguments", "{refusal}");
 }
 

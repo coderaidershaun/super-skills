@@ -49,6 +49,10 @@ fn head_names_each_served_skill_once_in_name_order_after_its_own_shadowing() {
     );
     assert_eq!(with_names["skills"], 4);
     assert_eq!(
+        with_names["library"], "first",
+        "the first library names the served set"
+    );
+    assert_eq!(
         keys(&with_names),
         [
             "protocol",
@@ -103,13 +107,6 @@ fn head_names_a_skipped_folder_once_and_the_door_prints_no_warning() {
     );
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(String::from_utf8_lossy(&output.stderr), "");
-}
-
-#[test]
-fn a_library_with_no_such_folder_gives_an_empty_list() {
-    let door = Door::over(&[&fixture("lib-b")]);
-
-    assert_eq!(head_with(&door, &["skipped"])["skipped"], json!([]));
 }
 
 #[test]

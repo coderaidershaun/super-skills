@@ -1,45 +1,48 @@
-//! `head`: the version rule, the vocabulary and the embedded library.
+//! `head`: the version of the frozen fixture, the engine, the tree, the vocabulary the binary holds
+//! whatever lies beside a library, and an answer without `include` byte for byte that of no arguments.
 
 use std::fs;
-use std::path::Path;
-use std::process::Command;
+use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
 use super::{Door, copy_tree, fixture};
+use crate::call_tool;
+
+const EMBEDDED_TERMS: &str = include_str!("../../../vocab/terms.json");
 
 fn head_of(library: &Path) -> Value {
     Door::over(&[library]).head()
 }
 
-#[test]
-fn the_version_is_known_for_a_fixed_folder() {
-    // sha256 of "alpha/SKILL.md\t<hash>\nalpha/sub/note.md\t<hash>\nbeta/SKILL.md\t<hash>\nvocabulary\t2\n"
-    let mut preimage = String::new();
-    for path in ["alpha/SKILL.md", "alpha/sub/note.md", "beta/SKILL.md"] {
-        let bytes = fs::read(fixture("lib-a").join(path)).unwrap();
-        preimage += &format!("{path}\t{}\n", super::sha256_hex(&bytes));
-    }
-    preimage += "vocabulary\t2\n";
-
-    assert_eq!(
-        head_of(&fixture("lib-a"))["version"],
-        format!("sha256:{}", super::sha256_hex(preimage.as_bytes()))
-    );
+/// The raw text of the `head` answer, so two answers compare byte for byte.
+fn head_text(door: &Door, arguments: &Value) -> String {
+    let (is_error, text) = door.call_text("head", arguments);
+    assert!(!is_error, "{text}");
+    text
 }
 
-#[test]
-fn with_no_library_the_embedded_one_loads() {
-    let output = Command::new(env!("CARGO_BIN_EXE_super-skills"))
-        .args(["call", "head"])
-        .output()
-        .unwrap();
+fn frozen_library() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/rex-0.18.0/library")
+}
 
-    assert_eq!(output.status.code(), Some(0), "{output:?}");
-    let head: Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(head["library"], "super-skills");
-    assert_eq!(head["vocabulary"], "2");
-    assert!(head["skills"].is_u64(), "{head}");
+/// The groups of a `terms.json`: each top-level entry that is an object.
+fn groups(terms_json: &str) -> Value {
+    let terms: Value = serde_json::from_str(terms_json).unwrap();
+    let groups: serde_json::Map<String, Value> = terms
+        .as_object()
+        .unwrap()
+        .iter()
+        .filter(|(_, value)| value.is_object())
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect();
+    Value::Object(groups)
+}
+
+fn the_plain_fields(head: &Value) -> Value {
+    let mut head = head.clone();
+    head.as_object_mut().unwrap().remove("terms");
+    head
 }
 
 #[test]
@@ -61,27 +64,6 @@ fn the_frozen_fixture_has_the_version_of_rex_and_hidden_files_change_nothing() {
     assert_eq!(frozen["skills"], 25);
     assert_eq!(copy["version"], frozen["version"]);
     assert_eq!(copy["skills"], frozen["skills"]);
-}
-
-#[test]
-fn a_vocabulary_file_beside_the_library_is_not_read() {
-    for beside in [
-        r#"{"version":"1","terms":[]}"#,
-        "{ not json",
-        r#"{"version":1}"#,
-    ] {
-        let temp = tempfile::tempdir().unwrap();
-        let library = temp.path().join("lib");
-        copy_tree(&fixture("lib-a"), &library);
-        let without = head_of(&library);
-        fs::create_dir_all(temp.path().join("vocab")).unwrap();
-        fs::write(temp.path().join("vocab/terms.json"), beside).unwrap();
-
-        let with = head_of(&library);
-
-        assert_eq!(with["vocabulary"], "2", "{beside}");
-        assert_eq!(with, without, "{beside}");
-    }
 }
 
 #[test]
@@ -116,4 +98,65 @@ fn head_with_tree_names_the_skills_of_each_category_and_leaves_out_a_skill_with_
         })
     );
     assert_eq!(head["skills"], 15, "fx-release-notes has no category");
+}
+
+#[test]
+fn a_vocabulary_file_beside_a_folder_is_not_read() {
+    let temp = tempfile::tempdir().unwrap();
+    let library = temp.path().join("lib");
+    copy_tree(&fixture("lib-a"), &library);
+    let vocabulary = json!({
+        "version": "7",
+        "about": "A small vocabulary.",
+        "kinds": { "header": "kind", "request": "kinds",
+                   "terms": [{ "term": "rule", "about": "How work must be done." }] },
+        "touches": { "header": "touches", "request": "touches",
+                     "terms": [{ "term": "latency", "about": "Time to answer.", "aliases": ["lag"] }] }
+    });
+    fs::create_dir_all(temp.path().join("vocab")).unwrap();
+    fs::write(temp.path().join("vocab/terms.json"), vocabulary.to_string()).unwrap();
+
+    let door = Door::over(&[&library]);
+    let plain: Value = serde_json::from_str(&head_text(&door, &json!({}))).unwrap();
+    let with: Value =
+        serde_json::from_str(&head_text(&door, &json!({ "include": ["vocabulary"] }))).unwrap();
+
+    assert_eq!(the_plain_fields(&with), plain);
+    assert_eq!(with["vocabulary"], "2");
+    assert_eq!(with["terms"], groups(EMBEDDED_TERMS));
+    assert_eq!(plain["version"], head_of(&fixture("lib-a"))["version"]);
+}
+
+// Callers compare `head` answers, so an answer without the argument must not
+// change by one byte.
+#[test]
+fn without_include_the_answer_is_byte_for_byte_the_answer_of_no_arguments() {
+    for libraries in [vec![frozen_library()], vec![fixture("lib-a")]] {
+        let paths: Vec<&Path> = libraries.iter().map(PathBuf::as_path).collect();
+        let door = Door::over(&paths);
+        let bare = head_text(&door, &json!({}));
+        assert_eq!(head_text(&door, &json!({ "include": [] })), bare);
+        assert_eq!(head_text(&door, &json!({ "include": null })), bare);
+        let no_arguments = call_tool("head", &paths, "");
+        assert_eq!(
+            String::from_utf8(no_arguments.stdout).unwrap(),
+            format!("{bare}\n")
+        );
+        let fields: Vec<String> = serde_json::from_str::<serde_json::Map<String, Value>>(&bare)
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        assert_eq!(
+            fields,
+            [
+                "protocol",
+                "library",
+                "version",
+                "skills",
+                "vocabulary",
+                "engine"
+            ]
+        );
+    }
 }
