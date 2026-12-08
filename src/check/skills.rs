@@ -1,7 +1,7 @@
-//! The check of skills: reads each skill from disk, runs the rules on it, and gives the report of `ok` lines and findings.
-//! Every file is read before the report is made, so a bad path stops the command with no partial output.
+//! Provides the check of skills: reads each skill and the links of every skill beside it from disk, runs the rules, and
+//! gives the report, to support `check` so that a bad path stops the command before any output.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
 use std::fs;
 use std::io;
@@ -11,7 +11,7 @@ use super::SkillsError;
 use super::intents;
 use super::references::KnownSkills;
 use super::rules::{Skill, SkillFile, check_skill};
-use crate::library::{SKILL_FILE, embedded_paths};
+use crate::library::{Header, SKILL_FILE, embedded_paths, embedded_skill_texts};
 
 /// One skill read from disk, with the paths to print it by.
 #[derive(Debug)]
@@ -25,6 +25,8 @@ struct LoadedSkill {
     /// Each file of each skill in the folder that holds the skill, as
     /// `<skill>/<file>`.
     neighbours: BTreeSet<PathBuf>,
+    /// The skills that the header of each skill in that folder links to.
+    neighbour_links: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl LoadedSkill {
@@ -43,7 +45,9 @@ impl LoadedSkill {
         }
         // The skills beside it are known wherever it is, so a skill checked
         // alone, in the folder of its library, knows them.
-        let neighbours = skill_paths(folder.parent().unwrap_or(&folder))?;
+        let skills_folder = folder.parent().unwrap_or(&folder);
+        let neighbours = skill_paths(skills_folder)?;
+        let neighbour_links = skill_links(skills_folder)?;
 
         Ok(LoadedSkill {
             written: written.to_path_buf(),
@@ -54,8 +58,26 @@ impl LoadedSkill {
                 other_files,
             },
             neighbours,
+            neighbour_links,
         })
     }
+}
+
+/// The skills that a `SKILL.md` text links to in its header; none when it has no header.
+fn links_of_text(text: &str) -> BTreeSet<String> {
+    Header::of_skill_file(text)
+        .and_then(|header| header.metadata().map(|metadata| metadata.linked_skills()))
+        .unwrap_or_default()
+}
+
+/// The links of each skill in `skills_folder`, by name.
+fn skill_links(skills_folder: &Path) -> Result<BTreeMap<String, BTreeSet<String>>, SkillsError> {
+    let mut links = BTreeMap::new();
+    for folder in skill_folders(skills_folder)? {
+        let text = read_text(&folder.join(SKILL_FILE))?;
+        links.insert(file_name(&folder), links_of_text(&text));
+    }
+    Ok(links)
 }
 
 /// The skills that `written` names: itself, or, for a folder with no
@@ -247,9 +269,15 @@ pub(super) fn check(written: &Path) -> Result<Report, SkillsError> {
     for file in embedded_paths() {
         known.insert(file);
     }
+    for (name, text) in embedded_skill_texts() {
+        known.set_links(&name, links_of_text(&text));
+    }
     for loaded in &skills {
         for file in &loaded.neighbours {
             known.insert(file.clone());
+        }
+        for (name, links) in &loaded.neighbour_links {
+            known.set_links(name, links.clone());
         }
     }
     let checked: Vec<&Skill> = skills.iter().map(|loaded| &loaded.skill).collect();

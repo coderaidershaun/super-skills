@@ -1,5 +1,5 @@
-//! What the check of a skill gives back: the name and permanent ID of each rule, in the order
-//! findings are given in, and the finding of one broken rule in one file of a skill.
+//! Provides the name and permanent ID of each rule of a skill, in the order findings are given in, and the finding of one
+//! broken rule in one file, to support the check of skills so that each report names its rules alike.
 
 use std::path::PathBuf;
 
@@ -47,6 +47,11 @@ pub(super) enum Rule {
     /// agent reads all of `SKILL.md`, so the text for one step or one case
     /// belongs in a sibling file that the agent reads only when it needs it.
     B5,
+    /// Each other skill that a code span of the skill's files names, alone as
+    /// `<skill>` or as a path `<skill>/<file>`, is a skill that the header
+    /// links to in `requires` or `open_when`. A name in the text that the
+    /// header does not declare is a link that no search, layer or check sees.
+    B6,
     /// `metadata.kind` is one of the kinds of the vocabulary. The rules M1 to
     /// M13 run only on a `metadata` map that holds a key a search reads, such
     /// as `kind`; a skill without one is found by its name and text alone.
@@ -91,6 +96,10 @@ pub(super) enum Rule {
     /// of a keyword search among the checked skills and the embedded library,
     /// where a checked skill hides the embedded skill of its name.
     M14,
+    /// The header links to at most 3 skills, and each skill it links to is an
+    /// atom, which links to no skill. So every skill is an atom or a molecule
+    /// of atoms, and a reader of a molecule reads at most one hop more.
+    M15,
 }
 
 impl Rule {
@@ -111,6 +120,7 @@ impl Rule {
             Rule::B3 => "B3",
             Rule::B4 => "B4",
             Rule::B5 => "B5",
+            Rule::B6 => "B6",
             Rule::M1 => "M1",
             Rule::M2 => "M2",
             Rule::M3 => "M3",
@@ -125,6 +135,7 @@ impl Rule {
             Rule::M12 => "M12",
             Rule::M13 => "M13",
             Rule::M14 => "M14",
+            Rule::M15 => "M15",
         }
     }
 }

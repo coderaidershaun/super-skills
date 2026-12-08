@@ -1,5 +1,5 @@
-//! Where skills come from and how the header of a `SKILL.md` is read: the folders and the embedded
-//! copy in priority order, with shadowing and the hash of every served file.
+//! Provides where skills come from and how the header of a `SKILL.md` is read, the folders and the embedded copy in
+//! priority order with shadowing and the hash of every served file, to support every command so that each reads one library.
 
 mod bundle;
 mod folder;
@@ -295,6 +295,14 @@ fn embedded_files() -> impl Iterator<Item = (String, String, &'static [u8])> {
         .collect();
     all.into_iter()
         .filter(move |(skill, _, _)| skills.contains(skill))
+}
+
+/// The name and the `SKILL.md` text of each skill of the library embedded in the binary.
+pub(crate) fn embedded_skill_texts() -> Vec<(String, String)> {
+    embedded_files()
+        .filter(|(_, file, _)| file == SKILL_FILE)
+        .map(|(skill, _, bytes)| (skill, String::from_utf8_lossy(bytes).into_owned()))
+        .collect()
 }
 
 /// Each file of the library embedded in the binary, as a path inside the

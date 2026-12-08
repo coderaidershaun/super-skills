@@ -246,9 +246,10 @@ fn check_fails_a_listed_file_that_is_not_in_the_folder() {
 #[test]
 fn check_finds_an_open_when_file_of_another_skill_that_is_not_markdown() {
     let draft = Draft::full();
+    // In place of the item of `fx-error-writing`, so the header still links to 3 skills.
     draft.edit(
-        "  open_when:\n",
-        "  open_when:\n    - { skill: other, file: data.json, when: \"you need the data\" }\n",
+        "    - { skill: fx-error-writing, when: \"you design an error type\" }\n",
+        "    - { skill: other, file: data.json, when: \"you need the data\" }\n",
     );
     draft.add(
         "../other/SKILL.md",

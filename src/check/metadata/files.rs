@@ -1,5 +1,5 @@
-//! The rules for what the map points to: the files of the skill folder, and the skills and files that `open_when`, `requires` and `replaces` name (rules M8 to M11).
-//! An agent sent to a file that is not there goes on without it.
+//! Provides the rules for what the map points to (M8 to M11, M15): the files of the skill folder, and the skills and files
+//! that `open_when`, `requires` and `replaces` name, to support a reader sent to a skill so that it is there and is an atom.
 
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
@@ -15,6 +15,9 @@ use crate::library::{Metadata, SKILL_FILE};
 use crate::vocabulary::Vocabulary;
 
 const ROLES: [&str; 3] = ["topic", "language", "code"];
+
+/// The most skills that one header links to (rule M15).
+const MAX_LINKS: usize = 3;
 
 /// The roles of a file that holds the text of one language.
 const LANGUAGE_ROLES: [&str; 2] = ["language", "code"];
@@ -40,7 +43,38 @@ pub(super) fn findings(map: &Metadata, skill: &SkillFolder) -> Vec<(Rule, String
             findings.extend(messages.into_iter().map(|message| (Rule::M11, message)));
         }
     }
+    let messages = layer_problems(map, skill);
+    findings.extend(messages.into_iter().map(|message| (Rule::M15, message)));
     findings
+}
+
+/// What breaks the layers: more than [`MAX_LINKS`] linked skills, and each linked skill that
+/// links to a skill of its own, so is no atom. A skill the check does not know is left to M10
+/// and M11.
+fn layer_problems(map: &Metadata, skill: &SkillFolder) -> Vec<String> {
+    let mut linked = map.linked_skills();
+    linked.remove(skill.name);
+    let mut problems = Vec::new();
+    if linked.len() > MAX_LINKS {
+        let names: Vec<&str> = linked.iter().map(String::as_str).collect();
+        problems.push(format!(
+            "the header links to {} skills ({}), more than {MAX_LINKS}; keep the {MAX_LINKS} a \
+             reader needs most, and write the rest into this skill",
+            linked.len(),
+            names.join(", ")
+        ));
+    }
+    for name in &linked {
+        let links = skill.known.links_of(name);
+        if !links.is_empty() {
+            problems.push(format!(
+                "links to `{name}`, which links to {}; a linked skill must be an atom, which \
+                 links to no skill",
+                links.join(", ")
+            ));
+        }
+    }
+    problems
 }
 
 /// The paths that `files` lists, and what is wrong with its items. The paths

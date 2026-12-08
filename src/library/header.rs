@@ -1,5 +1,7 @@
-//! Reads the header at the top of a `SKILL.md`, with its `metadata` map.
-//! The search and the check of skills both read it here, so they see the same fields.
+//! Provides the header at the top of a `SKILL.md`, with its `metadata` map and the skills it links to,
+//! to support the search and the check of skills so that both see the same fields.
+
+use std::collections::BTreeSet;
 
 use yaml_rust2::yaml::Hash;
 use yaml_rust2::{ScanError, Yaml, YamlLoader};
@@ -143,6 +145,20 @@ pub(crate) struct Metadata<'a>(&'a Hash);
 impl<'a> Metadata<'a> {
     pub(crate) fn get(&self, key: &str) -> Option<&'a Yaml> {
         self.0.get(&Yaml::String(key.to_owned()))
+    }
+
+    /// Each skill that the map links to, sorted, each once: a name of `requires`, or the `skill`
+    /// of an `open_when` item. A value that is not text is no link.
+    pub(crate) fn linked_skills(&self) -> BTreeSet<String> {
+        let required = self.get("requires").and_then(Yaml::as_vec);
+        let required = required.into_iter().flatten().filter_map(Yaml::as_str);
+        let opened = self.get("open_when").and_then(Yaml::as_vec);
+        let opened = opened.into_iter().flatten().filter_map(|item| {
+            item.as_hash()?
+                .get(&Yaml::String("skill".to_owned()))?
+                .as_str()
+        });
+        required.chain(opened).map(str::to_owned).collect()
     }
 
     /// The values of the keys of [`METADATA_KEYS`], in written order.
