@@ -9,7 +9,7 @@ use crate::source::{SourceFile, files_with, rust_files};
 /// The most lines of one `.rs` file.
 const MAX_LINES: usize = 500;
 
-/// The most lines of the opening comment of one `.rs` file (`AGENTS.md`).
+/// The most lines of the opening comment of one `.rs` file.
 const MAX_COMMENT_LINES: usize = 2;
 
 /// The folders whose `.rs` files keep to the line limit.
@@ -151,7 +151,7 @@ fn the_opening_comment_of_a_source_file_is_one_or_two_lines() {
 
     assert!(
         long.is_empty(),
-        "the opening comment of a `.rs` file has at most {MAX_COMMENT_LINES} lines, as AGENTS.md says, so that a reader takes in what the file is for at one look:\n{}\n\
+        "the opening comment of a `.rs` file has at most {MAX_COMMENT_LINES} lines, so that a reader takes in what the file is for at one look:\n{}\n\
          Say it in one or two lines. What else a reader must know goes after a bare `//!` line, or on the item it is about.",
         long.join("\n")
     );
