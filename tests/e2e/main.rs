@@ -1,5 +1,5 @@
-//! End-to-end tests of the joined product: the built binary serves its embedded library of 29
-//! skills, and each test calls it through `super-skills-client` or a door, as a user's harness does.
+//! Provides end-to-end tests of the built binary and its embedded library of 31 skills, called as a user's harness calls it,
+//! to support every door of the product so that a change that breaks a real caller fails here.
 
 mod harness_store;
 mod head_tree;

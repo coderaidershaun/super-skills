@@ -12,7 +12,11 @@ use crate::support::{
 /// Code spans of the library that look like a path and whose first folder is no skill, each with
 /// why it names no file of the library. A span that a rename left behind, such as one that still
 /// starts with an old skill name, is not here and fails the test.
-const NOT_LIBRARY_PATHS: [(&str, &str); 4] = [
+const NOT_LIBRARY_PATHS: [(&str, &str); 5] = [
+    (
+        "${TMPDIR:-/tmp}/validation-<task-slug>-<yyyymmdd-hhmm>.md",
+        "the temporary file that a validation file is written to",
+    ),
     (
         "<rulebook>/SKILL.md",
         "a placeholder for the name of a rulebook",

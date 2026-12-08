@@ -1,5 +1,5 @@
-//! `head` over the embedded library: 29 skills, and a tree that holds each of them once, under the
-//! category that its own header names.
+//! Provides a test of `head` over the embedded library of 31 skills to support browsing the library by category
+//! so that each skill sits in its tree once, under the category its own header names.
 
 use std::collections::BTreeMap;
 
