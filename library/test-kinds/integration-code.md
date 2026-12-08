@@ -31,10 +31,6 @@ Run: `cargo test --test integration`.
 
 - Default `cargo test --test integration` hits sandbox / mock-server / paper-trade endpoints.
 
-## Example
-
-IF you write an integration test and want its shape, THEN read Example below: sandbox WebSocket reconnect test + forward-compat deserialization test.
-
 ## Checklist
 
 - [ ] Test lives in `tests/integration/<source>.rs`, with a `mod <source>;` line in `tests/integration/main.rs`

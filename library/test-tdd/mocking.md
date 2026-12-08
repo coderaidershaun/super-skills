@@ -11,6 +11,8 @@ System boundaries:
 - Time/randomness
 - File system (sometimes)
 
+Stand-in replaces your own thin adapter interface of outside service. Do not mock vendor SDK classes: stand-in for adapter, or stub at network layer.
+
 Do not mock:
 
 - Your own classes/modules

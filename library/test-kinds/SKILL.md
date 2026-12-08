@@ -41,8 +41,6 @@ Rust: read `test-kinds/rust.md`.
 
 Language other than Rust: apply intent of each rule in idiom of that language. IF language lacks Rust feature that a rule relies on, THEN obey gap skill of that language: skill for what Rust gives by default and that language does not.
 
-These rules HARD. No compromise.
-
 ## Kinds
 
 | Kind | Scope | Stand-ins | Outside world | Lives in | Lifespan | Read |
@@ -50,7 +48,7 @@ These rules HARD. No compromise.
 | unit | single fn, pure | none | no | inline, next to code | scaffold: delete after green | `test-kinds/unit.md` |
 | contract | module ↔ module, real impls | outside world only | no (stub it) | `tests/contract/` | as long as seam exists | `test-kinds/contract.md` |
 | integration | outside world, full path | none of own code | yes (sandbox default) | `tests/integration/` | as long as feature exists | `test-kinds/integration.md` |
-| fitness | architectural invariant | none | depends | `tests/fitness/` | until invariant dies | `test-kinds/fitness.md` |
+| fitness | architectural invariant | none | no (deterministic) | `tests/fitness/` | until invariant dies | `test-kinds/fitness.md` |
 
 Heterodox vs classical pyramid. Integration + contract carry load. Unit = scaffold. Fitness = few, high bar.
 
@@ -58,12 +56,16 @@ Rust form of each kind (folder layout, run command, examples): the code file bes
 
 ## Pick kind
 
+Check rules in this order. First match wins.
+
 ```
-IF test touches pure fn only (no I/O, no clock, no network, no DB), THEN unit.
-IF test crosses two or more modules, all in process, THEN contract.
 IF test touches outside world, real time, or wire format, THEN integration.
 IF test proves invariant over large input space, THEN fitness.
+IF test crosses two or more modules, all in process, THEN contract.
+IF test touches pure fn only (no I/O, no clock, no network, no DB), THEN unit.
 ```
+
+- [ ] Test-first test through public interface of a module = contract or integration, not unit. It stays after green.
 
 - [ ] Never unit kind alone for a scenario that must stay proven. Unit test = scaffold that you delete.
 - [ ] IF a test of one kind needs what the table forbids (mock in unit, real network in contract), THEN wrong kind. Move it.
@@ -74,18 +76,17 @@ Mock only at system boundaries, and only IF no real or local stand-in exists: te
 
 - System boundary = outside API, DB, time, randomness, file system.
 - Own module = real impl. Always. IF you use mock library on module that you own, THEN wrong tool.
-- Service we do not own: sandbox, or stub at network layer. Never a mock of its client.
+- Service we do not own: sandbox, stub at network layer, or stand-in for your own thin adapter interface of it. Never a mock of vendor SDK client.
 
 ## Where tests live
 
 - [ ] Unit: inline, next to code. NEVER `tests/unit/`.
-- [ ] Contract, integration, fitness: `tests/<kind>/`, one file for each seam, outside source, or invariant, named after it.
+- [ ] Other kinds: one file for each seam, outside source, or invariant, named after it.
 - [ ] One test target per kind folder (Rust form: `test-kinds/rust.md`).
 
-## Build tests red-green
+## After green
 
-- Drive each test red-green: write it, see it fail for right reason, write minimal code, see it pass.
-- Then **Decide**: keep, promote to fitness, or delete. This step = discipline. You delete most unit tests.
+**Decide** for each unit test: keep, promote to fitness, or delete. You delete most unit tests.
 
 ## Real funds — hard rule
 

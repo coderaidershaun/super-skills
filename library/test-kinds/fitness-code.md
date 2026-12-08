@@ -24,7 +24,7 @@ Run: `cargo test --test fitness`.
 
 ## Tool: `proptest`
 
-IF input space large, THEN use property-based testing. `proptest` generates inputs. Shrinks failures to minimum reproducer. Deterministic given inputs: proptest needs determinism.
+Property-based testing in Rust = `proptest`.
 
 ```toml
 # Cargo.toml
@@ -32,22 +32,9 @@ IF input space large, THEN use property-based testing. `proptest` generates inpu
 proptest = "1"
 ```
 
-## Example tests
-
-IF you write a `proptest!` fitness test, or are not sure a test belongs in fitness, THEN read Examples below: anchor test (orderbook reconstruction) and wrong place / right place.
-
 ## What NOT to put in fitness
 
 - Single-input regression test → keep inline `#[cfg(test)] mod tests` near code, OR delete after other coverage protects fix
-
-## Promotion path — from unit to fitness
-
-1. TDD function with inline `#[cfg(test)]` tests
-2. Tests survive multiple refactors
-3. Identify invariant that tests circle
-4. Express it as `proptest!` block
-5. Move to `tests/fitness/<name>.rs`
-6. Delete inline scaffold tests
 
 ## CI requirement
 
@@ -75,8 +62,6 @@ proptest! {
 ## Examples
 
 ### Anchor example — orderbook reconstruction
-
-User-named anchor invariant. Canonical fitness test in this codebase.
 
 ```rust
 // tests/fitness/orderbook_reconstruction.rs

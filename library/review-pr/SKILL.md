@@ -67,8 +67,9 @@ Caller gives: `PR`, or `BASE` + `HEAD`. Caller can also give earlier findings an
 - [ ] IF `gh` cannot find repo from folder (for example SSH host alias in remote URL), THEN give `PR` as URL.
 
 ```sh
-gh pr view "$PR" --json title,body,baseRefName,headRefOid   # HEAD = headRefOid
+gh pr view "$PR" --json number,title,body,baseRefName,headRefOid   # HEAD = headRefOid
 git fetch origin
+git fetch origin "pull/<number>/head"   # pull request from a fork: its commit is not on a branch of origin
 HEAD=$(git rev-parse --verify "$HEAD^{commit}")              # full hash
 ROOT=$(git rev-parse --show-toplevel)
 DIR="$ROOT.worktrees/review-$(git rev-parse --short=12 "$HEAD")"
@@ -80,7 +81,7 @@ Make review dir:
 git worktree add --detach "$DIR" "$HEAD"
 ```
 
-- [ ] IF it prints `already exists`, THEN `git -C "$DIR" checkout --detach "$HEAD"`.
+- [ ] IF it prints `already exists`, THEN run `git -C "$DIR" rev-parse HEAD` and `git -C "$DIR" status --porcelain`. IF hash = `$HEAD` and status is empty, THEN use that dir. ELSE stop. Tell caller the path. Never delete or reset that dir.
 - [ ] Take request from caller or from pull request body.
 - [ ] IF no pull request or no `gh`, THEN use `git diff "$BASE...$HEAD"`. Skip all pull request steps. Give report in final message only.
 
@@ -105,14 +106,17 @@ Ask each question. Questions = minimum, not limit.
 - [ ] Merge risk: Is secret, key, or token in diff? Is build output in diff?
 - [ ] Config: Did change touch CI, release, or publish config that request did not ask for?
 - [ ] Loss: Can change cause loss of real funds, or loss of data that nobody can restore?
-- [ ] Module comment: Does each new module start with comment that tells its purpose?
+- [ ] Repo rules: Does change obey instruction files of repo (`AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`)?
 - [ ] Build + tests at HEAD:
 
 ```
 IF CI check failed, THEN write finding BLOCK. Location = `ci:<check name>`.
+IF same check also fails at BASE, THEN severity = MAJOR. Proof = failed run at BASE.
 IF repo has no CI, THEN run build + tests in review dir.
 IF CI is pending, THEN write `CI: pending` in report. Do not wait.
 ```
+
+CAUTION: Build + tests run code of change. IF author is not a member of repo (pull request from fork, unknown account), THEN do not run them. Read code only, and tell caller why.
 
 ## Stage 4 — Proof
 
@@ -159,10 +163,10 @@ ELSE verdict = FIX.
 
 Write each claim and each proof as full sentences. The reader is a different agent that has no context.
 
-2. IF there is a pull request and `gh`, THEN post report as one pull request comment. IF caller said no comment, THEN skip this step. Give the body on standard input. This makes no file in review dir.
+2. IF there is a pull request and `gh`, THEN post report as one pull request comment. IF caller said no comment, THEN skip this step. Give the body on standard input. This makes no file in review dir. Delimiter `'END_OF_REVIEW'` is quoted: shell runs nothing in body. No line of body may equal the delimiter.
 
 ```sh
-gh pr comment "$PR" --body-file - <<'EOF'
+gh pr comment "$PR" --body-file - <<'END_OF_REVIEW'
 VERDICT: FIX at 0123456789ab
 
 | id | severity | path:line | claim | proof |
@@ -170,7 +174,7 @@ VERDICT: FIX at 0123456789ab
 | F1 | BLOCK | src/export/csv.rs:88 | A field that contains a quote character is written without an escape, so the output file does not parse. | Line 88 writes `field` with no escape. The input `a"b,c` gives 3 columns, not 2. |
 
 Earlier findings: E1 corrected. E2 still there.
-EOF
+END_OF_REVIEW
 ```
 
 3. Remove review dir. Never use `--force`. IF Git refuses, THEN keep the dir and tell caller in final message.

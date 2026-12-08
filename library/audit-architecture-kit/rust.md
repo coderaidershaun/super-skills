@@ -1,6 +1,6 @@
 # Improve Codebase Architecture: Rust
 
-Rust form of rules in `audit-architecture-kit/explore.md` and `audit-architecture-kit/brief.md`.
+Rust form of rules in `audit-architecture-kit/explore.md` and `audit-architecture-kit/brief.md`. Package = crate.
 
 ## 1.2 Baseline
 
@@ -15,10 +15,6 @@ Then list each item declaration for each file:
 ```bash
 grep -rnE '^\s*(pub(\([a-z ]+\))? )?(async )?(fn|struct|enum|trait|type|const|static|impl) ' src
 ```
-
-## 1.6 Friction signals
-
-- [ ] Interface is wider than caller needs: `pub` module that only tests use.
 
 ## 4.3 Checks for builder
 

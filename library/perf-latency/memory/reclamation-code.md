@@ -68,8 +68,6 @@ Compile-checked: cargo check and clippy, aarch64-apple-darwin, x86_64-unknown-li
 - [ ] Run `reclaim` in batches on a housekeeping core. Reserve `retired` at startup. The scan is O(retired × cores): for hundreds of retired indices, copy the slots into a fixed array and sort it first.
 - [ ] Reader is lock-free, not wait-free: the loop retries while a fast writer keeps swapping.
 - [ ] `fence(SeqCst)` = `mfence` on x86_64, `dmb ish` on aarch64.
-- [ ] `CachePadded` needs no `std` feature.
-- [ ] CAUTION: Do not call `crossbeam_utils::Backoff::snooze()` on the hotpath. With the `std` feature, which `crossbeam-epoch` turns on, it yields to the operating system. Use `spin()`.
 
 ```toml
 [dependencies]

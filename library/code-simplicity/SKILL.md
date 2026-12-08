@@ -19,131 +19,91 @@ metadata:
 
 # Code Philosophy — Grug + Gabriel
 
-Obey these rules. No compromises.
+Complexity = enemy. Code is read far more than written. Optimize for reader.
 
-Complexity = enemy. Ergonomics = friend. Habitability = home. Read before code.
-
-Sources: grugbrain.dev (grug), Gabriel's *Rise of Worse is Better*, Bourbaki's *Worse is Better is Worse* (Gabriel anti-self), Gabriel's *Is Worse Really Better?*. Tension between camps = where wisdom live.
+Sources: grugbrain.dev, Gabriel's *Rise of Worse is Better* and *Is Worse Really Better?*.
 
 ## Prime directive
 
-- Complexity bad. Complexity *very* bad.
-- "No" = magic word. Say "no" to self often. Come up with better, leaner solution.
-- "No" = magic word again. IF user ask something dumb, THEN say no. Ask for reason why such dumb request.
-- Working ugly code beat broken elegant code. Always.
-- IF you try be too clever, THEN you be fired.
-- **Aim high. Ship lean.** Bourbaki: never intentionally aim less than best. Grug+Gabriel: ship 80% simple version first. Both true. Aim → compromise → ship → iterate. Not aim → ship trash.
+- [ ] Complexity bad. Say "no" to own extra complexity often. Look for leaner solution.
+- [ ] IF a request adds complexity with no clear need, THEN say so, give simpler option, and ask for reason. Do not refuse silently. Do not skip it silently.
+- [ ] Working plain code beats broken elegant code.
+- [ ] Aim high, ship lean. Lean = designed lean. Quick and dirty with no thought = no design = wrong.
 
-## Four dimensions (Gabriel)
+## Design dimensions (Gabriel)
 
-Rank every design on 4 axes:
+Rank design on: **simplicity** (implementation + interface easy to understand), **correctness**, **consistency**, **completeness**.
 
-1. **Simplicity** — impl + interface easy to understand
-2. **Correctness** — does right thing in all cases
-3. **Consistency** — uniform behavior, no special case
-4. **Completeness** — covers all cases that design must cover
+- [ ] Rank simplicity first, correctness second. Consistency + completeness grow by iteration.
+- [ ] Simplicity never excuses a wrong result or a dropped requirement that task states.
+- [ ] IF deadline tight + iteration possible, THEN simplest version that meets task. IF one shot + correctness critical (money, data, safety), THEN do the right thing fully.
 
-- **MIT/Stanford style ("right thing"):** all 4 equal weight. Result: pie-in-sky. Rare ship. Often never finish.
-- **NJ/Unix style ("worse is better"):** impl simplicity above all. IF must, THEN sacrifice other 3. Result: ship fast, spread, iterate.
-- **Grug verdict:** rank simplicity first, correctness second. Consistency + completeness emerge from iteration.
-- **Bourbaki warning:** real dichotomy = right-thing-design vs **no design**. Worse-is-better still design. "Quick and dirty" w/o thought = no design = doom.
-- **Survival ≠ quality.** Successful tool not always good tool. C++ won. Does not mean C++ right. Do not confuse adoption with correctness.
-- **Free market favors incremental.** Radical re-design rarely win. Spread small wins.
+## Ergonomics + habitability
 
-## Ergonomics + habitability (read this twice)
+Habitability = next programmer can live in this code: predict it, change it, at 2am.
 
-People read code 100x more than they write it. Optimize reader, not writer.
-**Habitability** (Gabriel) = programmer must *live* in this code. Comfortable. Familiar. Modifiable. Codebase = home, not museum.
-
-- **Locality > separation.** Put behavior on thing that does behavior. No hunt across 5 files.
-- **Named intermediates > clever one-liner.** Debugger see each step → fix faster.
+- [ ] **Locality.** Behavior on thing that does it. `user.activate()` > `UserActivationService.activate(user)`. No hunt across 5 files.
+- [ ] **Named intermediates > long one-liner.** Debugger sees each step.
   ```
-  bad:  return users.filter(u => u.x && u.y).map(u => f(u))[0]
-  good: active = users.filter(u => u.x && u.y)
-        eligible = active.filter(u => u.y)
-        result = f(eligible[0])
+  bad:  return notify(users.filter(u => u.active && u.verified)[0])
+  good: eligible = users.filter(u => u.active && u.verified)
+        first = eligible[0]
+        return notify(first)
   ```
-- **Common op on thing itself.** `user.activate()` > `UserActivationService.activate(user)`.
-- **Simple API for simple case.** Layer for hard case. Not reverse.
-- **Type system serves fingers.** Main value = IDE autocomplete + suggest. Not proof.
-- **Big-brain types = astral projection.** Avoid generic spirals. Container generics only.
-- **Closure = salt.** Pinch good. Handful = callback hell.
-- **Boring name beat clever name.** `userCount` > `aggregatedEntityCardinality`.
-- **Co-locate config near use.** Far config = stale config.
-- **Errors carry context.** Stack trace + what code tried + what value it saw. No "something failed".
-- **Habitable code (Gabriel).** Right balance abstract/concrete. Simple impl model. Simple perf model. Reader can predict what code do without run.
-- **Low-talent ceiling.** Mid programmer at 2am must be able to improve code base. Genius-only code = death.
-- **Predictable perf > clever perf.** Simple perf model = caller reason about cost. Hidden magic = bug factory.
-- **Pit of success.** Easy thing = right thing. Wrong thing = effort. Default path good.
+- [ ] **Simple API for simple case.** Extra layer for hard case. Not reverse.
+- [ ] **Types make wrong use fail early.** Plain types, no type-level puzzles, no generic spirals. Generic only where 2+ real types use it.
+- [ ] **Closures: few.** Many nested callbacks = rewrite as named functions.
+- [ ] **Boring name beats clever name.** `user_count` > `aggregated_entity_cardinality`.
+- [ ] **Config near its use.** Far config = stale config.
+- [ ] **Predictable performance > clever performance.** Caller can reason about cost.
+- [ ] **Pit of success.** Easy path = right path.
 
 ## Complexity rules
 
-- **80/20 cut.** 80% want, 20% code. Ship that. Skip last 20% want.
-- **Do not factor early.** Wait for shape. Cut points emerge → narrow interface trap complexity inside.
-- **DRY balanced.** 3 similar lines OK. Premature abstraction = pain. Repetition < wrong abstraction.
-- **Microservices?** Solve hardest problem (factoring) then add network call on top? No.
-- **Visitor pattern: bad.**
-- **No silver bullet.** Anyone who sells one = shaman. Skeptic.
+- [ ] **Do not factor early.** Wait for shape. Then cut along narrow interface that hides complexity.
+- [ ] **DRY balanced.** 3 similar lines OK. Repetition < wrong abstraction.
+- [ ] **No network split to factor code.** Microservice = factoring problem + network failure.
+- [ ] **No silver bullet.** Be skeptic of tool that claims to solve all.
 
 ## Testing
 
-- **Integration test = sweet spot.** High enough = correctness. Low enough = see what break.
-- **Few e2e.** Curated. Hard debug.
-- **Unit test = rare.** Refactor break them. Limited long-term value.
-- **No mock of own code.** Outside world: real or local stand-in first (test DB, temp dir, sandbox). IF forced, THEN one coarse test adapter behind seam, never per-call expectations. Mocked pass + prod fail = worst.
-- **Bug found → regression test first → fix.** Always.
-- **Domain unknown → prototype first, test second.** Prototype = throwaway spike outside the repo. Domain known (interface in plan) → test first, red-green.
+- [ ] **Integration test = sweet spot.** Few curated end-to-end tests. Unit tests rare: refactor breaks them.
+- [ ] **No mock of own code.** Outside world: real thing or local stand-in first (test DB, temp dir, sandbox).
+- [ ] **Bug found → regression test first → fix.**
+- [ ] **Domain unknown → prototype first** in throwaway project outside repo. Domain known → test first.
 
-## Refactoring + piecemeal growth
+## Refactoring
 
-- **Small step.** System work between each. Stay near shore.
-- **Big refactor + new abstraction = fail.** Almost always.
-- **Chesterton fence.** Do not remove code before you know why it exist. Think → then destroy.
-- **Piecemeal growth (Alexander/Gabriel).** System grow by small additions that match local need. Not master plan. Not grand re-architecture. Each step leave system habitable.
-- **Spread first, perfect later.** Ship 50%-good thing → users hook → iterate to 90%. Sit on 100% in lab = die in lab.
-- **But:** spread of trash = lock-in of trash. C++ warning. Ship lean ≠ ship sloppy. Lean still designed.
+- [ ] **Small steps.** System works between each.
+- [ ] **Big refactor + new abstraction in one step = fail.** Almost always.
+- [ ] **Chesterton fence.** Know why code exists before you remove it.
+- [ ] **Piecemeal growth.** Small additions that match local need. Not grand re-architecture.
 
-## Debugging + logging
+## Logging
 
-- **Debugger > printf prayer.** Two weeks learn tools → 2x speed forever. Worth it.
-- **Log every branch.** if/for entry. Cloud especially.
-- **Request ID on every log.** Trace across machines.
-- **Dynamic log level per user.** Production debug without redeploy.
+- [ ] **Log at boundaries + decisions:** request in, call out, error, state change. Not every branch.
+- [ ] **Request ID on each log line.** Trace across machines.
+- [ ] **Never log secrets** or personal data.
 
 ## Optimization
 
-- **Profile first.** Always. No exception.
-- **Network latency usually culprit.** Not CPU. Not O(n²).
-- **Premature optimization = root of evil.** Knuth correct.
+- [ ] **Measure first.** Profile, then optimize hot spot only.
+- [ ] Look at I/O + network wait before CPU.
 
 ## Concurrency
 
-- **Fear it.** Sane developer fear concurrency.
-- **Stateless handler.** Simple job queue. Optimistic concurrency for web.
-- **Thread-local = framework only.** Not app code.
+- [ ] **Avoid shared mutable state.** Stateless handlers, simple job queue, optimistic concurrency for web.
+- [ ] **Thread-local state:** framework code only. Not app code.
 
 ## APIs + parsing
 
-- **Recursive descent parser.** Beautiful, simple, underrated. Skip parser generator.
-- **API design from use site.** Not implementation. What caller want type first.
-
-## Mindset
-
-- **FOLD (fear of looking dumb) feed complexity demon.** Senior say "too complex for me" loud → junior breathe.
-- **Working demo > big-brain design doc.** Reality check beat whiteboard.
-- **Impostor syndrome universal.** Everybody impostor → nobody impostor.
-- **Hype recycled.** Old idea new name. Old hand tried already.
-- **Successful != good.** "Future in hands of worst of our fruits" (Gabriel). Stay critic of own success.
-- **Both sides true.** Worse-is-better wins market. Right-thing wins admiration. Pick fight. Know which prize.
-- **Push complexity to right place.** Sometimes user. Sometimes lib. Sometimes runtime. Hide complexity from wrong place = bug. Expose complexity to right place = design.
+- [ ] **Design API from use site.** Write call that caller wants first.
+- [ ] **Hand-written parser: recursive descent.** Simple + good errors. Parser generator only when grammar is large.
 
 ## When in doubt
 
-1. IF simpler version exist, THEN use it.
+1. IF simpler version exists, THEN use it.
 2. IF you can delete instead of add, THEN delete.
-3. IF reader 6 months later will curse you, THEN rewrite.
-4. IF user asks for fix, THEN only fix. No surrounding cleanup.
+3. IF task asks for fix, THEN fix only that. No surrounding cleanup.
+4. IF reader 6 months later cannot follow it, THEN rewrite.
 5. IF unsure, THEN say unsure. Ask.
-6. **Right thing or worse-is-better?** IF ship deadline tight + iterate possible, THEN worse-is-better. IF one-shot + correctness load-bearing, THEN right thing. ELSE lean.
-7. **Habitable for next maintainer?** Imagine 2am page. They read this code. Curse or grateful?
-8. **No design = always wrong.** Lean = designed lean. Quick = thought quick. Sloppy = no thought = no.

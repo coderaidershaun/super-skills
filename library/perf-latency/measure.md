@@ -54,6 +54,53 @@ With no code change: `perf stat -e cycles,instructions,L1-dcache-load-misses,dTL
 - [ ] Stamp each stage of each event in production. Take samples above p99. Find stage whose time grows in them.
 - [ ] IF changed stage does not grow in tail samples, THEN no speed-up of it moves p99. Fix stage that grows.
 
-## Code
+## Harness method
 
-IF you build the timing harness, THEN read `perf-latency/measure-code.md`: method pseudocode, exact Linux calls, other platforms.
+Read IF you build the timing harness. Language calls: code twin of this file.
+
+```
+pseudocode
+# 1. Start, on hotpath thread, before first event
+pin this thread to its isolated core               # first statement. IF pin fails, THEN start fails
+calibrate TSC clock once
+IF x86_64 AND TSC not invariant, THEN start fails
+build SPSC ring of 65,536 samples                  # allocate all now
+push and pop capacity items once                   # pre-faults every slot
+spawn slow path thread with consumer handle        # it pins itself to housekeeping core first
+probe_cost = median of 1,000,000 empty probed regions   # in ticks
+gap scan: 10 s, threshold                          # IF gap > threshold, THEN start fails
+dropped = 0
+push Anchor { wall_ns = wall-clock read, ticks = probe(), probe_cost }
+
+# 2. Hotpath, per event
+start = probe()                                    # x86_64: lfence; rdtsc; lfence
+out = barrier(work(barrier(input)))                # optimizer barrier, before end probe
+end = probe()
+IF push of Sample { start, end } reports full, THEN dropped += 1   # cold fn, never wait
+
+# 3. Slow path thread
+DO
+    abandoned = producer handle closed             # read before ready count
+    n = ready slot count
+    IF n > 0, THEN write raw bytes of n records to 1 MB file buffer, release n slots
+    ELSE spin-loop hint                            # sleep some µs IF core is shared
+UNTIL abandoned AND n == 0
+flush buffer, sync file
+
+# 4. Shutdown, hotpath thread
+push Anchor { wall_ns, ticks = probe() }           # IF full, THEN retry: hotpath is done
+close producer handle, join slow path thread, report written and dropped
+
+# 5. Offline
+hz = (a1.ticks - a0.ticks) * 1e9 / (a1.wall_ns - a0.wall_ns)       # 128-bit integers
+histogram: 1 ns to 10 s, 3 significant digits                       # a major fault still records
+FOR EACH Sample s, in archive order:
+    IF s.end < s.start, THEN backward += 1, skip s                  # > 0 = pin failed
+    ns = max(s.end - s.start - probe_cost, 0) * 1e9 / hz            # 128-bit integers
+    IF s is in first WARM_UP samples, THEN warm histogram, ELSE main histogram
+report p50, p99, p99.9, max, count, dropped, backward. Report warm apart.
+```
+
+- `WARM_UP`: count of samples before latency settles, from a run.
+- IF no archive is needed, THEN slow path thread does step 5 itself.
+- Other platforms: aarch64 probe and macOS limits are in `perf-latency/measurement/counters.md`, section `Traps`.

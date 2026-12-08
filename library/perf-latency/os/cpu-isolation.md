@@ -54,9 +54,10 @@ Process:
 - [ ] Gate each start with gap scan on each pinned core, before network connect. IF a gap > threshold, THEN refuse to start.
 - [ ] No sampling profiler on isolated cores of live host. It floods them with NMIs.
 - [ ] x86_64: another thread of the process that unmaps memory (`munmap`, `madvise`: large `free`, allocator purge) sends TLB shootdown IPI to each core of the process. Fix: slow path keeps its memory (mimalloc: `MIMALLOC_PURGE_DELAY=-1`), `kernel.numa_balancing=0`. Check on your host.
-- [ ] CAUTION: A spinning `SCHED_FIFO` thread can starve the kernel threads of its CPU. That can stall other work on the host.
+- [ ] Default: normal scheduling class. One thread alone on an isolated core has nothing to preempt it.
 - [ ] IF housekeeping work must never preempt hotpath thread, THEN set `SCHED_FIFO`. It removes no tick.
-- [ ] IF `SCHED_FIFO` thread spins, THEN read `/proc/sys/kernel/sched_rt_runtime_us`: at 950000 kernel can pause it up to 50 ms each second. `-1` removes pause. Check on your kernel.
+- [ ] CAUTION: Do not let a `SCHED_FIFO` thread spin forever on a CPU with per-CPU kernel work. It starves the kernel workers of that CPU, and kernel calls on other CPUs that wait for them (memory drain, workqueue flush, `mlock`) hang. That can stop the whole host.
+- [ ] IF `SCHED_FIFO` thread spins, THEN read `/proc/sys/kernel/sched_rt_runtime_us`: at 950000 kernel can pause it up to 50 ms each second. `-1` removes that pause and the safety valve with it. Linux 6.12+: the fair server still gives normal tasks of that CPU up to 50 ms each second. Check on your kernel.
 
 ## Numbers
 
@@ -73,7 +74,6 @@ Typical figures. Measure on your own hardware.
 
 - [ ] macOS cannot pin. Gate pin code to Linux at build time.
 - [ ] A core list or core count read inside the process sees current affinity mask only. On `isolcpus` host, that is housekeeping CPUs.
-- [ ] A loop that waits for another thread (CAS retry, flag, ring) calls a spin-loop hint. Exception: a busy-poll loop on an isolated core, SMT off, that must react in fewest cycles can drop it. Check on your host.
 
 ## Code
 

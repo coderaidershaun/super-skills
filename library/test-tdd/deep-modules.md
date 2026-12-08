@@ -2,29 +2,8 @@
 
 From "A Philosophy of Software Design":
 
-**Deep module** = small interface + lots of implementation
-
-```
-┌─────────────────────┐
-│   Small Interface   │  ← Few methods, simple params
-├─────────────────────┤
-│                     │
-│                     │
-│  Deep Implementation│  ← Complex logic hidden
-│                     │
-│                     │
-└─────────────────────┘
-```
-
-**Shallow module** = large interface + little implementation (avoid)
-
-```
-┌─────────────────────────────────┐
-│       Large Interface           │  ← Many methods, complex params
-├─────────────────────────────────┤
-│  Thin Implementation            │  ← Just passes through
-└─────────────────────────────────┘
-```
+- **Deep module** = small interface (few methods, simple params) + lots of implementation (complex logic hidden).
+- **Shallow module** = large interface + thin implementation that only passes through. Avoid.
 
 When you design interfaces, ask:
 

@@ -10,12 +10,14 @@ Rust code of each gate, run command and runbook: read `test-kinds/real-funds-cod
 
 2. Gate the test with an env var that needs an explicit acknowledgment. The test body starts with a check: IF `REAL_FUNDS` is not `yes-i-acknowledge-the-risk`, THEN the test fails with "real funds tests require REAL_FUNDS=yes-i-acknowledge-the-risk".
 
-3. To run the test, give the explicit flag that runs ignored tests, and a filter:
+3. To run the test, give the explicit flag that runs ignored tests, and an exact filter: full name of one test. A prefix filter can match a second real-funds test.
    ```sh
    REAL_FUNDS=yes-i-acknowledge-the-risk \
      PROD_API=true \
-     <integration test command> <flag that runs ignored tests> places_real_buy
+     <integration test command> <flag that runs ignored tests> <exact-match flag> <full test name>
    ```
+
+4. CAUTION: Never write `REAL_FUNDS` into CI config, `.env`, a script, or a shell profile. Set it only on the command of one approved run.
 
 ## Runbook requirement (`tests/integration/README.md`)
 
@@ -34,7 +36,7 @@ Every real-funds test MUST have a runbook section. Template:
 ### Dry-run first
 ```sh
 PROD_API=true \
-  <integration test command> places_real_buy_then_cancels_DRYRUN
+  <integration test command> <exact-match flag> places_real_buy_then_cancels_dryrun
 ```
 Expect: order constructed but not submitted. Logs show "would submit: ...".
 
@@ -42,7 +44,7 @@ Expect: order constructed but not submitted. Logs show "would submit: ...".
 ```sh
 REAL_FUNDS=yes-i-acknowledge-the-risk \
   PROD_API=true \
-  <integration test command> <flag that runs ignored tests> places_real_buy_then_cancels
+  <integration test command> <flag that runs ignored tests> <exact-match flag> places_real_buy_then_cancels
 ```
 
 ### Expected outcome
@@ -63,7 +65,7 @@ scripts/cancel_all.sh coinbase
 ```
 Cancels all open orders on the configured account.
 
-### Rollback
+### Rollback (person only: an agent never places this order)
 If order partially filled despite price guard:
 - Place opposite-side market order for filled qty
 - Document incident in `docs/incidents/`

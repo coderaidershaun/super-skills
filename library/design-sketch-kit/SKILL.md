@@ -28,7 +28,7 @@ metadata:
 
 # Design Sketch — Hard Rules
 
-Draw before code. Move boxes until shape is simple. No sketch = no design = always wrong.
+Draw before code. Move boxes until shape is simple.
 
 Diagram syntax: `diagram-mermaid`. Ranking for each trade-off: `design-priorities`. Tree rules: `code-file-layout`.
 
@@ -36,7 +36,7 @@ Diagram syntax: `diagram-mermaid`. Ranking for each trade-off: `design-prioritie
 
 | Term | Meaning |
 | --- | --- |
-| Sketch | Module table + diagram + answers below. Part of `plan.md`. |
+| Sketch | Module table + diagram + answers below. Part of plan: `plan.md`, ELSE your reply. |
 | Box | One module with one job. |
 | Arrow | Data that moves from one box to other box. |
 | Extension point | Place where system gets more of something with no edit to other boxes. |
@@ -46,20 +46,22 @@ Diagram syntax: `diagram-mermaid`. Ranking for each trade-off: `design-prioritie
 
 ## Before sketch
 
-- [ ] Read priority block (`design-priorities`). IF missing: IF a person answers questions, ask; ELSE stop and report the missing ranking.
+- [ ] Read priority block. IF missing, THEN obey section READ of `design-priorities`: ask person, or report missing ranking, or go on for small local decision. Never guess ranking.
 - [ ] Read tree + entry files. IF feature, THEN find pattern that code already uses.
 - [ ] Write in one line: result that work must give.
 
 ## SKETCH
 
-Write these 6 parts in `plan.md`, in this order.
+Write these 6 parts in plan, in this order.
 
 ### 1. Module table
 
 | Box | One job | State it owns | New / changed / same |
 | --- | --- | --- | --- |
 | `import` | Read supplier file, give rows | none | new |
+| `validate` | Turn rows into entries, reject bad rows | none | new |
 | `ledger` | Hold balances, apply entries | balances | changed |
+| `report` | Show balances | none | same |
 
 - [ ] One job for each box. IF job needs "and", THEN divide box or cut job.
 - [ ] Each piece of state has one owner. Two owners = defect.
@@ -91,7 +93,7 @@ flowchart LR
 - [ ] Answer: what will there be more of? Take answer from priority line or task.
 - [ ] Show which one box grows. Other boxes: no edit.
 - [ ] IF nothing will grow, THEN write "none". Add no trait, no generic, no plug-in.
-- [ ] Seam needs 2 adapters now. One adapter = no seam yet.
+- [ ] Trait, interface, or generic for extension point: only when 2 implementations exist now. One implementation = name box that grows, add no abstraction yet.
 
 ### 5. Fit (feature in existing code only)
 
@@ -102,7 +104,7 @@ flowchart LR
 ### 6. Unknowns
 
 - [ ] List each unknown as yes/no question.
-- [ ] Each unknown gets a throwaway spike first, before anyone builds on it.
+- [ ] Answer each unknown before anyone builds on it: from code or official docs, ELSE with a throwaway spike.
 - [ ] IF no unknown, THEN write "none".
 
 ## GATE: is sketch simple
@@ -121,13 +123,12 @@ DO draw again UNTIL gate passes OR 3 rounds done.
 - [ ] Reader can tell what system does from diagram alone.
 - [ ] Sketch has nothing that task did not ask for.
 - [ ] Each flow where order or time matters: write an expected trace for it.
-- [ ] A reviewer reads sketch before code starts.
+- [ ] IF a person or reviewer agent is available, THEN it reads sketch before code starts.
 
 ## Do not
 
 - [ ] Do not write code in sketch. Signature of one interface = OK when it is extension point.
 - [ ] Do not keep sketch as doc in repo. Tree + module comments carry design after build.
-- [ ] Do not sketch for small fix that touches one function.
 
 ## Checklist
 
@@ -138,4 +139,4 @@ DO draw again UNTIL gate passes OR 3 rounds done.
 - [ ] Extension point named, or "none"
 - [ ] Existing code reshaped, no bandage
 - [ ] Unknowns listed as yes/no questions
-- [ ] Gate passed, review done before code
+- [ ] Gate passed, sketch reviewed before code IF reviewer available

@@ -10,7 +10,7 @@ Job: drive small fn into existence + catch immediate regression during TDD. IF m
 
 ## Where unit tests live
 
-**Inline. Next to code.** NEVER `tests/unit/`. That folder convention = only for contract, integration, fitness. Unit lives with code → delete with code.
+Inline, next to code. Unit lives with code → delete with code.
 
 ## What to unit test
 
@@ -38,7 +38,7 @@ Mock = wrong layer. IF you use mock library or hand-rolled fake, THEN you unit-t
 ## Removal criteria — delete when ALL true
 
 - [ ] Module covered by contract test (seam tested) OR integration test (outside-world path tested)
-- [ ] Logic stable (>2 weeks unchanged)
+- [ ] Logic stable: `git log` shows no change for >2 weeks
 - [ ] Test was scaffolding for TDD. It does not assert load-bearing invariant
 - [ ] Removal does not reduce signal — other tests still detect refactor
 

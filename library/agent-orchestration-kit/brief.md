@@ -2,7 +2,7 @@
 
 Sibling file of `agent-orchestration-kit/SKILL.md`. Rules for each brief that you write for an agent, by its model and effort. Numbers in brackets = `agent-orchestration-kit/sources.md`.
 
-Each model reads brief in different way. Effort changes where agent stops. Fit brief to both. Wrong words cost tokens, or agent stops early.
+Fit brief to model and effort: wrong words cost tokens, or agent stops early.
 
 ## Words
 
@@ -19,7 +19,7 @@ Each model reads brief in different way. Effort changes where agent stops. Fit b
 | `frontier` | Opus 5.5 | `agent-orchestration-kit/opus.md` |
 | `frontier`, top | Fable 5.2 | `agent-orchestration-kit/fable.md` |
 
-Each agent: use model file of its model. Its effort = effort that its definition gives, ELSE `medium`.
+Each agent: use model file of its model. Its effort = effort that its definition gives, ELSE default effort of vendor (`agent-orchestration-kit/routing.md`). Model with no model file (Codex, Antigravity models): apply `## Each brief` + `## Venues` of `agent-orchestration-kit/routing.md`.
 
 ## Procedure
 
@@ -27,12 +27,12 @@ Each agent: use model file of its model. Its effort = effort that its definition
 2. Read model file of that model IN FULL. One read for each model, not for each brief.
 3. Write brief in form that your workflow gives.
 4. Apply `## Each brief`.
-5. Add brief text that model file gives for that effort. Add no other brief text of that file.
+5. Add brief text that model file gives for that effort and for each case of task that it names (no person, web search, ideas only). Add no other brief text of that file.
 6. Read brief again. Remove each line that `## Each brief` or `Do not` of model file forbids.
 
 ## Each brief
 
-All models.
+All models. Gemini: state negative constraints also. Think-word lines below do not apply to Gemini [52].
 
 - [ ] Give whole task in one brief: outcome, reason, scope, limits.
 - [ ] Define done: evidence that agent must show. Say when agent must stop and ask.
@@ -63,7 +63,7 @@ What effort changes [44]. Model file gives brief text.
 | `xhigh`, `max` | Agent does extra review rounds. | Limit on rounds, as model file says. |
 
 - [ ] Effort changes thinking, not length of reply. IF you want short reply, THEN say length in brief.
-- [ ] IF work is too hard for agent, THEN do not add words to brief. First give agent way to test its work. Then report to your caller that role needs higher effort.
+- [ ] IF work is too hard for agent, THEN do not add words to brief. Apply failure rule of `## Brief by tier` in `agent-orchestration-kit/SKILL.md`.
 
 ## Refusal
 

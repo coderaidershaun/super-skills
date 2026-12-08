@@ -14,7 +14,7 @@ Facts first. No advice in this step.
 ## 1.2 Baseline
 
 - [ ] Record `git rev-parse HEAD` + `git status --short`.
-- [ ] Run build, lint, fmt check, doc, tests. Record each result. Rust form: read `audit-architecture-kit/rust.md`.
+- [ ] Run build, lint, format check, doc build, tests: each check that repo has. Record each result. Rust form: read `audit-architecture-kit/rust.md`.
 - [ ] IF build is red, THEN stop. Report. Change nothing.
 - [ ] Never run ignored tests or tests that spend money.
 
@@ -36,12 +36,12 @@ Questions to ask:
 4. Which files hold two topics? Give line ranges for each topic.
 5. What is dead: template code, items with no caller, items that only their own test uses?
 6. What hidden behavior exists? See the table in `code-file-layout`, section MOVE (`code-file-layout/move.md`).
-7. Which inline tests exist, and which private items does each one use?
+7. Which tests reach private items (Rust inline tests, same-package tests), and which items does each one use?
 8. Which state lives longer than one call? Give holder + each module that writes it.
 9. Where does code wait, lock, spawn, or cross thread, process, or network?
 10. Which files did the commit that added the last unit of growth change? (Skip when growth = "none".)
 
-CAUTION: Do not edit files while the explore agent reads them. Wait for its report.
+IF you cannot dispatch a subagent, THEN answer the questions yourself. Facts only.
 
 ## 1.5 Shape
 
@@ -57,8 +57,8 @@ Facts only. Use answers 8-10 of 1.4.
 Mark each signal that is true. Give file:line for each.
 
 - [ ] To understand one concept, reader opens many small modules.
-- [ ] Tree does not tell jobs of crate. Folder rule is broken.
-- [ ] Module is shallow. Apply deletion test.
+- [ ] Tree does not tell jobs of package. Folder rule is broken.
+- [ ] Module is shallow. Apply deletion test, in thought.
 - [ ] Cycle between modules. Type lives in module that does not own it.
 - [ ] One file holds two topics: types + calls, rule + I/O.
 - [ ] Shared data module imports job module.

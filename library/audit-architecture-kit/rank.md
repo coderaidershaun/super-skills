@@ -25,8 +25,8 @@ Rules:
 - [ ] IF growth = "none", THEN no new seam, trait, or generic for growth.
 - [ ] IF candidate conflicts with warning comment or fitness function, THEN list it only when friction is large. Mark it: "contradicts warning at src/feed.rs:42, open again because …".
 - [ ] One run = one kind. Join move candidates into one run. Never mix move + redesign.
-- [ ] IF scope has move candidates + redesign candidates, THEN do move first. Clean tree makes redesign small.
-- [ ] Pick top candidate yourself. IF tie between top 2 or 3, THEN get second opinion, then decide.
+- [ ] IF scope has move candidates + redesign candidates, THEN chosen candidate = joined move candidates. Clean tree makes redesign small. List top redesign candidate as next run.
+- [ ] ELSE pick top candidate yourself. IF tie between top 2 or 3, THEN get second opinion, then decide.
 - [ ] Keep list of candidates not taken, each with one-line reason. It goes in report.
 
 ## ERGONOMICS CHECK
@@ -40,4 +40,4 @@ Each candidate must answer all. IF one answer is bad, THEN think again before yo
 | Does each name match word in code or domain word from task? | Yes |
 | Is autocomplete list at interface easier to read? | Yes |
 | Does error reach caller with context? | Yes |
-| Can reader name jobs of crate from tree alone? | Yes |
+| Can reader name jobs of package from tree alone? | Yes |

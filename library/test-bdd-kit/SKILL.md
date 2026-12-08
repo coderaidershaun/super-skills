@@ -1,8 +1,8 @@
 ---
 name: test-bdd-kit
 description: >
-  This skill gives behavior-driven development: Given/When/Then scenarios from
-  the request, written before code, each one an outside-in acceptance test.
+  Behavior-driven development: Given/When/Then scenarios from the request,
+  written before code, each one an outside-in acceptance test.
 when_to_use: >
   Use when a feature or fix has behavior that a user or caller can see, or the
   user says "BDD", "behavior-driven", "Given When Then", "Gherkin",
@@ -60,7 +60,7 @@ Behavior first. Scenario says what user sees. Code comes after. Test proves scen
 2. FOR EACH behavior: write 1 rule line + its scenarios. Cover happy path, each edge, each failure that request names or implies.
 3. IF person is available, THEN show scenarios before code. DO correct UNTIL person agrees OR 3 rounds done.
 4. FOR EACH scenario, in order of value:
-    1. Write acceptance test. Run it. It must fail for right reason (behavior missing, not compile error in test).
+    1. Write acceptance test. Run it. It must fail for right reason: behavior missing. IF it fails on compile error because entry point is missing, THEN add entry point with body that fails (`todo!()`, `throw`). Run again.
     2. Build code under it test-first (`test-tdd`).
     3. Run acceptance test UNTIL it passes.
     4. Run all tests. IF one fails, THEN correct before next scenario.
@@ -74,7 +74,7 @@ IF a flow's order or time matters, or the failure table has a RESET, RETRY or HA
 
 - [ ] Form: `Given …`, `When …`, `Then …`. `And` continues the step above it.
 - [ ] One `When` per scenario. IF there are two actions, THEN write two scenarios.
-- [ ] `Then` names outcome that actor sees. Never internal state, private field, log line, or call count.
+- [ ] `Then` names outcome that actor sees. Never internal state, private field, log line, or call count. Exception: trace scenario. Its steps are events at public interface of modules (`test-bdd-kit/traces.md`).
 - [ ] Declarative, not imperative: "When user places order", not "When user clicks button 3".
 - [ ] Concrete values: "Given balance is 100 USD". Not "Given some balance".
 - [ ] Each scenario stands alone. No scenario needs state from another scenario.
@@ -85,7 +85,7 @@ IF a flow's order or time matters, or the failure table has a RESET, RETRY or HA
 
 ## Where scenarios live
 
-- [ ] IF repo has a plan (e.g. `plan.md`) for this work, THEN write scenarios there, before code.
+- [ ] IF repo has a plan (e.g. `plan.md`) for this work, THEN write scenarios there, before code. ELSE give them in your reply to caller or person, before code. Make no new doc file.
 - [ ] After build, acceptance tests carry scenarios. Never keep second copy in a doc.
 - [ ] IF repo already has `.feature` files + runner, THEN add scenarios there. ELSE write plain tests with Given/When/Then steps as helper functions (language file).
 - [ ] Do not add Gherkin runner as new dependency unless person asks.

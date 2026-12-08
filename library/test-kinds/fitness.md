@@ -20,13 +20,13 @@ ALL must be true:
 
 1. **Architectural invariant** — property over input space, not single-input edge case
 2. **Deterministic** — given inputs, output same (property test needs determinism)
-3. **Failure = silent corruption** — not loud crash (loud crash → unit catches it)
+3. **Failure = silent corruption** — not loud crash (any test catches a loud crash)
 4. **Critical to product trust** — "we'd lose customers if this broke" tier
 5. **Refactor-proof** — invariant survives any reasonable impl change
 
 IF any fail, THEN not fitness. Can be contract or integration.
 
-## Examples for this domain
+## Examples (trading app)
 
 - **Orderbook reconstruction:** snapshot + N updates = state after streaming N updates from snapshot. Any input order. Any update set.
 - **Money conservation:** sum(account_balances_after) == sum(account_balances_before) for any internal transfer.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The library holds 26 skills, 20 atoms and 6 molecules, renamed to `<domain>-<subject>[-<language or tool>]`, where the prefix names the category and a molecule ends in `-kit` (for example `code-tdd` is `test-tdd`, `code-essentials` is `code-essentials-kit`, `gap-ts` is `code-safety-ts`). Old names no longer resolve. Merges: `agent-prompting` into `agent-orchestration-kit`, `simplify` into `write-clearly`, the four `code-tests-*` skills into `test-kinds`, `code-validation-plan` into `test-bdd-kit`. Sister lists, rex roles and reply codes, and the module-comment form (the harness writes that comment) are gone from the skills.
+- Six reviewers challenged every skill: 75 major fixes, among them a read-only gap in round 2 of `review-adversarial`, macOS `grep` sweeps that always found nothing, a real-funds test filter that could start a second test, a scheduler setting in `perf-latency` that could hang a host, a check that a dependency name is a real package, and Mermaid syntax that did not render.
 - Every skill is an atom or a molecule. `check` rule M15: a header links to at most 3 skills, each an atom. Rule B6: a skill named in a code span of the text is one that the header links to in `requires` or `open_when`. Vocabulary version 3 adds the category `writing`.
 - `search` items carry `path` (`<skill>/SKILL.md` under the `dir` of `ingest`), `layer` and `links`, in place of the `skill://` url, and a keyword match quotes its need. `describe` answers `path` too. No answer holds a sha256 unless the call sets `keep_hashes`.
 - `ingest` answers the absolute `path` of each file, takes `languages` on an item, and has no file count limit: its one limit is the 10,000 bytes of its answer, and a refusal says how many files fit.

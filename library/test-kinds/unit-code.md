@@ -28,7 +28,7 @@ No:
 
 ## No mocks
 
-IF you use `mockall`, `mockito`, or hand-rolled fake, THEN you unit-test what belongs in contract or integration test.
+IF you use `mockall`, an HTTP stub server, or hand-rolled fake, THEN you unit-test what belongs in contract or integration test.
 
 ```rust
 // bad — mocked DB in unit test. Wrong layer.
@@ -101,4 +101,3 @@ pub fn parse_iso8601(s: &str) -> Result<DateTime<Utc>, ParseError> { ... }
 ## Checklist
 
 - [ ] Test lives `#[cfg(test)] mod tests` inline, NOT `tests/unit/`
-- [ ] `unwrap()` only inside test bodies (fine here, `#[cfg(test)]`-scoped)

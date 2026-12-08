@@ -16,7 +16,7 @@ Rust: read `perf-latency/measurement/counters-code.md`, section `Rust forms`.
 - [ ] Function of a few ns: bench it first with a benchmark harness: a warm-loop average, never the tail. Then probe it in place.
 - [ ] Time an empty region with your probe. IF probe cost > 1/10 of work, THEN time a batch of N calls and divide.
 - [ ] Chain each output of a batch into the next input: independent calls overlap and give throughput, not latency. Vary inputs, or predictor and caches learn one.
-- [ ] IF you build the timing harness, THEN read `perf-latency/measure-code.md`.
+- [ ] IF you build the timing harness, THEN read `perf-latency/measure.md`, section `Harness method`.
 
 ## Rules
 

@@ -73,7 +73,6 @@ Lead splits work. Workers run in parallel, each in own context. Lead combines re
     - Opus 4 lead + Sonnet 4 workers beat one Opus 4 agent by 90.2% on research eval. Token use explained 80% of variance [5].
     - +80.9% on decomposable finance task. -39 to -70% on sequential planning [15, 16].
     - At equal compute, one agent matches or beats many [17, 18].
-- Rules: each writer gets own worktree. Lead that fans out also fans in. Workers get paths.
 
 ## 7. Planner-executor
 

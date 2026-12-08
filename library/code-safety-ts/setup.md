@@ -1,10 +1,13 @@
 # TypeScript Gap — Setup
 
-Exact compiler + lint settings for rule 1 of `code-safety-ts`. Each TypeScript package in repo uses all of them.
+Exact compiler + lint settings for rule 1 of `code-safety-ts`.
+
+- [ ] New package: use all of them.
+- [ ] Existing package: add a flag only when the task asks for it. One flag at a time. DO fix errors UNTIL type check passes OR 3 rounds done. IF not done, THEN remove that flag + report error count.
 
 ## Compiler
 
-`tsconfig.json` has these `compilerOptions`. Never set one of them to a weaker value.
+`tsconfig.json` has these `compilerOptions`. Never set one of them to a weaker value, except as below.
 
 ```json
 {
@@ -41,6 +44,12 @@ Exact compiler + lint settings for rule 1 of `code-safety-ts`. Each TypeScript p
 | `noUnusedLocals`, `noUnusedParameters` | Compiler warns on unused names. |
 | `target: ES2022` | `bigint` literals and `Error` `cause` exist. |
 
+Exceptions:
+
+- [ ] `verbatimModuleSyntax`: IF package emits CommonJS (`"module": "commonjs"`), THEN leave it off. With CommonJS output it rejects each `import` line.
+- [ ] `skipLibCheck`: IF errors come only from type files of dependencies that you cannot change, THEN set `true` + write `SMELL` flag comment beside it in `tsconfig.json`.
+- [ ] `target`: IF runtime is older than ES2022, THEN set target of runtime + report it.
+
 ## Lint
 
 Use `typescript-eslint` with type information (`strictTypeChecked` + `stylisticTypeChecked` presets). These rules stay at `error`:
@@ -65,4 +74,4 @@ IF you must turn off a rule for one line, THEN use `// eslint-disable-next-line 
 
 ## Gate
 
-Type check + lint run in repo checks (git hooks), same as Rust checks. Zero errors to commit.
+IF repo has git hooks or CI checks, THEN add type check + lint to them. Zero errors to commit.

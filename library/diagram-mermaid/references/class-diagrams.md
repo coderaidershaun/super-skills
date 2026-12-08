@@ -80,11 +80,11 @@ classDiagram
 ```
 
 ### Dependency (`<..`)
-One class depends on another, often as parameter or local variable.
+One class depends on another, often as parameter or local variable. Arrow points to class that is used.
 
 ```mermaid
 classDiagram
-    OrderProcessor <.. PaymentGateway
+    OrderProcessor ..> PaymentGateway
 ```
 
 ### Realization/Implementation (`<|..`)
@@ -159,7 +159,7 @@ classDiagram
         <<abstract>>
         +int x
         +int y
-        +draw()* abstract
+        +draw()*
         +move(x, y)
     }
 
@@ -176,8 +176,10 @@ classDiagram
         +get(index: int) T
     }
 
-    List~String~ <-- StringProcessor
+    List <-- StringProcessor
 ```
+
+In a relationship line, write class name with no `~T~`.
 
 ## Comprehensive Example: E-Commerce Domain
 
@@ -252,50 +254,6 @@ classDiagram
     Order --> OrderStatus
 ```
 
-## Domain-Driven Design Patterns
-
-### Entities
-```mermaid
-classDiagram
-    class User {
-        <<entity>>
-        -UUID id
-        +String email
-        +String name
-    }
-```
-
-### Value Objects
-```mermaid
-classDiagram
-    class Money {
-        <<value object>>
-        +Decimal amount
-        +String currency
-        +add(other: Money) Money
-    }
-
-    class Address {
-        <<value object>>
-        +String street
-        +String city
-        +String postalCode
-    }
-```
-
-### Aggregates
-```mermaid
-classDiagram
-    class Order {
-        <<aggregate root>>
-        -UUID id
-        +addLineItem(item)
-        +removeLineItem(item)
-    }
-
-    Order *-- LineItem
-```
-
 ## Tips for Effective Class Diagrams
 
 1. **Start with core entities** - Add attributes and methods incrementally
@@ -304,58 +262,3 @@ classDiagram
 4. **Add multiplicity** - Clarifies how many instances participate
 5. **Group related classes** - Use notes or visual proximity
 6. **Document invariants** - Use notes to explain business rules
-
-## Common Patterns
-
-### Repository Pattern
-```mermaid
-classDiagram
-    class IRepository~T~ {
-        <<interface>>
-        +save(entity: T)
-        +findById(id: UUID) T
-        +delete(entity: T)
-    }
-
-    class UserRepository {
-        +findByEmail(email: String) User
-    }
-
-    IRepository~User~ <|.. UserRepository
-```
-
-### Factory Pattern
-```mermaid
-classDiagram
-    class ShapeFactory {
-        +createShape(type: String) Shape
-    }
-
-    class Shape {
-        <<abstract>>
-        +draw()*
-    }
-
-    ShapeFactory ..> Shape : creates
-    Shape <|-- Circle
-    Shape <|-- Rectangle
-```
-
-### Strategy Pattern
-```mermaid
-classDiagram
-    class PaymentProcessor {
-        -PaymentStrategy strategy
-        +setStrategy(strategy: PaymentStrategy)
-        +processPayment(amount: Decimal)
-    }
-
-    class PaymentStrategy {
-        <<interface>>
-        +pay(amount: Decimal)*
-    }
-
-    PaymentStrategy <|.. CreditCardPayment
-    PaymentStrategy <|.. PayPalPayment
-    PaymentProcessor --> PaymentStrategy
-```

@@ -24,8 +24,6 @@ Run: `cargo test --test contract`.
 
 - IF you use `mockall` on module that you own, THEN wrong tool. Use real one.
 
-IF you write a contract test and want its shape, THEN read Examples below: real impls vs mocked impl, and one full test file.
-
 ## Pattern: one test per outcome shape
 
 - Happy path (Ok variant)

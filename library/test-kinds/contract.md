@@ -11,7 +11,7 @@ Seam = stable module-to-module interface inside codebase. Contract test = "if A 
 ## What is a seam
 
 - Stable interface between two modules
-- Examples in this domain: `OrderBook → Strategy`, `Strategy → Risk`, `Risk → Executor`, `MarketData → OrderBook`
+- Examples (trading app): `OrderBook → Strategy`, `Strategy → Risk`, `Risk → Executor`, `MarketData → OrderBook`
 - BOTH sides = real impls in binary. Not external. Not mocked.
 - Contract = method signature + error variants + ordering guarantees + invariants that seam promised
 
@@ -26,7 +26,7 @@ IF interface unstable, THEN too early for contract test. Wait for shape.
 - Real `OrderBook`. Real `Strategy`. They are the seam.
 - Stub network, clock, FS — anything OUTSIDE codebase.
 - IF you mock module that codebase owns, THEN switch to real impl.
-- IF you mock network, THEN stub it (contract) or hit it real (integration).
+- Network: stub it here. Real network = integration test.
 
 ## What contract tests catch
 

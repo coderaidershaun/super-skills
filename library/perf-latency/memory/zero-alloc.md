@@ -10,6 +10,7 @@ Rust: read `perf-latency/memory/zero-alloc-code.md`, section `Rust forms`.
 - Spike each time a vector or map grows.
 - First-touch spikes after a large zeroed or reserved allocation.
 - Spike when an array of shared pointers clears or the last shared pointer drops.
+- Pauses in a garbage-collected runtime that grow with allocation rate.
 - "Does this hotpath allocate?"
 
 ## Confirm
@@ -29,6 +30,7 @@ Hidden allocations. None on the hotpath:
 - [ ] New string, string formatting, conversion to string, collect into a new container, boxed closure.
 - [ ] Boxed error types. Use an error enum with plain copyable fields.
 - [ ] Frees: drop of a heap box, array, string, last shared pointer. Clear of an array of shared pointers = one free per element.
+- [ ] Garbage-collected runtime: each allocation adds work to a later collection pause, on any thread. Same rules: allocate at start, reuse.
 
 Startup:
 

@@ -116,4 +116,4 @@ Rust: read `perf-latency/rust.md`.
 - [ ] Hotpath never waits for slow path. Bridge = SPSC ring buffer. Ring full: drop event, count drop.
 - [ ] Pay hotpath costs at start: pin thread, then allocate, pre-fault, build rings, prove core quiet.
 - [ ] Change one thing, then measure again.
-- [ ] Measure release builds, with full link-time optimization.
+- [ ] Measure optimized release builds, with full link-time optimization where the toolchain has it.

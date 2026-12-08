@@ -125,11 +125,11 @@ Owner rule: no study tests it.
 | `mid` | Above + exact scope: files it owns, files it does not touch. "Give ideas and stop" IF you want ideas only [42]. | Steps, IF model can choose method |
 | `small` | Above + one job, output form, ordered steps where order matters, check to run [43] | Design decisions. Judgment where error is hard to see. |
 
-- [ ] Frontier agent at `low` or `medium` effort, OR with no person present: add finish or stops text of its model file (`agent-orchestration-kit/brief.md`) [40, 41].
+- [ ] Each Claude agent: add brief text that its model file gives for its effort and for a run with no person (`agent-orchestration-kit/brief.md`) [40, 41, 42, 43].
 - [ ] Codex or Antigravity: add venue lines (`agent-orchestration-kit/routing.md`, `## Venues`).
 - [ ] Check in code beats rule in words: script, test, schema [14].
-- [ ] Meters: IF venue shows them, keep them on. Give Opus elapsed time [41]. Give Fable no token budget [40].
-- [ ] IF agent fails job, THEN first give it a check or concrete case [47, 51]. IF it fails again, THEN raise tier IF job needs more judgment, ELSE raise effort.
+- [ ] Meters: IF venue shows them, keep them on [1].
+- [ ] IF agent fails job, THEN first give it a check or concrete case [47, 51]. IF it fails again, THEN raise tier IF job needs more judgment, ELSE raise effort. IF it fails after that, THEN stop. Report job + each failure to caller. Owner rule.
 - [ ] Do not add brief harness to frontier agent after one bad run. Change task, scope, or done evidence. Owner rule.
 
 ## Rules

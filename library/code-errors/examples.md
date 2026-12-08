@@ -9,17 +9,17 @@ Rules for each example are in `code-errors/rust.md`, under the same heading.
 ```rust
 #[derive(thiserror::Error, Debug)]
 pub enum ConfigError {
-    #[error("config file not found: {path}")]
+    #[error("config file not found: {}", .path.display())]
     NotFound { path: PathBuf },
 
-    #[error("config file unreadable at {path}")]
+    #[error("config file unreadable at {}", .path.display())]
     Read {
         path: PathBuf,
         #[source]
         source: std::io::Error,
     },
 
-    #[error("config parse failed at {path} line {line}")]
+    #[error("config parse failed at {} line {line}", .path.display())]
     Parse {
         path: PathBuf,
         line: usize,
@@ -68,7 +68,7 @@ pub enum DbError {
 use anyhow::{Context, Result, bail};
 
 fn main() -> Result<()> {
-    let cfg = load_config("./config.toml")
+    let cfg = load_config("./config.json")
         .context("failed to load config at startup")?;
 
     if cfg.workers == 0 {
@@ -95,7 +95,7 @@ fs::read_to_string(&path)
 serde_json::from_str(&s)
     .map_err(|source| ConfigError::Parse {
         path: path.clone(),
-        line: 0,  // serde doesn't expose, document
+        line: source.line(),  // read before `source` moves into the field below
         source,
     })?;
 ```
@@ -125,6 +125,6 @@ let parsed = parsed?;  // first err short-circuits
 /// # Errors
 /// - [`ConfigError::NotFound`] if `path` does not exist
 /// - [`ConfigError::Read`] for IO errors during read
-/// - [`ConfigError::Parse`] for malformed TOML/JSON
+/// - [`ConfigError::Parse`] for malformed JSON
 pub fn load(path: &Path) -> Result<Config, ConfigError>
 ```

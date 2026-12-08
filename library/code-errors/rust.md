@@ -27,7 +27,7 @@ Pattern: one enum per module/concept. Example `ConfigError`: read `code-errors/e
 
 `#[from]` = derive `From<inner>`. `?` operator works. No manual `.map_err`.
 
-**Caveat:** `#[from]` works only IF variant has *exactly one* unnamed field. IF multiple, THEN use `#[source]` + manual `.map_err(...)?`.
+**Caveat:** `#[from]` works only IF variant has no field but the source (plus optional backtrace). IF variant carries more (path, line), THEN use `#[source]` + manual `.map_err(...)?`.
 
 ### Transparent wrap
 
@@ -37,7 +37,7 @@ Pattern: one enum per module/concept. Example `ConfigError`: read `code-errors/e
 
 ### Rules
 
-- **`.context("...")` on every `?`.** Build trace. No bare `?` in bin.
+- **`.context("...")` on `?` where caller adds new info.** No bare `?` on outside call (file, network, parse) in bin.
 - **`bail!` for early Err.** Not `return Err(anyhow!(...))`.
 - **`anyhow!("msg")` for ad-hoc.** No type definition necessary.
 - **Never `anyhow::Error` in lib pub API.** Caller stuck.
@@ -46,6 +46,8 @@ Pattern: one enum per module/concept. Example `ConfigError`: read `code-errors/e
 ## Error messages — habitability
 
 Bad: `#[error("Error: Failed to do thing.")]`. Good: `#[error("failed to bind tcp listener on {addr}")]`.
+
+`PathBuf` + `Path` have no `Display`. Write `#[error("... {}", .path.display())]`, not `{path}`: that does not compile.
 
 ## panic vs Result — decision
 
@@ -91,12 +93,12 @@ Do not migrate `main.rs` itself. anyhow stays there.
 
 Example: read `code-errors/examples.md`, section "Doc comments on errors".
 
-`# Errors` section = required on pub fns that return Result. Lints catch missing.
+`# Errors` section = required on pub fns that return Result. Lint `clippy::missing_errors_doc` (pedantic, off by default) catches missing IF repo turns it on.
 
 ## Checklist
 
 - [ ] Lib code uses `thiserror`, not `anyhow`, not `Box<dyn Error>`
-- [ ] Bin/main uses `anyhow` w/ `.context()` on every `?`
+- [ ] Bin/main uses `anyhow` w/ `.context()` on outside calls
 - [ ] `#[error(...)]` lowercase, no period, concrete
 - [ ] `#[source]` or `#[from]` for chain
 - [ ] No `.unwrap()` outside `#[cfg(test)]`

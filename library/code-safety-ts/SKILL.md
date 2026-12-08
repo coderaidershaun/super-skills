@@ -38,7 +38,6 @@ Each rule below closes one gap. IF a rule and a code rulebook disagree, THEN thi
 
 | Term | Meaning |
 | --- | --- |
-| Gap | Protection that Rust gives by default and TypeScript does not. |
 | Unchecked cast | `as T`, `<T>x`, or `x!` on value that code did not prove is `T`. |
 | Loose promise | Promise that code does not `await`, return, or give `.catch`. |
 | Boundary | Place where data comes in from outside: JSON, file, env, network, process. |
@@ -58,11 +57,8 @@ Each rule below closes one gap. IF a rule and a code rulebook disagree, THEN thi
 
 ### 1. Strict compiler
 
-Rust: compiler refuses unsound code. No flag turns this off.
-TypeScript: default compiler lets many unsound forms pass.
-
-- [ ] Use every flag in `code-safety-ts/setup.md`.
-- [ ] Type check = `tsc --noEmit` with zero errors. Lint = zero errors.
+- [ ] New package: use every flag in `code-safety-ts/setup.md`.
+- [ ] Existing package that lacks flags: do not add them in a task about other work. Write new code so it passes them. Report the missing flags as a finding.
 - [ ] Never write `// @ts-ignore` or `// @ts-nocheck`.
 - [ ] IF a type error is wrong and you cannot fix type, THEN write `// @ts-expect-error <reason>`. Add `SMELL` flag comment.
 
@@ -83,11 +79,12 @@ const cfg = JSON.parse(text) as Config;
 const cfg: Result<Config, ParseError> = parseConfig(JSON.parse(text) as unknown);
 ```
 
+`JSON.parse` throws `SyntaxError` on bad text. At boundary, catch it + return typed error.
+
 - [ ] Data at boundary = `unknown`. Validate it with schema (for example `zod`) or type guard. Then use typed value.
 - [ ] No `as T` on unknown data. `as const` is OK.
 - [ ] No non-null assertion `x!`. Prove value with `if` or narrow it.
 - [ ] Type guard (`x is T`) must test each field that type promises.
-- [ ] Use `unknown`, not `any`, in generic code.
 
 ### 3. `null` and `undefined` by type
 
@@ -133,7 +130,6 @@ function assertNever(x: never): never { throw new Error(`unhandled: ${JSON.strin
 
 - [ ] Model each variant as discriminated union with literal `kind` field. Not `enum`.
 - [ ] Each `switch` on union has `default` that calls `assertNever`.
-- [ ] Lint rule `switch-exhaustiveness-check` stays on.
 
 ### 5. Errors as typed values
 
@@ -185,7 +181,6 @@ void send(msg).catch((e: unknown) => report(new SendError(msg.id, { cause: e }))
 ```
 
 - [ ] Each promise: `await` it, return it, or give it `.catch` that handles error.
-- [ ] Lint rules `no-floating-promises` + `no-misused-promises` stay on.
 - [ ] Use `Promise.allSettled` IF one failure must not hide others. ELSE use `Promise.all`.
 - [ ] No `async` function as callback where caller ignores promise (`forEach`, event handler) unless it has own `.catch`.
 
@@ -200,11 +195,10 @@ fn total(items: &[Item]) -> u64
 TypeScript: everything is mutable unless you say `readonly`.
 
 ```ts
-function total(items: readonly Item[]): bigint
+function total(items: readonly Item[]): number
 type Item = { readonly id: string; readonly qty: number };
 ```
 
-- [ ] Use `const`. Use `let` only when value changes.
 - [ ] Fields of type + parameters of array type = `readonly` unless code mutates them.
 - [ ] Use `ReadonlyArray`, `ReadonlyMap`, `ReadonlySet`, `Readonly<T>` for shared data.
 - [ ] Mutable state stays in one owner. Owner returns `readonly` view.
@@ -246,6 +240,8 @@ const idText: string = "18446744073709551615"; // id from JSON stays text
 
 - [ ] IF integer can pass safe integer (ids, money in minor units, nanoseconds, byte counts, hashes), THEN use `bigint` or text.
 - [ ] At boundary, read such integer as text. Convert with `BigInt(text)`. Never let it pass through `number`.
+- [ ] IF JSON sends such integer as number, THEN `JSON.parse` already lost digits. Use parser that keeps digits (`lossless-json`), or ask producer to send text.
+- [ ] `JSON.stringify` throws on `bigint`. Write `bigint` out as text.
 - [ ] Never mix `bigint` and `number` in math. Convert explicitly.
 - [ ] IF value is `number` integer, THEN test `Number.isSafeInteger` at boundary.
 
@@ -256,4 +252,3 @@ Before you finish TypeScript work:
 - [ ] `tsc --noEmit` = zero errors.
 - [ ] Lint = zero errors, zero disabled rules without `SMELL` flag.
 - [ ] Grep finds no `: any`, `as any`, `@ts-ignore`, `@ts-nocheck`, `catch {}`.
-- [ ] Lint rule `eqeqeq` finds no `==` or `!=`.

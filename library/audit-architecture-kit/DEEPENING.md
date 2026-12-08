@@ -1,37 +1,28 @@
 # Deepening
 
-How to deepen cluster of shallow modules safely, given deps. Vocab from [LANGUAGE.md](LANGUAGE.md) — **module**, **interface**, **seam**, **adapter**.
+How to deepen a cluster of shallow modules safely, given its dependencies. Words (module, interface, seam, adapter) are in `audit-architecture-kit/SKILL.md`.
 
 ## Dependency categories
 
-IF you assess candidate for deepening, THEN classify deps. Category decides how to test deepened module across seam.
+Classify each dependency of candidate. Category decides how to test deepened module across seam.
 
-### 1. In-process
+| Category | Example | Design | Test |
+| --- | --- | --- | --- |
+| 1. In-process | Pure compute, in-memory state, no I/O | Merge modules. No adapter. | Through new interface. |
+| 2. Local stand-in | PGLite for Postgres, in-memory file system | Seam stays internal. No injected interface at external interface. | With stand-in in test suite. |
+| 3. Remote but owned | Own services, internal endpoints | Interface at seam. Deep module owns logic. Transport = adapter (HTTP, gRPC, queue). | In-memory adapter. |
+| 4. True external | Payment, SMS, other vendor | Module takes dependency as injected interface. | Mock adapter. Never the live vendor. |
 
-Pure compute, in-memory state, no I/O. Always deepenable — merge modules, test through new interface direct. No adapter.
-
-### 2. Local-substitutable
-
-Deps w/ local test stand-ins (PGLite for Postgres, in-memory FS). IF stand-in exists, THEN deepenable. Test deepened module w/ stand-in in test suite. Seam internal. No injected interface at module's external interface.
-
-### 3. Remote but owned (Ports & Adapters)
-
-Own programs across a network (microservices, internal endpoints). Define interface at seam. Deep module owns logic. Inject transport as **adapter**. Tests use in-memory adapter. Prod uses HTTP/gRPC/queue adapter.
-
-Recommendation shape: *"Define interface at seam, implement HTTP adapter for prod + in-memory adapter for testing -> logic sits in one deep module even though deployed across network."*
-
-### 4. True external (Mock)
-
-Third-party programs (Stripe, Twilio etc.) that you do not control. Deepened module takes external dep as injected interface. Tests provide mock adapter.
+- [ ] IF category 2 has no stand-in, THEN treat it as category 3.
 
 ## Seam discipline
 
-- **One adapter = hypothetical seam. Two adapters = real seam.** No injected interface unless ≥2 adapters justified (typical: prod + test). Single-adapter seam = indirection.
-- **Internal seams vs external seams.** Deep module can have internal seams (private to impl, used by own tests) + external seam at interface. Do not expose internal seams through interface only because tests use them.
+- [ ] No injected interface unless 2+ adapters exist (typical: production + test).
+- [ ] Internal seam (private, used by own tests) stays private. Do not expose it through interface only because tests use it.
 
-## Testing strategy: replace, do not layer
+## Tests: replace, do not layer
 
-- IF tests at deepened module's interface exist, THEN old unit tests on shallow modules = waste. Delete them.
-- Write new tests at deepened module's interface. **Interface = test surface.**
-- Tests assert on observable outcomes through interface, not internal state.
-- Tests survive internal refactors — describe behavior, not impl. IF test must change when impl changes, THEN it tests past interface.
+- [ ] Write new tests at interface of deepened module. They assert on outcomes the caller sees, not on internal state.
+- [ ] IF new interface tests cover each behavior that an old test of a shallow module asserts, THEN brief can delete that old test. ELSE keep it.
+- [ ] Never delete a test in a move run.
+- [ ] IF a test must change when implementation changes, THEN it tests past interface.

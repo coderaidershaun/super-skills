@@ -27,16 +27,20 @@ Rust: read `code-errors/rust.md` and `code-errors/examples.md`.
 
 Each rule states intent. Apply it in idiom of your language. IF language lacks Rust feature that a rule relies on, THEN obey gap skill of that language: skill for what Rust gives by default and that language does not.
 
-These rules HARD. No compromise. Every error in this repo obey them.
+## Words
+
+| Term | Meaning |
+| --- | --- |
+| Typed error | Error type or kind that caller can match with no text parse: enum, error class, sentinel value. |
+| Context error | Dynamic error that collects context lines. Caller only prints it. |
+| Recoverable error | Error that caller can handle: `Result`, Go `error` value, or exception in Python or TypeScript. |
+| Crash | Stop on bug: panic, assert, unreachable. |
 
 ## Iron rule
 
 **Library / shared module → typed errors. Binary entrypoint → context errors. Default typed.**
 
-Why split:
-- **Typed error** = enum of errors. Caller pattern-match. Public API contract.
-- **Context error** = dynamic error w/ context. Caller does not care. Propagate + print.
-- **Lib give caller choice.** Bin make end-user choice (only exit).
+Library gives caller choice: match + recover. Binary makes end-user choice: print + exit.
 
 Wrong default = untyped error in lib API. Forbidden. Caller cannot match. Cannot recover. Cannot compose.
 
@@ -65,7 +69,7 @@ Pattern: one error type per module/concept.
 
 ### Rules
 
-- **Context each time error passes up.** Build trace. No bare pass-up in bin.
+- **Add context at each layer that knows something new:** what it tried, which value. No bare pass-up of error with no context in application code.
 - **Never context error in lib pub API.** Caller stuck.
 - **Downcast rare.** IF you often downcast to specific error, THEN switch to typed errors.
 
@@ -78,11 +82,10 @@ Errors carry context. Reader 2am, paged, must fix.
 - **Concrete value seen.** "expected u32, got -1" > "invalid input".
 - **What code tried.** "failed to read /etc/foo.toml" > "read failed".
 - **Actionable next step (when known).** "missing field `port`. Add `port = 8080` to [server] section." > "missing field".
-- **No "Error:" prefix.** Caller add it. You write the noun.
-- **No trailing period.** Display chain re-format. Period collide.
-- **Lowercase first letter.** Composes in chains. Per Rust API guidelines.
+- **No "Error:" prefix.** Caller adds it.
+- **IF language convention says so (Rust, Go), THEN lowercase first letter + no trailing period.** Messages compose in chains. ELSE obey convention of language.
 
-Bad: "Error: Failed to do thing.". Good: "failed to bind tcp listener on {addr}".
+Bad: "Error: Failed to do thing.". Good (Rust, Go): "failed to bind tcp listener on {addr}".
 
 ### Error chain reads top-down
 
@@ -100,8 +103,8 @@ Each layer add specific context. Do not repeat parent.
 |-----------|------|
 | Bug — invariant violated | Crash: panic, unreachable, debug assert |
 | Test setup | Unchecked crash on error |
-| Bad caller input (lib) | Returned typed error |
-| Missing file / network / parse | Returned error |
+| Bad caller input (lib) | Recoverable typed error |
+| Missing file / network / parse | Recoverable error |
 | Initialization that must succeed in `main` | Crash w/ message: WHY this can't fail |
 
 Unchecked crash outside test = code smell. Crash w/ WHY message OK at boundaries.
@@ -109,11 +112,11 @@ Unchecked crash outside test = code smell. Crash w/ WHY message OK at boundaries
 ## Forbidden — fix on sight
 
 - **Untyped error in lib pub API.** Use typed error.
-- **Unchecked crash in non-test code.** Return error, or crash w/ WHY message.
+- **Unchecked crash in non-test code** (unwrap, non-null assertion, ignored error value). Return error, or crash w/ WHY message.
 - **Context error in lib pub fn return.** Bin only.
 - **String-only errors.** No source chain. No match.
 - **Stringly-typed match.** Match on error text. Use variant.
-- **Swallow error.** Return it, or handle it. Log alone is not handle: supervisor acts on its failure class (what system does next: reject, retry, reset, halt). Never silent drop.
+- **Swallow error.** Return it, or handle it: reject input, retry, reset, or stop. Log alone is not handling. Empty catch block = swallow.
 - **Print instead of return.** Library not own stdout.
 - **Text-only catch-all variant.** Forces stringly-typed match. Define variant or wrap concrete.
 
@@ -131,18 +134,18 @@ Do not migrate binary entrypoint itself. Context errors stay there.
 
 ## Doc comments on errors
 
-Doc of each pub fn that returns error = lists its errors. Required.
+Doc of each public function of a library that can fail = lists its errors. Required.
 
 ## Checklist
 
 - [ ] Lib code uses typed errors, not context errors, not untyped errors
 - [ ] Bin/main adds context each time error passes up
 - [ ] Each variant carries values seen + path/source
-- [ ] Error message lowercase, no period, concrete
+- [ ] Error message concrete. Case + period per language convention
 - [ ] Source chained
 - [ ] No unchecked crash outside tests
 - [ ] No string-only errors anywhere
-- [ ] Doc of pub fns lists errors
+- [ ] Doc of public library functions lists errors
 - [ ] Variant names = what failed, not generic
 - [ ] No text-only catch-all
 

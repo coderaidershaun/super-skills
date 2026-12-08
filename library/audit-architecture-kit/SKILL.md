@@ -27,7 +27,6 @@ metadata:
     - { path: explore.md, role: topic, when: "you explore the code in step 1" }
     - { path: grill-self.md, role: topic, when: "you test the chosen candidate in step 3" }
     - { path: INTERFACE-DESIGN.md, role: topic, when: "the candidate changes an interface" }
-    - { path: LANGUAGE.md, role: topic, when: "you need the full definition of a term" }
     - { path: rank.md, role: topic, when: "you rank candidates in step 2" }
     - { path: rust.md, role: language, language: rust }
   open_when:
@@ -75,9 +74,13 @@ Use these exact terms in each suggestion.
 
 Forbidden words: "component", "service", "API", "boundary". Say module, interface, seam.
 
+- [ ] Interface is not the TypeScript `interface` keyword or public methods only. It is each fact that caller must know.
+- [ ] Depth is leverage, not ratio of implementation lines to interface lines.
+- [ ] Adapter names a role at a seam. Implementation names code inside a module.
+
 Three tests:
 
-- [ ] Deletion test: delete module. IF complexity vanishes, THEN module = pass-through. IF complexity comes back in N callers, THEN module earns its place.
+- [ ] Deletion test, in thought: remove module. IF complexity vanishes, THEN module = pass-through. IF complexity comes back in N callers, THEN module earns its place.
 - [ ] Interface = test surface. IF test must go past interface, THEN module has wrong shape.
 - [ ] One adapter = hypothetical seam. Two adapters = real seam. No new seam for one adapter.
 
@@ -96,7 +99,6 @@ Three tests:
 | Step 3, dependencies of candidate | `audit-architecture-kit/DEEPENING.md` |
 | Step 3, IF candidate changes interface | `audit-architecture-kit/INTERFACE-DESIGN.md` |
 | Step 4, each run | `audit-architecture-kit/brief.md` |
-| IF you need full definition of a term in Words | `audit-architecture-kit/LANGUAGE.md` |
 
 Domain language names good seams. Names in code hold domain terms. Priority block holds ranking + Never lines. Warning comments + fitness functions hold decisions that this skill must not open again without cause.
 
@@ -112,9 +114,12 @@ Run alone from start to end. Invocation = permission.
 - [ ] Never assume growth or ranking. IF no source names growth, THEN growth = "none".
 - [ ] Findings, decisions, risks go in final report. Never in question.
 - [ ] IF user sends message during run, THEN message = hard constraint. Add it to brief. Continue. Do not ask user to confirm.
+- [ ] IF message says stop, or gives a different task, THEN obey it. Report what you have.
 - [ ] IF decision is hard, or tie, or load-bearing, THEN get second opinion.
 
 Second opinion: dispatch second subagent. Give it file paths, short list, trade-off. It gives recommendation + reasons. You decide. Second opinion = always subagent, never user.
+
+IF you cannot dispatch a subagent, THEN do its work yourself, one role at a time. Write in report which steps had no subagent.
 
 ## Stop conditions
 
@@ -141,17 +146,13 @@ Final report to user. Lead with what user gets. Full sentences, plain words.
 
 ## SIZE CHECK
 
-- [ ] No code file > 500 lines. No exceptions.
-- [ ] No folder with 1 child.
-- [ ] No candidate that makes either rule fail.
+- [ ] No candidate leaves a code file > 500 lines or a folder with 1 child (rules of `code-file-layout`).
 
 ## Hard rules
 
-- No questions to user. Second opinion = subagent.
-- Facts before advice. Explore agent gives facts only.
-- One run = one kind: move OR redesign.
-- Proof is held by you, outside repo. Brief tells builder to run it after each stage.
-- Flag comments + hidden behavior never change in move.
-- Build nothing. Edit no code. Skill ends with brief. Builder builds.
+- [ ] Facts before advice. Explore agent gives facts only.
+- [ ] One run = one kind: move OR redesign.
+- [ ] Proof is held by you, outside repo. Brief tells builder to run it after each stage.
+- [ ] Flag comments + hidden behavior never change in move.
 
 <!-- Adapted from Matt Pocock [YouTube] -->

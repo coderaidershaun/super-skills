@@ -18,7 +18,7 @@ Scenario: buy
 Yes:
 
 ```gherkin
-Scenario: Market buy fills at best ask
+Scenario: Market buy larger than book depth is rejected
   Given best ask for BTC-USD is 50000 USD for 2 BTC
   And account holds 600000 USD
   When trader places market buy for 10 BTC

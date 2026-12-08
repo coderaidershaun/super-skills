@@ -2,7 +2,7 @@
 
 Sibling file of `write-clearly/shorten.md`. Words, inputs, rules: `write-clearly/shorten.md`.
 
-## Why content fails
+## Why text fails
 
 Three causes. Each stage repairs one.
 
@@ -28,24 +28,24 @@ Write these lines before stage 2. You set them before you see report of test rea
 
 ```
 AUDIENCE: <who reader is + what reader knows>
-MESSAGE: <one sentence: what reader must know at end of content>
+MESSAGE: <one sentence: what reader must know at end of text>
 READER MUST: <what reader must do or decide> | nothing
 POINTS: <max 5 points that carry message, most important first>
 LIMIT: <max words of result>
 ```
 
-- [ ] Content of other writer: read it first. Take lines from it.
-- [ ] No content yet: write lines, then write draft from them. Do not send draft.
-- [ ] IF you cannot write MESSAGE in one sentence, THEN content has no clear message. That is first fault. Decide message. IF only caller can decide, THEN ask caller.
-- [ ] Count words of content. LIMIT comes from that count:
+- [ ] Text of other writer, or result of reframe: read it first. Take lines from it.
+- [ ] No text yet: write lines, then write draft from them. Do not send draft.
+- [ ] IF you cannot write MESSAGE in one sentence, THEN text has no clear message. That is first fault. Decide message. IF only caller can decide, THEN ask caller.
+- [ ] Count words of text. IF text is result of reframe, THEN count words of text before reframe. LIMIT comes from that count:
 
-| Content | LIMIT |
+| Text | LIMIT |
 | --- | --- |
-| Answer, report, or explanation with padding: story of work, repeats, hedges, filler. Usual for text of a model. | Half of words of content. |
-| Shorthand: fragments or notes, no padding. | Words of content + half. |
-| Document where readers find facts (README, plan, design), or code. | Words of content. |
+| Answer, report, or explanation with padding: story of work, repeats, hedges, filler. Usual for text of a model. | Half of words of text. |
+| Shorthand: fragments or notes, no padding. | Words of text + half. |
+| Document where readers find facts (README, plan, design), or code. | Words of text. |
 
-Kind comes from what content is, not from where it is. Report in a file = report.
+Kind comes from what text is, not from where it is. Report in a file = report.
 
 ## Stage 2 — Read
 
@@ -54,13 +54,13 @@ Start test reader as sub-agent of low tier, at effort level `low`. Give it only 
 | Slot | Value |
 | --- | --- |
 | `<AUDIENCE>` | AUDIENCE of stage 1. |
-| `<SOURCE>` | Content in file: `the file <absolute path>`. Draft: `the text between the data tags at the end of this brief`. Then add draft in `<data>` tags after last line of brief. |
+| `<SOURCE>` | Text in file: `the file <absolute path>`. Draft: `the text between the data tags at the end of this brief`. Then add draft in `<data>` tags after last line of brief. |
 
 - [ ] Add nothing to brief: no request, no purpose, no summary, no MESSAGE, no place where you expect gap. Each one hides gaps.
 - [ ] Other tier or level: your choice. Lower tier + lower level = nearer to person who reads one time.
 - [ ] IF you cannot set effort level, THEN start general sub-agent on model of low tier.
-- [ ] IF you cannot start agent, THEN skip stages 2 + 5. Do stage 3 from fault tables. Write `READS: none` in result.
-- [ ] Content that test reader cannot open (web page): first write its text to a file.
+- [ ] IF you cannot start agent, THEN skip stages 2 + 5. Do stage 3 from fault tables. Report `READS: none` to caller.
+- [ ] Text that test reader cannot open (web page): first write it to a file.
 
 Reader brief:
 
@@ -87,30 +87,30 @@ Limits: Change nothing and repair nothing. Do not write the text again. Stop whe
 
 Judge report. It is in final message of test reader, or in file that final message names.
 
-- [ ] Compare MAIN POINT + READER MUST with stage 1. IF they differ, THEN that is top finding: content does not carry message.
+- [ ] Compare MAIN POINT + READER MUST with stage 1. IF they differ, THEN that is top finding: text does not carry message.
 - [ ] READER MUST = `cannot tell`: reader does not know if there is a task. Lead must say it.
-- [ ] Each gap is real by default. Remove it only in 3 cases. Audience knows that term. Content explains it in plain words before that place. Gap only asks for more detail.
-- [ ] 3 or more gaps of one kind = pattern. Repair that kind in all of content, not only at quoted places.
-- [ ] Gap tells where reader stopped. It does not tell that part must stay. Step 1 of stage 3 decides that.
+- [ ] Each gap is real by default. Remove it only in 3 cases. Audience knows that term. Text explains it in plain words before that place. Gap only asks for more detail.
+- [ ] 3 or more gaps of one kind = pattern. Repair that kind in all of text, not only at quoted places.
+- [ ] Gap tells where reader stopped. It does not tell that block must stay. Step 1 of stage 3 decides that.
 
 ## Stage 3 — Rebuild
 
-1. Sort. Part = paragraph, bullet, or section of content. Mark each part KEEP or CUT.
-   - KEEP: reader needs part to understand MESSAGE, or to do READER MUST.
-   - CUT: each other part. Also each SKIP part of report that fails KEEP test.
-   - Gap in CUT part: no repair. Part goes, and gap goes with it.
+1. Sort. Block = paragraph, bullet, or section of text. Mark each block KEEP or CUT.
+   - KEEP: reader needs block to understand MESSAGE, or to do READER MUST.
+   - CUT: each other block. Also each SKIP block of report that fails KEEP test.
+   - Gap in CUT block: no repair. Block goes, and gap goes with it.
    - Document where readers find facts: CUT only repeats, story of work, and hedges. Each fact stays.
-2. Write. Short content (answer, report, explanation): write it new from MESSAGE + POINTS + KEEP parts. Old order is part of fault. Long document, or code: keep structure. IF MAIN POINT was wrong, THEN change structure also.
+2. Write. IF text is result of reframe, THEN keep its parts + order: repair, do not write new. ELSE IF short text (answer, report, explanation), THEN write it new from MESSAGE + POINTS + KEEP blocks: old order is part of fault. ELSE (long document, or code) keep structure. IF MAIN POINT was wrong, THEN change structure also.
 3. Lead: MESSAGE + READER MUST in first 3 sentences. Reader who stops there has message. IF READER MUST = nothing, AND reader can expect a task, THEN say that there is no task.
 4. Path: A = what audience knows now. Z = MESSAGE. Write each step from A to Z in order. Each step uses only A + steps before it.
-5. Repair each gap in KEEP part by its kind:
+5. Repair each gap in KEEP block by its kind:
 
 | Kind | Repair |
 | --- | --- |
 | TERM | Use plain word. IF reader needs term later, THEN keep term + define it at first use. |
 | POINTER | Write thing itself: fact, number, what file does. Remove labels of your session: task ID, "option B", "phase 2". |
 | JUMP | Write missing step. Join it with link word: because, so, but, then. |
-| ORDER | Move part to before its first use. |
+| ORDER | Move block to before its first use. |
 | HEAVY | One idea in each sentence. Max 25 words. |
 | VAGUE | Give fact: what happened, number + unit, one example. No fact: delete claim, or list it as open. |
 
@@ -151,11 +151,11 @@ Then count words of result.
 
 ## Form by kind
 
-| Content | Lead | Body |
+| Text | Lead | Body |
 | --- | --- | --- |
 | Answer or report to person | Result. Then what person must do. | Prose. Detail only on request. |
 | Explanation | Answer in one sentence. | Steps A to Z. One example. |
-| Document: README, plan, design | What it is, who it is for, main point. | Headings to find parts. Each section starts with its point. |
+| Document: README, plan, design | What it is, who it is for, main point. | Headings to find sections. Each section starts with its point. |
 | Instructions | Goal + end state. | Numbered steps. One action each. Warning before its step. |
 | Code | — | Change comments, doc text, and messages only. Comment tells why. |
 | HTML | By kind above. | Change visible text only. Keep markup valid. |
@@ -178,7 +178,7 @@ Rules of round:
 - [ ] HEAVY or VAGUE gap: repair it. No new read for it.
 - [ ] IF 2 rounds done + no pass, THEN stop. List gaps that stay as open.
 
-Last, compare result with content. Each fact, number, name, command, and warning that result keeps must be same.
+Last, compare result with text. Each fact, number, name, command, and warning that result keeps must be same.
 
 ## Result
 
@@ -191,7 +191,7 @@ git ls-files --error-unmatch "<file>"
 git status --porcelain -- "<file>"
 ```
 
-Then tell caller these 4 lines. Values only: no sentence after a value.
+IF target is file, THEN tell caller these 4 lines after the edit. Values only: no sentence after a value.
 
 ```
 RESULT: <path>

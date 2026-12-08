@@ -48,8 +48,8 @@ Second model challenges work. Runner examines each claim. One rebuttal round. On
 ## Rules
 
 - [ ] Runner is never author. Agent that wrote target cannot judge it.
-- [ ] Challenger only reads. Codex: `--sandbox read-only` on each call. Never `workspace-write`, `danger-full-access`, or `--dangerously-bypass-approvals-and-sandbox`.
-- [ ] Never `--full-auto`. Codex CLI removed it in version 0.147.
+- [ ] Challenger only reads. Codex: `--sandbox read-only` on round 1, `-c sandbox_mode="read-only"` on round 2 (`resume` has no `--sandbox` flag).
+- [ ] Never give Codex `workspace-write`, `danger-full-access`, `--full-auto`, `--approve-for-me`, `--add-dir`, `--trust`, `--worktree`, `--ephemeral`, or any `--dangerously-…` flag. `--ephemeral` stops round 2: no session to resume.
 - [ ] Exactly one rebuttal round. Then stop. No loops.
 - [ ] No finding reaches caller unexamined. Examine against real files, not text of target only.
 - [ ] Review changes nothing: no fixes, no edits to target. Caller decides changes.
@@ -62,12 +62,13 @@ Second model challenges work. Runner examines each claim. One rebuttal round. On
 2. IF it prints a path, THEN find model of Codex: `model` key of `~/.codex/config.toml`, ELSE default of its catalog.
 3. IF that model is a frontier model of its catalog (top tier of vendor, such as GPT-6 Astra; not a mid or small model such as GPT-6 Sol or `gpt-6-luna`), THEN challenger = Codex. Tell caller: review takes a few minutes. IF another frontier model is in catalog, THEN add `-m <model>` to each `codex exec`.
 4. ELSE challenger = fallback agent. Reason: weak reviewer of other vendor finds no more than same model in fresh context. Strength of reviewer counts first, vendor second.
-5. IF Codex fails later (see `## Failure`), THEN challenger = fallback agent. Start round 1 again with it.
+5. IF runner itself is a Codex or GPT model, THEN challenger = fallback agent. Tell caller: review is same-vendor.
+6. IF Codex fails later (see `## Failure`), THEN challenger = fallback agent. Start round 1 again with it.
 
-Fallback agent: frontier Claude model in fresh context. IF Codex has no frontier model, THEN review is same-vendor: tell caller.
+Fallback agent: strongest model that you can start as sub-agent, in fresh context. IF it is of runner's vendor, THEN tell caller: review is same-vendor.
 
-- [ ] Model: Opus 5.5 at effort `high`.
-- [ ] IF a mistake in target can do damage that revert does not undo, THEN Fable 5.2 at effort `high`. It costs most: use it only then.
+- [ ] Claude runner: Opus 5.5 at effort `high`. Other runner: frontier model of your vendor at high effort.
+- [ ] IF a mistake in target can do damage that revert does not undo, THEN strongest model you can start (Claude: Fable 5.2 at effort `high`). It costs most: use it only then.
 - [ ] Size of target does not change agent.
 - [ ] Start fallback agent as sub-agent on that model, at that effort.
 - [ ] IF you cannot start sub-agent (last level of sub-agents), THEN stop. Tell caller to run review one level higher.
@@ -77,7 +78,7 @@ Fallback agent: frontier Claude model in fresh context. IF Codex has no frontier
 | Target | What challenger gets |
 | --- | --- |
 | Plan file | Absolute path of plan file + request that plan answers. Challenger reads repo files that plan names. |
-| Code change | Diff + list of touched files. IF caller names no scope: dirty working tree = `git diff HEAD` + untracked files. Clean tree = diff against merge-base with main. |
+| Code change | Diff + list of touched files. IF caller names no scope: dirty working tree = `git diff HEAD` + untracked files. Clean tree = `git diff "$(git merge-base origin/HEAD HEAD)"`: diff against merge-base with default branch. |
 
 - [ ] Caller can add focus in free text. Example: "challenge the error handling".
 
@@ -91,13 +92,14 @@ Prompt demands, for each challenger:
 - [ ] Each finding: severity `BLOCK`, `MAJOR`, or `MINOR`. Location: `file:line`, or section of plan. Claim: one sentence. Evidence: concrete, from files.
 - [ ] No fixes, no patches, no praise. Findings only.
 
-Codex. Give prompt on standard input. Quoted delimiter `'EOF'`: shell runs nothing in text.
+Codex. Write prompt of round 1 to `$SCRATCH/round-1-prompt.md` with your file tool: diff of target, or absolute path of plan file. Give that file on standard input.
+
+CAUTION: Do not paste target text into a shell heredoc. A line of target that equals the delimiter ends the heredoc, and the shell runs the lines after it.
 
 ```sh
 codex exec --sandbox read-only -C <repo root> -c model_reasoning_effort=high \
-  --json -o "$SCRATCH/round-1.md" - > "$SCRATCH/round-1.jsonl" 2> "$SCRATCH/round-1.err" <<'EOF'
-<prompt of round 1, with diff of target or absolute path of plan file>
-EOF
+  --json -o "$SCRATCH/round-1.md" - < "$SCRATCH/round-1-prompt.md" \
+  > "$SCRATCH/round-1.jsonl" 2> "$SCRATCH/round-1.err"
 ```
 
 - [ ] `round-1.md` = final message of Codex = findings.
@@ -123,13 +125,12 @@ Send verdicts + evidence to same challenger. Demand:
 - [ ] For each `REJECTED` or `PARTIAL`: concede, OR hold with NEW evidence.
 - [ ] Name each problem that it now sees and missed in round 1.
 
-Codex. Resume by session ID:
+Codex. Write verdict of each finding, with evidence, and the two demands above to `$SCRATCH/round-2-prompt.md`. Resume by session ID:
 
 ```sh
-codex exec --sandbox read-only resume -c model_reasoning_effort=high \
-  -o "$SCRATCH/round-2.md" "<ID>" - > "$SCRATCH/round-2.out" 2> "$SCRATCH/round-2.err" <<'EOF'
-<verdict of each finding, with evidence, and the two demands above>
-EOF
+codex exec resume -c sandbox_mode="read-only" -c model_reasoning_effort=high \
+  -o "$SCRATCH/round-2.md" "<ID>" - < "$SCRATCH/round-2-prompt.md" \
+  > "$SCRATCH/round-2.out" 2> "$SCRATCH/round-2.err"
 ```
 
 - [ ] Never `--last`. Other session can run Codex at same time, and `--last` then resumes wrong review.

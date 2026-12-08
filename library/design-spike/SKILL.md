@@ -5,7 +5,7 @@ description: >
   real code depends on it. Never enters the source tree.
 when_to_use: >
   Use when plan or sketch lists an unknown, the builder doubts an approach,
-  crate, or outside service, or user says "spike this", "prove it works first",
+  library, or outside service, or user says "spike this", "prove it works first",
   "quick experiment", "scratch test", "will this even work".
 metadata:
   kind: method
@@ -17,7 +17,7 @@ metadata:
   not_when: "The task writes no code, or nothing is unknown, or code or docs give the answer."
   intents:
     - prove an approach works first
-    - try an unproven crate or service
+    - try an unproven library or service
     - run a quick throwaway experiment
   files:
     - { path: rust.md, role: language, language: rust }
@@ -56,8 +56,9 @@ IF nothing is unknown, THEN no spike.
 - [ ] Skills for quality do not apply: no tests, no error types, no comments, crash on error OK.
 - [ ] Spike reads repo. Spike never edits repo.
 - [ ] Use sandbox or test endpoint for outside service.
-- [ ] Dependency rules still apply: pin latest stable, minimal features.
-- [ ] Measure, do not estimate. IF question is about speed or size, THEN print number.
+- [ ] Dependency rules still apply: pin exact latest stable version, add fewest dependencies.
+- [ ] Measure, do not estimate. IF question is about speed or size, THEN print number from optimized build, median of 3 or more runs.
+- [ ] Read keys and tokens from environment. Never write them in scratch files, output, or report.
 
 CAUTION: Do not run a spike against real funds or production data. A spike has no safety checks. Real funds: never in a spike without a person present and a written runbook.
 
@@ -74,7 +75,7 @@ CAUTION: Do not run a spike against real funds or production data. A spike has n
 1. Write question + YES result + NO result in `<scratch dir>/question.md`.
 2. Write spike in scratch dir.
 3. Run. Save output.
-4. Write answer + evidence.
+4. Write report (below) with answer + evidence. Copy each number and output line that you need into report: scratch dir goes in step 6.
 5. IF answer = NO or YES-IF, THEN tell the plan owner. Plan owner changes plan before the builder starts.
 6. Delete scratch dir.
 

@@ -20,10 +20,11 @@ metadata:
     - resolve each decision of a design one at a time
 ---
 
-DO interview me relentlessly about every aspect of plan UNTIL we reach shared understanding OR I say stop.
+DO interview user about each part of plan UNTIL user and you reach shared understanding OR user says stop.
 
 - [ ] Walk down each branch of design tree. Resolve dependencies between decisions, one at a time.
-- [ ] IF codebase can answer question, THEN explore codebase. Do not ask me.
-- [ ] For each question, give your recommended answer.
+- [ ] Ask one question in each message. Give your recommended answer + reason with it.
+- [ ] IF codebase can answer question, THEN explore codebase. Do not ask user.
+- [ ] At end, list each decision + its answer in plan, ELSE in your reply. Mark each branch that stays open.
 
 <!-- Skill Credit to Matt Pocock [YouTube] -->

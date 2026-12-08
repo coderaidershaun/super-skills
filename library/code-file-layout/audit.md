@@ -8,7 +8,7 @@ Run from package folder. Each hit = candidate. Read hit before you report it.
 
 Find:
 
-- [ ] size: files near 500-line limit
+- [ ] size: files near 500-line limit (skip generated code)
 - [ ] children: folder must hold root file + min 2 children (asset folders are skipped)
 - [ ] root file beside its folder: forbidden
 - [ ] module graph: who imports who
@@ -32,4 +32,5 @@ From module graph, find:
 - [ ] Give tree before + tree after.
 - [ ] Give count of children for each folder.
 - [ ] Give largest file + its line count.
+- [ ] IF whole package breaks one rule the same way (each folder has root file beside it), THEN report one finding, not one for each folder.
 - [ ] "No defects" = valid result. Do not invent defects.

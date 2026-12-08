@@ -9,8 +9,8 @@ Method + severity: `audit-smells-kit/SKILL.md`. Rust form + clippy sweep: read `
 | Bool flags | `f(true, false)` unreadable at call site | Lens 1 sweep. Fix = enum |
 | Data clumps | same 3 params travel together across fns | they = struct that does not exist yet |
 | Divergent change / shotgun surgery | same enum matched exhaustively in 3+ files | grep match or switch on enum name — change = N edits |
-| Speculative generality | interface or trait w/ 1 impl, generic w/ 1 instantiation, public item w/ no external caller | deletion test: remove it. IF only ceremony vanishes, THEN it failed rent |
-| Dead code | uncalled item hidden by public visibility | downgrade declaration to private → dead-code check of compiler or linter audits it for free |
+| Speculative generality | interface or trait w/ 1 impl, generic w/ 1 instantiation, public item w/ no external caller | deletion test, in thought. IF only ceremony vanishes, THEN it failed rent |
+| Dead code | uncalled item hidden by public visibility | search callers of each public item (grep, language server). No caller outside its module = candidate. Do not edit code to test it |
 | Feature envy | method body mostly reads ANOTHER type's fields | count foreign vs own field touches. Method wants to move |
 | Message chains | `a.b().c().d()` crossing module seams | 3+ hops = any refactor of middle breaks every caller |
 | Middle man | type whose methods all one-line delegate | delete hop |

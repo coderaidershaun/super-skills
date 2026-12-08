@@ -8,6 +8,8 @@ Words, steps, rules: `write-clearly/SKILL.md`.
 
 ## Slots
 
+Join words: words of framework between slots: "which", "by", "so that".
+
 - [ ] Slot with `|` gives fixed values. Use the value that text states. IF text states none, THEN slot is empty.
 - [ ] Framework with steps, options, or problems: use its sentences one time for each step, option, or problem of text.
 - [ ] IF text names its options or problems ("option B", "F2"), THEN use those names, not "Option 1".

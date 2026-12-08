@@ -1,11 +1,11 @@
 ---
 name: test-tdd
 description: >
-  This skill gives test-driven development with a red-green-refactor loop.
+  Test-driven development: one failing test, minimal code, refactor, one
+  behavior at a time through public interfaces.
 when_to_use: >
   Use when the user wants to build features or fix bugs with TDD, mentions
-  "red-green-refactor", wants integration tests, or asks for test-first
-  development.
+  "red-green-refactor", or asks for test-first development.
 metadata:
   kind: method
   category: testing
@@ -38,7 +38,7 @@ Rust: read `test-tdd/rust.md`.
 
 **Core principle**: Tests must test behavior through public interfaces, not implementation details. Code can change entirely. Tests must not change.
 
-**Good tests** = integration-style. They exercise real code paths through public APIs. They describe _what_ system does, not _how_ it does it. Good test reads like specification: "user can checkout with valid cart" tells you exactly what capability exists. These tests survive refactors because they do not care about internal structure.
+**Good tests** = public-interface tests. They exercise real code paths through public APIs. They describe _what_ system does, not _how_ it does it. Good test reads like specification: "user can checkout with valid cart" tells you exactly what capability exists. These tests survive refactors because they do not care about internal structure.
 
 **Bad tests** = coupled to implementation. They mock internal collaborators, test private methods, or assert through external means (example: direct database query instead of interface). Warning sign: test breaks when you refactor, but behavior did not change. IF you rename internal function and tests fail, THEN those tests test implementation, not behavior.
 
@@ -81,7 +81,7 @@ RIGHT (vertical):
 
 ### 1. Planning
 
-When you explore codebase, use domain words that code uses. Purpose: test names and interface vocabulary match project's language. Obey the priority block (ranked qualities in the root file's opening comment) + warning comments in area where you work.
+When you explore codebase, use domain words that code uses. Purpose: test names and interface vocabulary match project's language. IF repo states ranked priorities or warning comments in area where you work, THEN obey them.
 
 Before you write any code:
 
@@ -103,9 +103,12 @@ Ask: "What should the public interface look like? Which behaviors are most impor
 Write ONE test that confirms ONE thing about system:
 
 ```
-RED:   Write test for first behavior → test fails
+RED:   Write test for first behavior → test fails for expected reason
 GREEN: Write minimal code to pass → test passes
 ```
+
+- [ ] Expected reason = assertion on missing behavior. IF test fails on compile error or setup error, THEN add missing signature with body that fails (`todo!()`, `throw`), and run again.
+- [ ] Bug fix: first test reproduces bug through public interface. It must fail before fix.
 
 This = your tracer bullet: it proves path works end-to-end.
 
@@ -131,7 +134,6 @@ After all tests pass, look for refactor candidates:
 
 - [ ] Extract duplication
 - [ ] Deepen modules (move complexity behind simple interfaces)
-- [ ] Apply SOLID principles where natural
 - [ ] Consider what new code reveals about existing code
 - [ ] Run tests after each refactor step
 

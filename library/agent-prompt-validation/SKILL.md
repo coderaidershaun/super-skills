@@ -1,7 +1,7 @@
 ---
 name: agent-prompt-validation
 description: >
-  This skill turns a prompt into a temporary validation file: what good looks
+  Turns a prompt into a temporary validation file: what good looks
   like, MUST checks, and NEGOTIABLE checks that only a real blocker waives.
 when_to_use: >
   Use when work on a prompt starts or ends, or user says "validation file",
@@ -45,12 +45,13 @@ Read prompt. Understand situation. Write exactly what good looks like. Split che
 
 1. Read prompt 2 times. Copy it into file, unchanged.
 2. Read situation: files that prompt names, repo rules (`AGENTS.md`, `README.md`, other instruction files of repo), tests, recent commits. Write max 5 lines of facts.
-3. Write "Good looks like": 1-3 sentences. Outcome that person sees, not steps.
-4. Write MUST checks (rules below).
-5. Write NEGOTIABLE checks (rules below).
-6. Write Out of scope: what prompt does not ask for. Agent must not do it.
-7. IF prompt has two meanings, THEN write question under Open questions. IF person is available, THEN ask before work. ELSE write assumption + mark it.
-8. Write file to temporary path (rules below). Give path to caller.
+3. Run tests, build, and lint of repo now. Write in Situation which pass and which fail. No-regression MUST compares with this. IF repo has none, THEN skip.
+4. Write "Good looks like": 1-3 sentences. Outcome that person sees, not steps.
+5. Write MUST checks (rules below).
+6. Write NEGOTIABLE checks (rules below).
+7. Write Out of scope: what prompt does not ask for. Agent must not do it.
+8. IF prompt has two meanings, THEN write question under Open questions. IF person is available, THEN ask before work. ELSE write assumption + mark it.
+9. Write file to temporary path (rules below). Give path to caller.
 
 ## MUST rules
 
@@ -69,9 +70,10 @@ Read prompt. Understand situation. Write exactly what good looks like. Split che
 
 ## Check rules
 
-- [ ] One fact per check. Result = PASS or FAIL. No "good enough".
+- [ ] One fact per check. Result = PASS or FAIL. No "good enough". One check can cover a set of like items with one proof: "each changed file opens with a comment".
 - [ ] Each check has proof. IF no proof is possible, THEN rewrite check UNTIL it has one OR remove it.
 - [ ] Proof that a program runs beats proof that a person reads.
+- [ ] Proof changes nothing outside temporary files. IF only push, deploy, send, payment, migration, or delete proves check, THEN proof = step that person does.
 - [ ] Write check as end state: "`list` prints 31 lines", not "add skills".
 - [ ] IDs: `M1`, `M2` … for MUST. `N1`, `N2` … for NEGOTIABLE. Never reuse ID.
 - [ ] Max 12 MUST, max 8 NEGOTIABLE. IF more, THEN prompt is too big: divide work, one file per part.
@@ -122,6 +124,6 @@ Overall:
 3. IF NEGOTIABLE check is waived, THEN write waiver: blocker + what was tried. IF no real blocker, THEN result = FAIL.
 4. Overall = PASS only IF all MUST = PASS AND each NEGOTIABLE = PASS or waived.
 5. IF one MUST cannot pass, THEN stop. Report MUST + reason to person. Never waive MUST.
-6. Give Overall + each FAIL to caller. Do not change checks after work starts. IF prompt changes, THEN write new file.
+6. Give Overall + each FAIL to caller. Do not change checks after work starts. IF proof is wrong but its fact is right, THEN correct proof + write change in Verdict. IF prompt changes, THEN write new file.
 
 Full example: read `agent-prompt-validation/examples.md`.

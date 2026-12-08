@@ -39,16 +39,16 @@ Rust: read `audit-smells-kit/rust.md`.
 
 Language other than Rust: apply intent of each rule in idiom of that language. IF language lacks Rust feature that a rule relies on, THEN obey gap skill of that language: skill for what Rust gives by default and that language does not.
 
-This skill FINDS problems. Never fixes them. Output = findings report, file:line + evidence.
+This skill FINDS problems. Never fixes them. Never leaves an edit: `git diff` is empty at end. Output = findings report, file:line + evidence.
 Each finding names one-line fix direction. Fix is work for later.
 
-Deletion test: delete module. IF complexity vanishes, THEN module = pass-through. IF complexity comes back in N callers, THEN module earns its place.
+Deletion test, in thought: remove module. IF complexity vanishes, THEN module = pass-through. IF complexity comes back in N callers, THEN module earns its place.
 
 IF you audit code, THEN also run the tree sweep of `code-file-layout/audit.md` and the failure sweep of `code-failure-policy/audit.md`.
 
 ## Method
 
-1. **Scope.** One file → read it whole, no sweep needed. Module/crate → mechanical sweep first, read hits after.
+1. **Scope.** One file → read it whole, no sweep needed. Module or package → mechanical sweep first, read hits after.
 2. **Sweep finds CANDIDATES, reading confirms.** Never report from grep output alone. Grep hit that you did not read in context = not a finding. One false positive poisons whole report.
 3. **Clean is a valid verdict.** "No findings above NIT" = success, not failure. Never invent findings to look useful. Fabricated nitpick costs more trust than empty report.
 4. **Every finding = evidence + cost.** file:line, what it is, concrete way it bites (bug it invites, edit it taxes), one-line fix direction. No "consider maybe possibly".
@@ -72,7 +72,7 @@ IF request asks only for naming, only for brittleness, or only for rot, THEN rea
 | 3 Brittleness | `audit-smells-kit/brittleness.md` | signals that break on small change |
 | 4 Rot | `audit-smells-kit/rot.md` | rot rules, signals with guard, rot severity |
 
-IF scope = module or crate, THEN run mechanical sweep before you read hits. Rust sweep block: read `audit-smells-kit/sweep.md`.
+IF scope = module or package, THEN run mechanical sweep before you read hits. Rust sweep block: read `audit-smells-kit/sweep.md`. Other language: build same sweep from Detect columns of lens files. Inside `grep -E`, alternation is `|`, never `\|`.
 
 Test files: crash-on-error shortcuts are LEGAL there. Exclude tests from Lens 3 sweep for them. Include tests only for brittle-test signal. Rot applies to tests too: ignored tests, stale TODOs, dead suppressions.
 
@@ -98,5 +98,5 @@ Rust sample rows: read `audit-smells-kit/rust.md`.
 
 - One file → read + report inline.
 - One module → sweep block + read hits + report.
-- Whole crate → one subagent per top-level module that runs this skill, merge tables, dedup by file:line.
-- Run the crate-scope rot sweep one time, not once per module.
+- Whole package → one subagent per top-level module that runs this skill, merge tables, dedup by file:line. IF you cannot dispatch subagents, THEN do modules one at a time.
+- Run the package-scope rot sweep one time, not once per module.

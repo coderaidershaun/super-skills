@@ -8,10 +8,10 @@ IF you want bad + good code for a section, THEN read `code-names-and-types/examp
 
 - **snake_case fns/vars. PascalCase types. SCREAMING_SNAKE consts.** Non-negotiable.
 
-## Types — newtype the domain
+## Types — own type for each domain primitive
 
-- **Newtype = ~free.** IF perf paranoid, THEN `#[repr(transparent)]`.
-- **`NonZeroU32`, `NonEmpty<T>`** when invariant exist. Push to type, drop runtime check.
+- **Newtype `struct UserId(u64)` costs nothing at run time.** `#[repr(transparent)]` only for FFI or `transmute` layout. Not for speed.
+- **Std types that hold invariant:** `NonZeroU32` and kin. Constructor (`new`, `TryFrom`) checks one time.
 
 ## String types — pick right one
 
@@ -25,10 +25,6 @@ IF you want bad + good code for a section, THEN read `code-names-and-types/examp
 - **Public fn args: `&str` not `&String`.** Caller pass either.
 - **IF you create it, THEN return `String`.** Do not fight lifetimes for fun.
 - **`Box<str>` over `String` for stored-once data.** Skip capacity field.
-
-## Errors + panics
-
-**Lib: `thiserror`. Bin: `anyhow`.** Panic on bug, `Result` on bad input.
 
 ## Function signatures
 
@@ -78,11 +74,12 @@ user.activate();  // IDE autocomplete win
 - **IF heterogeneous collection, THEN `dyn Trait`.** IF known at compile, THEN `impl Trait`.
 - **`From`/`Into` for conversion.** IF can fail, THEN `TryFrom`/`TryInto`. Free `?` integration.
 
-## Derive everything safe
+## Derives
 
-`#[derive(Debug, Clone, PartialEq, Eq, Hash)]` on data types. Default. No reason not.
-
-IF all fields default-able, THEN `#[derive(Default)]`. ELSE manual `impl Default`.
+- **`Debug` on every type.**
+- **`Clone`, `PartialEq`, `Eq`, `Hash`** on value types when every field supports them. `f32`/`f64` field: no `Eq`, no `Hash`. Type that owns a resource (file, connection): no `Clone`.
+- **Public type of library:** each derive = promise to callers. Removal later = breaking change.
+- **`Default`** only when a default value has meaning. All fields default-able: `#[derive(Default)]`. ELSE manual `impl Default`.
 
 ## Module organization
 
@@ -91,23 +88,15 @@ Unit tests inline in `#[cfg(test)] mod tests`.
 
 ## Async traps
 
-- **`async fn` in trait: stable since 1.75.** Use it. No `#[async_trait]` macro any more (mostly).
-- **`Send` bound by default.** Drop only IF proven need.
+- **`async fn` in trait: stable since Rust 1.75.** Use it for private traits and static dispatch.
+- **IF trait needs `dyn Trait`, or public trait needs `Send` futures, THEN** write `fn f(&self) -> impl Future<Output = T> + Send` or keep `#[async_trait]`. Plain `async fn` in trait is not `dyn`-compatible and cannot promise `Send`.
 - **`tokio::spawn` capture = `'static`.** Clone `Arc` not borrow.
 - **`.await` hold `MutexGuard` = deadlock risk.** Drop guard before await.
-
-## Comments
-
-Default: no comment. Rust-specific:
-
-- **No `// returns user` on `fn -> User`.** Type say it.
-- **`///` doc comment on public API of library crate.** IF crate sets `missing_docs`, THEN lint requires it. Write what name + type cannot say: WHY, example, panics, errors. Doc that restates name = delete.
-- **`//` inline comment only when WHY non-obvious.** Lifetime quirk, perf hack, vendor bug.
 
 ## Checklist before commit
 
 - [ ] Public fn take `&str`/`&[T]`/`&Path` not owned-borrow
 - [ ] No lifetime annotation in struct unless necessary
-- [ ] `///` docs on public API of library crate. None that restate name or type
+- [ ] Derives on public types are ones you promise to keep
 
 IF any fail, THEN fix before push.

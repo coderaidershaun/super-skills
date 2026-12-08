@@ -9,7 +9,7 @@ Whoever writes the plan adds failure table to `plan.md` for each feature with ou
 | `SyncError::ChecksumMismatch` | HALT | stop intake, keep state, alert | fitness: rebuilt state = source |
 | `SyncError::SequenceGap` | RESET | drop cache, fetch fresh snapshot | contract test |
 | `SyncError::Timeout` | RETRY | max 5, delay 200 ms to 10 s | integration test |
-| `SyncError::Malformed` | REJECT | drop message, count by source | unit, then delete |
+| `SyncError::Malformed` | REJECT | drop message, count by source | unit test (scaffold) |
 
 - [ ] Each HALT row has fitness function or reason why not.
 - [ ] Each row with RESET, RETRY, or HALT gets a scenario with an expected trace.

@@ -30,60 +30,20 @@ metadata:
 
 # Mermaid Diagramming
 
-Create professional software diagrams with Mermaid's text-based syntax. Mermaid renders diagrams from simple text definitions. So diagrams are version-controllable, easy to update, and maintainable alongside code.
+Mermaid draws diagrams from text. First line declares diagram type (`classDiagram`, `sequenceDiagram`, `flowchart`). `%%` starts a comment.
 
-## Core Syntax Structure
+## Choose Type
 
-All Mermaid diagrams use this pattern:
-
-```mermaid
-diagramType
-  definition content
-```
-
-**Key principles:**
-
-- First line declares diagram type (e.g., `classDiagram`, `sequenceDiagram`, `flowchart`)
-- Use `%%` for comments
-- Line breaks and indentation improve readability, but Mermaid does not require them
-- Unknown words break diagrams. Parameters fail silently
-
-## Diagram Type Selection Guide
-
-**Choose right diagram type:**
-
-1. **Class Diagrams** - Domain modeling, OOP design, entity relationships
-   - Domain-driven design documentation
-   - Object-oriented class structures
-   - Entity relationships and dependencies
-
-2. **Sequence Diagrams** - Temporal interactions, message flows
-   - API request/response flows
-   - User authentication flows
-   - System component interactions
-   - Method call sequences
-
-3. **Flowcharts** - Processes, algorithms, decision trees
-   - User journeys and workflows
-   - Business processes
-   - Algorithm logic
-   - Deployment pipelines
-
-4. **Entity Relationship Diagrams (ERD)** - Database schemas
-   - Table relationships
-   - Data modeling
-   - Schema design
-
-5. **C4 Diagrams** - Software architecture at multiple levels
-   - System Context (systems and users)
-   - Container (applications, databases, services)
-   - Component (internal structure)
-   - Code (class/interface level)
-
-6. **State Diagrams** - State machines, lifecycle states
-7. **Git Graphs** - Version control branching strategies
-8. **Gantt Charts** - Project timelines, scheduling
-9. **Pie/Bar Charts** - Data visualization
+| Type | First line | Use for |
+| --- | --- | --- |
+| Flowchart | `flowchart TD` | Process, algorithm, decision, user journey, pipeline, boxes + arrows of a design |
+| Sequence | `sequenceDiagram` | Messages between parts over time: API call, login, service calls |
+| Class | `classDiagram` | Domain model, types + their relations |
+| ERD | `erDiagram` | Database tables, keys, cardinality |
+| State | `stateDiagram-v2` | State machine, lifecycle of one thing |
+| C4 | `C4Context`, `C4Container`, `C4Component` | Architecture at system, container, component level |
+| Architecture | `architecture-beta` | Cloud services + infrastructure (Mermaid v11.1+) |
+| Gantt, git graph, pie, bar | `gantt`, `gitGraph`, `pie`, `xychart-beta` | Timeline, branches, data |
 
 ## Quick Start Examples
 
@@ -163,93 +123,59 @@ erDiagram
     }
 ```
 
+### State Diagram (Lifecycle)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> Sent : send
+    Sent --> Paid : payment received
+    Sent --> Overdue : due date passed
+    Overdue --> Paid : payment received
+    Paid --> [*]
+```
+
 ## Detailed References
 
-IF diagram type has no Quick Start example above, OR diagram needs more than that example shows, THEN read reference file of its type:
+IF diagram needs more than its Quick Start example, THEN read reference file of its type:
 
 | Read | When diagram needs |
 | --- | --- |
-| `diagram-mermaid/references/class-diagrams.md` | Domain modeling, relationships (association, composition, aggregation, inheritance), multiplicity, methods/properties |
-| `diagram-mermaid/references/sequence-diagrams.md` | Actors, participants, messages (sync/async), activations, loops, alt/opt/par blocks, notes |
-| `diagram-mermaid/references/flowcharts.md` | Node shapes, connections, decision logic, subgraphs, styling |
-| `diagram-mermaid/references/erd-diagrams.md` | Entities, relationships, cardinality, keys, attributes |
-| `diagram-mermaid/references/c4-diagrams.md` | System context, container, component diagrams, boundaries |
-| `diagram-mermaid/references/architecture-diagrams.md` | Cloud services, infrastructure, CI/CD deployments |
-| `diagram-mermaid/references/advanced-features.md` | Themes, styling, configuration, layout options beyond Configuration and Theming below |
+| `diagram-mermaid/references/class-diagrams.md` | Relationships (association, composition, aggregation, inheritance), multiplicity, stereotypes, generics |
+| `diagram-mermaid/references/sequence-diagrams.md` | Actors, sync/async messages, activations, loops, alt/opt/par/break blocks, notes |
+| `diagram-mermaid/references/flowcharts.md` | Node shapes, link types, subgraphs, styling |
+| `diagram-mermaid/references/erd-diagrams.md` | Keys, cardinality markers, identifying lines, junction tables |
+| `diagram-mermaid/references/c4-diagrams.md` | System context, container, component diagrams, boundaries, layout |
+| `diagram-mermaid/references/architecture-diagrams.md` | Cloud services, groups, icons, edges |
+| `diagram-mermaid/references/advanced-features.md` | Themes, layout, look, click links, accessibility, export, HTML embed |
 
-## Best Practices
+IF type has no reference file (state, gantt, git graph, pie, bar, mindmap, timeline), THEN use official syntax page: `https://mermaid.js.org/syntax/<type>.html`. Example: `stateDiagram.html`, `gantt.html`, `gitgraph.html`.
 
-1. **Start Simple** - Start with core entities/components. Add details incrementally
-2. **Use Meaningful Names** - Clear labels make diagrams self-documenting
-3. **Comment Extensively** - Use `%%` comments to explain complex relationships
-4. **Keep Focused** - One diagram per concept. Split large diagrams into multiple focused views
-5. **Version Control** - Store `.mmd` files alongside code for easy updates
-6. **Add Context** - Include titles and notes to explain diagram purpose
-7. **Iterate** - Refine diagrams as understanding evolves
+## Rules
 
-## Configuration and Theming
-
-Configure diagrams with frontmatter:
-
-```mermaid
----
-config:
-  theme: base
-  themeVariables:
-    primaryColor: "#ff6b6b"
----
-flowchart LR
-    A --> B
-```
-
-**Available themes:** default, forest, dark, neutral, base
-
-**Layout options:**
-
-- `layout: dagre` (default) - Classic balanced layout
-- `layout: elk` - Advanced layout for complex diagrams (requires integration)
-
-**Look options:**
-
-- `look: classic` - Traditional Mermaid style
-- `look: handDrawn` - Sketch-like appearance
-
-## Exporting and Rendering
-
-**Native support in:**
-
-- GitHub/GitLab - Automatically renders in Markdown
-- VS Code - With Markdown Mermaid extension
-- Notion, Obsidian, Confluence - Built-in support
-
-**Export options:**
-
-- [Mermaid Live Editor](https://mermaid.live) - Online editor with PNG/SVG export
-- Mermaid CLI - `npm install -g @mermaid-js/mermaid-cli` then `mmdc -i input.mmd -o output.png`
-- Docker - `docker run --rm -v $(pwd):/data minlag/mermaid-cli -i /data/input.mmd -o /data/output.png`
+- [ ] One diagram = one concept. IF more than about 15 nodes, THEN split into focused views.
+- [ ] Labels name the thing or the data that moves. Same name as in code or text.
+- [ ] IF diagram needs a key word of a type, THEN use the syntax of its reference file. Do not guess a key word: unknown words break the diagram, and unknown config fails with no error.
 
 ## Common Pitfalls
 
-- **Breaking characters** - Avoid `{}` in comments. Use proper escape sequences for special characters
-- **Syntax errors** - Misspellings break diagrams. Validate syntax in Mermaid Live
-- **Overcomplexity** - Split complex diagrams into multiple focused views
-- **Missing relationships** - Document all important connections between entities
+| Pitfall | Fix |
+| --- | --- |
+| Label holds `(`, `)`, `[`, `]`, `{`, `}`, `"`, `:`, `;`, `#`, or `<` | Quote it: `A["mid = (low + high) / 2"]`. Write `#quot;` for `"` in a quoted label. |
+| Flowchart node text or id is `end` in lower case | Write `End` or `END`. Lower-case `end` closes a subgraph. |
+| Node id after link starts with `o` or `x`: `dev---ops` draws a circle edge to `ps` | Put a space before the id, or capitalize it: `dev--- ops`, `dev---Ops`. |
+| `{}` inside `%%` comment | Remove braces from comments. |
+| `%%{init: ...}%%` directive | Use frontmatter `config:` (see `diagram-mermaid/references/advanced-features.md`). |
+| Type that target renderer does not know (`architecture-beta`, `look: handDrawn` on Mermaid v10) | Check version of renderer. IF older, THEN use flowchart. |
 
-## When to Create Diagrams
+## Validate
 
-**Always diagram when:**
+DO render + correct UNTIL diagram renders with no error OR 3 rounds done.
 
-- You start new projects or features
-- You document complex systems
-- You explain architecture decisions
-- You design database schemas
-- You plan refactoring efforts
-- You onboard new team members
+- IF `mmdc` (Mermaid CLI) is installed, THEN run `mmdc -i input.mmd -o /tmp/out.svg`. It prints parse error + line.
+- ELSE IF `npx` works, THEN run `npx -p @mermaid-js/mermaid-cli mmdc -i input.mmd -o /tmp/out.svg`.
+- ELSE read diagram line by line against Common Pitfalls. Tell caller that diagram was not rendered.
 
-**Use diagrams to:**
+`mmdc` needs a headless browser. Docker form: `docker run --rm -v "$(pwd)":/data minlag/mermaid-cli -i /data/input.mmd -o /data/output.png`.
 
-- Align stakeholders on technical decisions
-- Document domain models collaboratively
-- Visualize data flows and system interactions
-- Plan before you code
-- Create living documentation that evolves with code
+GitHub, GitLab, VS Code (with Mermaid extension), Notion, Obsidian, and Confluence render Mermaid in Markdown. Their Mermaid version can be older than the CLI.

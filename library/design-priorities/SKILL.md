@@ -31,11 +31,11 @@ Ranking lives in code. One place. Each agent opens that file.
 | Term | Meaning |
 | --- | --- |
 | Priority block | Lines in module comment of root file that hold Priority line + Never lines. |
-| Module comment | Comment that opens file (`//!` in Rust, docstring in Python). |
+| Module comment | Comment that opens file. Rust: `//!` lines. Python: module docstring. Go: `//` lines just above `package`. TypeScript, JavaScript: `/** ... */` block at top of file. |
 | Priority line | Ranked list of qualities. First = most important. |
 | Never line | One thing system must never do. |
 | Quality | Property of system: correctness, time to ship, extensibility, latency, throughput, cost, ease of operation. |
-| Root file | Root file of each package or program. Rust: `lib.rs`, ELSE `main.rs`. Go: file with package comment of `main` package. Python: `__init__.py` of top package (docstring). JavaScript, TypeScript: entry file of package. Other language: entry file. |
+| Root file | Root file of each package or program. Rust: `lib.rs`, ELSE `main.rs`. Go: `doc.go` of package, ELSE file of package that holds package comment (`main` package for a program). Python: `__init__.py` of top package, ELSE main module. JavaScript, TypeScript: entry file named in `package.json` (`main` or `exports`), ELSE `src/index.ts`. Other language: entry file. |
 | Caller | Agent or person that started you. |
 
 ## Shape
@@ -83,7 +83,7 @@ git grep -n 'Priorities, in order:'
 ```
 
 - [ ] IF no priority block AND decision depends on ranking, THEN: IF a person answers questions, ask (WRITE); ELSE stop and report the missing ranking. Never guess ranking.
-- [ ] IF no priority block AND decision is small + local, THEN simplicity first, correctness second. Continue.
+- [ ] IF no priority block AND decision is small + local, THEN correctness first, simplicity second. Continue.
 - [ ] Put Priority line + Never lines in each brief for a subagent that designs or reviews.
 
 ## USE: break ties
@@ -91,12 +91,11 @@ git grep -n 'Priorities, in order:'
 ```
 IF two options are close, THEN pick option that serves highest quality where they differ.
 IF option breaks a Never line, THEN reject option. No trade.
-IF option gives lower quality at cost of higher quality, THEN reject option.
 IF ranking does not divide options, THEN pick simpler option.
 ```
 
 - [ ] State in plan or report: which quality decided, in one line.
-- [ ] Reviewer: finding that names no quality and no Never line = opinion. Mark it NIT or drop it.
+- [ ] Reviewer: finding that names no quality and no Never line = opinion. Mark it NIT or drop it. Exception: wrong result, security fault, or loss of data is never opinion.
 - [ ] Quality that priority line does not name gets no special work. No cache, no pool, no generic "for later".
 
 ## Never lines become guards

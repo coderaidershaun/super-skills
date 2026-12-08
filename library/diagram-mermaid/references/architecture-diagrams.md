@@ -41,8 +41,10 @@ service {serviceId}({icon})[{title}] (in {parentId})?
 architecture-beta
     service api(server)[API Server]
     service db(database)[Database]
-    service cache(redis)[Cache] in api
+    service cache(disk)[Cache]
 ```
+
+`in` takes a group id only. A service cannot hold a service.
 
 ### Edges
 
@@ -58,7 +60,7 @@ Connect services with edges:
 
 ```mermaid
 architecture-beta
-    service client(browser)[Client]
+    service client(internet)[Client]
     service api(server)[API]
     service db(database)[Database]
 
@@ -89,9 +91,9 @@ architecture-beta
 
 ## Icons
 
-**Default icons:** `cloud`, `database`, `disk`, `internet`, `server`
+**Default icons:** `cloud`, `database`, `disk`, `internet`, `server`. Only these 5 work with no icon pack. Other names (`browser`, `api`, `redis`) need a registered pack, ELSE the renderer shows a blank or `?` icon.
 
-**Custom icons:** Use any of 200,000+ icons from iconify.design:
+**Custom icons:** Use icons from iconify.design. The renderer must register the icon pack first (see `@iconify-json` below). IF diagram goes in Markdown for GitHub or GitLab, THEN use default icons only:
 
 ```mermaid
 architecture-beta
@@ -140,9 +142,9 @@ architecture-beta
     group internet(cloud)[Internet]
     group private_vpc(cloud)[Private VPC]
 
-    service lb(load_balancer)[Load Balancer] in internet
-    service api1(api)[API Server 1] in private_vpc
-    service api2(api)[API Server 2] in private_vpc
+    service lb(server)[Load Balancer] in internet
+    service api1(server)[API Server 1] in private_vpc
+    service api2(server)[API Server 2] in private_vpc
     service db(database)[Primary Database] in private_vpc
     service replica(database)[Read Replica] in private_vpc
 
@@ -172,7 +174,7 @@ architecture-beta
     group frontend(cloud)[Frontend]
     group backend(cloud)[Backend]
 
-    service client(browser)[Client] in frontend
+    service client(internet)[Client] in frontend
     service api(server)[API] in backend
 
     client{group}:B --> T:api{group}
@@ -182,9 +184,8 @@ architecture-beta
 
 1. Group services by environment (public/private) or layer (frontend/backend)
 2. Use consistent icons for service types
-3. Label edges with protocols (HTTPS, TCP, etc.)
-4. Use junctions for fan-out patterns
-5. Keep diagrams focused. Split complex architectures into multiple views
+3. Use junctions for fan-out patterns
+4. Keep diagrams focused. Split complex architectures into multiple views
 
 ## Reference
 

@@ -32,7 +32,9 @@ metadata:
 
 Rust: read `code-file-layout/rust.md`.
 
-Each rule states intent. Apply it in idiom of your language. IF language lacks Rust feature that a rule relies on, THEN obey gap skill of that language: skill for what Rust gives by default and that language does not.
+Each rule states intent. Apply it in idiom of your language.
+
+IF language has no root file or no re-export (Go: package = folder, interface = exported names), THEN skip rules that name root file. Folder rules, size, names, and import direction still apply.
 
 Tree = first document. Reader sees tree before code.
 Tree must tell: jobs of package, order of work, home of each concept.
@@ -56,21 +58,21 @@ Tree must tell: jobs of package, order of work, home of each concept.
 | Shared data | Types that 2+ jobs use. Example: format saved on disk. |
 | Leaf | Module that imports no other module of package. |
 | Interface | Names that root file exports. All that caller must know. |
-| Seam | Place where module's interface lives: behavior changes there with no edit there. Real seam = trait with 2+ adapters. Example: live adapter + test adapter. |
+| Seam | Place where module's interface lives: behavior changes there with no edit there. Real seam = trait or interface type with 2+ adapters. Example: live adapter + test adapter. |
 | Joint | Place where file divides clean: one unit, one caller, small interface. |
 | Move | Change of path with no change of code. |
 | Hidden behavior | Behavior that depends on path or comment. Compiler does not see change. |
 
 ## RULES: tree
 
-- [ ] One top module for each job. Shared data = one more top module. Target: 2 to 5 top modules.
+- [ ] One top module for each job. Shared data = one more top module, named for its data (`format`), never `shared`. Target: 2 to 5 top modules.
 - [ ] Top module name = job name. Reader lists `src/` and knows what package does.
 - [ ] Module with children = folder with root file in it. Never root file beside its folder.
 - [ ] Module with no children = one file. Never folder with only root file.
 - [ ] Folder holds root file + min 2 children. Folder with 1 child = defect. Apply ONE-CHILD FIX.
 - [ ] Max 3 folder levels below `src/`.
 - [ ] Max 12 children in one folder. IF more, THEN group children that have one caller.
-- [ ] Max 500 lines in one code file. No exceptions. IF file > 400 lines, THEN find joint now.
+- [ ] Max 500 lines in one code file you write. Generated code and lock files do not count: never edit them by hand. IF file > 400 lines, THEN find joint now.
 - [ ] Root file holds: module comment, child declarations, re-exports, entry items of module. Nothing else.
 - [ ] Asset (prompt, fixture, schema) lives beside file that loads it. 2+ assets = own subfolder.
 - [ ] List of children reads as steps of job.
@@ -113,7 +115,7 @@ Tree must tell: jobs of package, order of work, home of each concept.
 - [ ] Children of folder = private. Root file re-exports interface.
 - [ ] Code outside folder imports from root file only. It never names child.
 - [ ] Path style: relative path for parent or sibling in same folder. Path from package root for all else.
-- [ ] Visibility: narrowest that compiles.
+- [ ] Visibility: narrowest that the build and tests accept.
 - [ ] Package root re-exports all that caller needs for main jobs.
 - [ ] Stand-in for seam imports from named sub-path. Tell this in module comment of package root.
 - [ ] No re-export that has no user. No lint exception to hide one.
@@ -127,7 +129,7 @@ ELSE move child up as sibling of parent. Parent = one file.
 ```
 
 - [ ] Never invent child with no joint to obey rule.
-- [ ] Apply deletion test to new child. IF complexity vanishes, THEN child is pass-through. Merge it.
+- [ ] Apply deletion test to new child, in thought: IF child is gone and complexity vanishes, THEN child is pass-through. Merge it.
 - [ ] Merge, extract, or move up = move. Before you start, read `code-file-layout/move.md`.
 
 ## SPLIT
@@ -139,7 +141,7 @@ File near limit. Joints, best first:
 3. Unit with one caller behind one function.
 4. I/O + pure compute.
 
-- [ ] Inline test moves with code that it tests. Same name, same body.
+- [ ] Test moves with code that it tests: inline test, or test file twin (Go `x_test.go`). Same name, same body.
 - [ ] IF file has no joint, THEN problem = design, not size. Redesign before you move.
 - [ ] Split = move. Before you start, read `code-file-layout/move.md`.
 

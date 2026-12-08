@@ -26,7 +26,7 @@ Method: `perf-latency/measure.md`. Counters: `perf-latency/measurement/counters.
 Access pattern:
 
 - [ ] Keep hotpath collections in one contiguous array. Iterate forward. Prefetcher confirms a constant stride by the third access, then loads ahead.
-- [ ] In hot loops, use iterators, not `v[i]`. They go forward and remove bounds checks.
+- [ ] IF the language checks bounds, THEN iterate in a form the compiler proves in range (iterator, one length check before the loop), not an index per element.
 - [ ] No linked list, chain of heap nodes, tree walk, or heap node or shared pointer per entity on the hotpath. Each hop is a dependent load that the prefetcher cannot predict.
 - [ ] IF nodes must link, THEN keep them in one array or slab and link by 32-bit index.
 - [ ] Price-ordered book: levels inline in one array, indexed by `(price - base) / tick`, or kept sorted with best price at the end. Not a tree map of heap levels.

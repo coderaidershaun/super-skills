@@ -88,6 +88,7 @@ All `default-features = false`.
 
 Compile-checked: cargo check, x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu and aarch64-apple-darwin. Run as a test on aarch64-apple-darwin with the pin check bypassed: capacity 8, 100 pushes, 8 written, 92 dropped.
 
+- `spawn` refuses an existing file: one run per archive, so the two anchors pair up, and no old archive is overwritten.
 - `spawn` pre-faults every slot, pins the slow path thread, and fails IF the pin fails. On macOS the pin always fails, so `spawn` returns `Err(PipelineError::Pin)`. Bypass the check only in development tests.
 - `dispatch_telemetry_event` never blocks. A full ring counts a drop in a cold fn.
 - `shutdown` drops the `Producer`, waits for the drain, and returns written and dropped counts and any write error.
@@ -150,7 +151,7 @@ pub struct AsynchronousTelemetryPipeline {
 
 impl AsynchronousTelemetryPipeline {
     pub fn spawn(path: &Path, capacity: usize, core: CoreId) -> Result<Self, PipelineError> {
-        let file = OpenOptions::new().create(true).append(true).open(path)
+        let file = OpenOptions::new().write(true).create_new(true).open(path)
             .map_err(|source| PipelineError::Open { path: path.to_owned(), source })?;
         let (mut producer, mut consumer) = RingBuffer::new(capacity);
         // Touch every slot now, so the first pass of the hotpath takes no page fault.

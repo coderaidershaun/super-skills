@@ -16,6 +16,7 @@ Example for rules of `agent-prompt-validation/SKILL.md`. Prompt for a Rust CLI r
 - Tests in `tests/report.rs` compare text output byte for byte.
 - Crate already depends on `serde` and `serde_json`.
 - `AGENTS.md`: each source file opens with a 1-2 line comment.
+- Before work: `cargo test --locked`, clippy, and fmt pass.
 
 ## Good looks like
 A script runs `ledger report --json` and gets one JSON document with the same
@@ -34,7 +35,7 @@ accounts and numbers as the text table. People who run `ledger report` see no ch
 ## NEGOTIABLE (waive only for a real blocker)
 | ID | Check | Proof | Waive only if |
 | --- | --- | --- | --- |
-| N1 | Empty ledger gives `{"accounts": []}` | test with empty fixture | none |
+| N1 | Empty ledger gives `{"accounts": []}` | test with empty fixture | `ledger` cannot load an empty file today |
 | N2 | README shows one `--json` example | read README | repo has no README |
 | N3 | JSON field names are snake_case | read output of M1 | existing JSON output of repo uses other case |
 

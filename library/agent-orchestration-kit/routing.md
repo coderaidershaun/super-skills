@@ -8,7 +8,7 @@ Sibling file of `agent-orchestration-kit/SKILL.md`. Facts as of 2026-12-08. Numb
 - [ ] Venue changes result as much as model. Vendor venue is not always best for its model [9, 10]. Each model below runs in venue of its vendor because no source measured other pairs.
 - [ ] Use default effort of vendor. Go up only where you measured gain [41, 44].
 - [ ] Claude: effort controls thinking, brief words do not [40, 42, 43]. Exception: Opus at `low` [41].
-- [ ] IF model or effort that you want is not in venue, THEN pick next model in same tier. Say so in report.
+- [ ] IF model or effort that you want is not in venue, OR you cannot start that venue from yours, THEN pick next model in same tier that you can start. Say so in report.
 - [ ] IF no evidence for venue + model pair, THEN say so in report.
 
 ## By job
@@ -45,6 +45,8 @@ IF Codex catalog has no frontier model, THEN review is same-vendor. Tell caller.
 | `claude-haiku-5-5` | `small` | One small job | `low` for simple volume, `medium` for agent work [44] | Does what words say. At `low` stops early + skips checks: add check text [43]. Not for design decisions. |
 
 ### Codex
+
+Catalog: [50].
 
 | Model | Tier | Use for | Notes |
 | --- | --- | --- | --- |

@@ -32,7 +32,6 @@ Traps:
 
 - [ ] macOS cannot pin. `core_affinity::set_for_current` returns `false` on Apple silicon, and `true` on Intel macOS for a hint that does not pin. Gate pin code with `#[cfg(target_os = "linux")]`.
 - [ ] `core_affinity::get_core_ids()` and `available_parallelism()` see current affinity mask only.
-- [ ] Spin-loop hint: `std::hint::spin_loop()`.
 
 ### Rust tools
 

@@ -47,10 +47,4 @@ Traps:
 
 - [ ] `Instant::now()` on Linux = `clock_gettime(CLOCK_MONOTONIC)` through vDSO.
 
-### Rust tools
-
-| Item | Use here | Note |
-| --- | --- | --- |
-| `rtrb` 0.4.1, `default-features = false` | Bridge to slow path | Halves are not `Clone`: one producer, one consumer is a type fact. `push` returns `Err(PushError::Full(event))`. |
-| `hdrhistogram` 7.6.0, `default-features = false` | p99, p99.9, max on slow path | `Histogram::<u64>::new_with_bounds(1, 10_000_000_000, 3)` allocates once. `saturating_record` does not. |
-| `quanta` 0.13.0, `default-features = false` | Hotpath timestamp | `Clock::new()` calibrates: call once at startup. `raw()` reads TSC with no `unsafe`. |
+Crates and versions: `perf-latency/crates.md`.

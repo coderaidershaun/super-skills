@@ -1,6 +1,6 @@
 # 4. Brief
 
-Direct invocation only. This step edits no code. It ends with brief for builder.
+This step edits no code. It ends with brief for builder.
 
 Words, rules + stop conditions: `audit-architecture-kit/SKILL.md`. Answers come from step 3 (`audit-architecture-kit/grill-self.md`).
 
@@ -28,7 +28,8 @@ Brief is for agents with no context. Write it in full sentences. It must hold:
 - [ ] Parallel builders: each builder gets one file group. No file is in two groups. CAUTION: No builder runs `git stash`, `git checkout`, `git restore`, or `git reset`. These commands delete the work of other builders.
 - [ ] Hidden behavior, each item named, with rule: "move by cut and paste, never type again".
 - [ ] Proof: path + checks from 4.3, as hard constraints. Builder runs checks after each stage.
-- [ ] Tests that must stay. Tests that must never run.
+- [ ] Tests that must stay. Tests that must never run (ignored, paid, or live network).
+- [ ] Builder does not commit unless owner asks.
 - [ ] "Done means" list that a person can confirm line by line.
 
 Brief must be literal. Builder must be able to compile it in head.
@@ -42,7 +43,7 @@ Brief must be literal. Builder must be able to compile it in head.
 
 Put these checks in brief. Builder runs Proof after each stage.
 
-- [ ] Build, lint, fmt, doc, tests = green. Zero new warnings.
+- [ ] Build, lint, format check, doc build, tests = green. Zero new warnings.
 - [ ] Snapshots = byte-identical.
 - [ ] Code-only diff = closed list + module declaration lines + import lines. Nothing else. Rust form: read `audit-architecture-kit/rust.md`.
 - [ ] Each flag comment is present, word for word.

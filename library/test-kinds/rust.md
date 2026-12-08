@@ -21,12 +21,13 @@ Cargo gotcha: each `.rs` directly under `tests/` = own test target. Each `tests/
 
 Run one kind: `cargo test --test contract`, `cargo test --test integration`, `cargo test --test fitness`.
 
-- [ ] No `tests/<kind>.rs`. No `tests/<kind>/mod.rs`. IF both exist, THEN build fails with `error[E0761]`.
+- [ ] No `tests/<kind>.rs` beside `tests/<kind>/main.rs`: two test targets with one name, so Cargo fails. No `tests/<kind>/mod.rs`: Cargo does not find it as a target.
 - [ ] Each test file has a `mod <name>;` line in `tests/<kind>/main.rs`.
 
 ## Stand-ins
 
-- Mock libraries (`mockall`, `mockito`) or a hand-rolled fake on a module that you own = wrong tool. Use real one.
+- Mock library (`mockall`) or hand-rolled fake on a module that you own = wrong tool. Use real one.
+- HTTP stub server (`mockito`, `wiremock`) = stub at network layer. Allowed for service that you do not own.
 - Stand-in at system boundary = coarse test adapter behind trait, in contract or integration test.
 
 ## Errors

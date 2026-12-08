@@ -21,10 +21,11 @@ for d in $(find src -mindepth 1 -type d); do test -e "$d.rs" && echo "FORBIDDEN 
 grep -rnE '^\s*(pub(\([a-z]+\))? )?mod |^\s*(pub(\([a-z]+\))? )?use (crate|super)' src | sort
 
 # forbidden names
-find src -name 'utils*' -o -name 'helpers*' -o -name 'common*' -o -name 'misc*' -o -name 'shared*'
+find src \( -name 'utils*' -o -name 'helpers*' -o -name 'common*' -o -name 'misc*' -o -name 'shared*' -o -name 'stuff*' -o -name 'manager*' \)
 
-# pub item that no code outside crate can reach (0 = good)
-cargo rustc --lib -- -W unreachable_pub 2>&1 | grep -c unreachable
+# pub item that no code outside crate can reach (0 = good). Lib crates only.
+# Workspace: add -p <crate>. Crate with no lib target: skip + write it in report.
+cargo rustc --lib -- -W unreachable_pub 2>&1 | grep -c 'unreachable `pub`'
 ```
 
 From module graph, find:

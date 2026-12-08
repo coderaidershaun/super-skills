@@ -9,10 +9,10 @@ Rules for each example are in `code-names-and-types/SKILL.md` and `code-names-an
 fn proc(d: &Vec<u8>, f: bool) -> Result<Vec<u8>, Box<dyn Error>>
 
 // good
-fn decompress_payload(data: &[u8], strict: bool) -> Result<Vec<u8>, DecompressError>
+fn decompress_payload(data: &[u8], mode: Strictness) -> Result<Vec<u8>, DecompressError>
 ```
 
-## Types — newtype the domain
+## Types — own type for each domain primitive
 
 ```rust
 // bad — mix UserId + OrderId silently
@@ -36,7 +36,7 @@ copy(&a, &b, true, false); // what mean true false?
 
 // good
 fn copy(src: &Path, dst: &Path, opts: CopyOpts)
-copy(&a, &b, CopyOpts { overwrite: Yes, symlinks: Follow });
+copy(&a, &b, CopyOpts { overwrite: Overwrite::Yes, symlinks: Symlinks::Follow });
 ```
 
 ## Function signatures
@@ -55,7 +55,7 @@ let img = Render::new(800, 600).quality(90).alpha().build();
 ## Iterators
 
 ```rust
-// bad — alloc twice, panic on miss
+// bad — two passes, two allocations
 let names: Vec<String> = users.iter().map(|u| u.name.clone()).collect();
 let active: Vec<String> = names.into_iter().filter(|n| !n.is_empty()).collect();
 
@@ -104,17 +104,4 @@ impl TryFrom<&str> for UserId {
     fn try_from(s: &str) -> Result<Self, Self::Error> { s.parse().map(UserId) }
 }
 let id = UserId::try_from("42")?;
-```
-
-## Comments
-
-```rust
-// bad
-/// Gets the user by id
-fn get_user(id: UserId) -> Option<User>
-
-// good
-/// Look up user by id. Returns `None` if user soft-deleted or never existed.
-/// Hot path — uses cached lookup. See [`User::reload`] to force fresh.
-fn get_user(id: UserId) -> Option<User>
 ```

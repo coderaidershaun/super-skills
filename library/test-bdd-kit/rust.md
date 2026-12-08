@@ -2,8 +2,8 @@
 
 Rust form of rules in `test-bdd-kit/SKILL.md`.
 
-- [ ] Acceptance test lives in `tests/`. It drives public API of crate, or binary through `assert_cmd`.
-- [ ] One `#[test]` per scenario. Name = scenario in snake case: `market_buy_fills_at_best_ask`.
+- [ ] Acceptance test lives in folder of its test kind: `tests/contract/` or `tests/integration/`, with `mod` line in its `main.rs`. It drives public API of crate, or binary through `assert_cmd`.
+- [ ] One `#[test]` per scenario. Name = scenario in snake case: `order_with_unknown_symbol_is_refused`.
 - [ ] Given, When, Then = small helper functions in test file: `given_best_ask(…)`, `when_trader_buys(…)`, `then_rejected_with(…)`. Body of test reads as scenario.
 - [ ] Example table = array of rows + one loop. Assert message names row.
 - [ ] IF repo already uses crate `cucumber`, THEN put scenarios in `.feature` files with it. ELSE do not add it.

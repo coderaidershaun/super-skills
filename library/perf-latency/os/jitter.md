@@ -25,6 +25,7 @@ Method for every number: `perf-latency/measure.md`.
 | First touch, after array growth, after idle period | Page fault |
 | Steady, on random reads of large state | TLB miss. Proof: dTLB miss count |
 | Rare, hundreds of µs, no other cause | THP merge |
+| Pauses that follow allocation rate, in a garbage-collected runtime | Garbage collector: read `perf-latency/memory/zero-alloc.md` |
 
 - [ ] Count events of the hotpath thread over one run. Live run must add 0 of each:
   - Context switches: `voluntary_ctxt_switches` and `nonvoluntary_ctxt_switches` in `/proc/<pid>/task/<tid>/status`, before and after.
@@ -39,7 +40,7 @@ Method for every number: `perf-latency/measure.md`.
   - No print to stdout or stderr. Each takes the stdout lock, formats, and can call `write`.
   - No mutex, read-write lock, condition variable, blocking channel receive.
   - No new heap box, new string, string formatting, collect into a new array, push past capacity.
-  - No reference-counted shared pointer in hotpath code. Each copy or drop is a locked read-modify-write and a possible free.
+  - No reference-counted shared pointer in hotpath code. Each copy or drop is an atomic read-modify-write on a shared line and a possible free.
 - [ ] Enforce the list in a hotpath module of its own, with a lint that bans these calls and fails the build.
 - [ ] A shared-pointer handle made at start, only dereferenced on hotpath, is fine.
 - [ ] Send events to slow path through SPSC ring buffer. Push fixed-size struct. IF ring is full, THEN drop event and count drop.

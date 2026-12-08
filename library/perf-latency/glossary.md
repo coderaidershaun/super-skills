@@ -42,7 +42,7 @@ Rust: read `perf-latency/rust.md`, section `Glossary`.
 
 - **ABA problem**: CAS sees same index or address after its node was recycled.
 - **tag**: counter beside an index, bumped on each change, so stale CAS fails.
-- **hazard pointer**: per-core slot where reader publishes what it reads.
+- **hazard pointer**: per-thread slot where reader publishes what it reads. One thread per core: per-core slot.
 - **retired list**: writer's private list of removed nodes that wait to be freed.
 - **read section**: span in which a reader holds a protected reference.
 - **grace period**: time until every reader active at a swap leaves.

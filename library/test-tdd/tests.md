@@ -4,7 +4,7 @@ TypeScript examples: read `test-tdd/tests-code.md`.
 
 ## Good Tests
 
-**Integration-style**: Test through real interfaces, not mocks of internal parts.
+**Public-interface tests**: Test through real interfaces, not mocks of internal parts.
 
 Characteristics:
 

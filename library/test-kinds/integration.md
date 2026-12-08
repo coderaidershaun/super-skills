@@ -14,7 +14,9 @@ IF everything is in-process, THEN contract test, not integration.
 
 `tests/integration/`. One file for each outside source, named after it: `coinbase_ws_feed`, `kraken_rest`, `postgres_roundtrip`. Real-funds runbooks live in `tests/integration/README.md`.
 
-## In scope — what you MUST test
+## In scope — what to anticipate
+
+FOR EACH item that applies to this outside source: test it, OR write one line in test file that says why not. Skip items that do not apply (no market hours for a DB).
 
 - **Real API call** — prefer sandbox endpoint for default runs
 - **Real WebSocket** — subscribe, receive, disconnect, reconnect, resync from snapshot
@@ -42,12 +44,11 @@ IF everything is in-process, THEN contract test, not integration.
   - Out-of-order delivery (sequence gap detection)
   - Stale data (last-update-time check)
 
-IF you did not anticipate one of these, THEN integration test is incomplete.
-
 ## Sandbox by default. Prod = explicit gate.
 
 - Default run of integration tests hits sandbox / mock-server / paper-trade endpoints.
 - Prod endpoint requires env var: `PROD_API=true`.
+- CAUTION: Do not set `PROD_API=true` yourself unless person asks for that run. A prod run can change real data.
 - Real funds requires extra gate: read `test-kinds/real-funds.md` IN FULL.
 
 ## Checklist

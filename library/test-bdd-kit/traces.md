@@ -22,6 +22,8 @@ Sketch says which boxes exist. Failure table says what system does after error. 
 
 ## When
 
+IF plan has no design sketch, THEN make sketch list yourself: each place where code waits, or work crosses thread, process, or network. IF plan has no failure table, THEN use only flows.
+
 ```
 IF sketch lists flow where order or time matters, THEN write trace scenario for it.
 IF failure table has RESET, RETRY, or HALT row, THEN write trace scenario for it.
@@ -30,7 +32,7 @@ IF row is REJECT, THEN no trace. Guard in failure table is sufficient.
 
 ## Where traces live
 
-- [ ] In plan (e.g. `plan.md`), after sketch and failure table, before code.
+- [ ] In plan (e.g. `plan.md`), after sketch and failure table, before code. IF no plan, THEN in reply to caller, before code.
 - [ ] Never make new file in repo for it. No docs folder, no test-plan doc.
 - [ ] After build, tests carry traces. Test name = scenario name.
 
@@ -98,13 +100,7 @@ CAUTION: Do not change an expected trace to make a test pass. The trace defines 
 
 ## Pick kind
 
-| Scenario touches | Kind (`test-kinds`) |
-| --- | --- |
-| Two or more boxes, all in process | contract test |
-| Outside world, real time, or wire format | integration (`test-kinds/integration.md`) |
-| Invariant over many inputs | fitness test |
-
-- [ ] Never unit kind only. Unit test = scaffold that you delete after green.
+- [ ] Kind = rule of section Pick kind of skill `test-kinds`. Never unit kind only: unit test = scaffold that you delete after green.
 
 ## Procedure
 

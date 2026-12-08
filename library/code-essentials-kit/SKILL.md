@@ -28,13 +28,20 @@ metadata:
 
 Rust: read `code-essentials-kit/rust.md`.
 
-Simplicity rules + three rulebooks in short form. Each rulebook heading names its rulebook. IF this page does not settle a case, THEN read `<rulebook>/SKILL.md`.
+Simplicity rules + three rulebooks in short form. IF this page does not settle a case, THEN read `<rulebook>/SKILL.md` that its heading names.
 
-Each rule states intent. Apply it in idiom of your language. IF your language lacks a Rust feature that a rule relies on, THEN obey gap skill of that language: skill for what Rust gives by default and that language does not.
+Each rule states intent. Apply it in idiom of your language. IF your language lacks a Rust feature that a rule relies on, THEN obey gap skill of that language: skill for what Rust gives by default and that language does not. IF no gap skill exists for it, THEN apply intent only.
+
+## Words
+
+| Term | Meaning |
+| --- | --- |
+| Recoverable error | Error that caller can handle: `Result`, Go `error` value, or exception in Python or TypeScript. |
+| Typed error | Error type or kind that caller can match with no text parse: enum, error class, sentinel value. |
 
 ## Simplicity
 
-- [ ] Simplest version that works. Plain beats clever. IF you can delete instead of add, THEN delete.
+- [ ] Simplest version that meets task. Plain beats clever. IF you can delete instead of add, THEN delete.
 - [ ] No abstraction before shape is clear. Repetition costs less than wrong abstraction.
 - [ ] Behavior on thing that does it: method on type, not `utils`.
 - [ ] Named intermediate values, not long one-line chains.
@@ -45,30 +52,29 @@ Each rule states intent. Apply it in idiom of your language. IF your language la
 
 ## Names and types: `code-names-and-types`
 
-- [ ] Full words, no abbreviations: `user_count`, not `usr_cnt`. Boolean = predicate: `is_active`.
+- [ ] Full words, no abbreviations: `user_count`, not `usr_cnt`. Boolean = predicate: `is_active`. Case convention of your language.
 - [ ] Verb names function. Noun names type. Type name carries meaning: `UserId`, not `Id`.
-- [ ] Own type for each domain primitive. Invariant in type, not runtime check.
-- [ ] No boolean flag in public function: use enum. More than 3 arguments: use struct.
+- [ ] Own type for each domain primitive. Check invariant one time, when value is made. Then code trusts type.
+- [ ] No positional boolean flag in public function: use enum or named option. More than 3 arguments: use one options type.
 - [ ] Take most general input type. Return concrete type. Smallest visibility that works.
 
 ## Comments: `code-comments`
 
 - [ ] Default: no comment. First rename, extract, or name constant.
 - [ ] Comment only non-obvious WHY: hidden constraint, trap, outside reference. One or two plain sentences.
+- [ ] Public API of library: doc comment that says what name + type cannot: errors, panics, units. IF repo lint requires docs, THEN write them.
 - [ ] Never: restated code, commented-out code, history, vague TODO, plan or task reference, path of other file, jargon.
 - [ ] Change comment with its code. Stale comment is worse than none.
-- [ ] Each source file starts with 1 to 2 line comment: why file exists.
 - [ ] Smell that you cannot fix now: flag it, `SMELL:` plus reason.
 
 CAUTION: Never delete a `SMELL:`, warning, hazard or `SAFETY:` comment while its problem stays in code. A deleted flag hides a known problem.
 
 ## Errors: `code-errors`
 
-- [ ] Library: one typed error for each concept, so caller can match it.
-- [ ] Program entry point: add context each time error passes up.
-- [ ] Public API of library: no untyped or text-only error.
+- [ ] Library: one typed error for each concept, so caller can match it. No untyped or text-only error in public API.
+- [ ] Application code (program, script, CLI): add context at each layer that knows something new.
 - [ ] Message names what code tried and value seen: `failed to read /etc/foo.toml`.
-- [ ] Bug = crash. Bad input, missing file, network failure = returned error.
-- [ ] Outside tests, no unchecked crash on error. At boundary, say why it cannot fail.
+- [ ] Bug = crash (panic, assert). Bad input, missing file, network failure = recoverable error.
+- [ ] Outside tests, no unchecked unwrap of a value that can be absent or failed. At boundary, say why it cannot fail.
 - [ ] Never swallow error. Return or handle it. Log alone is not handling.
 - [ ] No text-only catch-all variant. No match on error text.

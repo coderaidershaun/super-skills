@@ -119,54 +119,57 @@ Write full sentences, with articles, for these:
 | follow (a rule)              | obey      |
 | enable, allow                | let       |
 
+- [ ] IF "should" is advice, not order, THEN write "prefer" or give condition. `must` changes meaning.
 - [ ] IF not sure about a word, THEN use shortest common word that has one meaning.
 
 ## METADATA
 
-Library skill: skill of skill library, or repo skill of skill folder of repo (new skill, fork). Person cannot call it as command. Agents read it from library.
+Library skill: skill that agents find by search in a library. Library check: `super-skills check <folder>`. It prints `ok`, or findings with rule IDs.
 
-Library check: check that library runs on skill folder.
-
-Header of a library skill = `name`, `description`, `when_to_use`, and one `metadata` map. Rules below apply to that map. Each rule names the ID that library check prints for a breach.
-
-- [ ] Header holds `metadata` with `kind` and `category`. No check: a header with no map gives no finding. Make sure of it by eye.
-- [ ] Use terms of vocabulary file `vocab/terms.json` of library only. IF term is wrong, THEN library check prints the allowed terms. Use one of them. Do not invent a term.
-- [ ] Other keys under `metadata`, such as `author`, are ignored. A map with none of the keys below gives no finding.
 - [ ] After each edit of header or of files of skill folder, run library check on skill folder. DO correct UNTIL it prints `ok` OR 3 rounds done.
+- [ ] Use terms of vocabulary file `vocab/terms.json` of library only. IF term is wrong, THEN library check prints the allowed terms. Use one of them. Do not invent a term.
 
-| Key | Rule | Check |
+Header = `name`, `description`, `when_to_use`, and one `metadata` map. Other keys: only `license`, `compatibility` (H8).
+
+| Field | Rule | Check |
 | --- | --- | --- |
+| `name` | Name of folder. Lowercase words + hyphens. | H3 |
+| `description` | What skill does. No "use when" phrase. | H4 |
+| `when_to_use` | Starts with `Use when`. | H5 |
+| `description` + `when_to_use` | Max 60 words together. | H9 |
+| Body of `SKILL.md` | Max 1,500 words + max 500 lines. Put text for one case in a sibling file. | B5, B2 |
 | `kind` | Required. One term: what sort of skill. | M1 |
 | `category` | Required. One term: subject of skill. | M2 |
-| `claims` | Fields: `facts`, `activity`, `touches`, `quality`, `artefact`. Terms only. `facts` = map (`writes_code: true`, `languages: [ts]`). Other fields = lists. | M3 |
+| `claims` | Fields: `facts` (map: `languages: [ts]`), `activity`, `touches`, `quality`, `artefact` (lists). Terms only. | M3 |
 | `placement` | `full` or `open-when`. Default form of the skill. | M4 |
-| `scope` | Condition that code checks. Key = scope key of vocabulary. Value = list of 1 or more allowed values. | M5 |
+| `scope` | Condition that code checks. Key = scope key of vocabulary. Value = list of allowed values. | M5 |
 | `not_when` | One line: case in which skill does not apply. Required when `scope` has a key. | M6 |
-| `intents` | 3 to 5 phrases. Each one = request that skill answers. None empty. | M7 |
-| `files` | One item for each file of folder, but `SKILL.md`. Item: `path` and `role`. `when` is optional: text of the case to open the file. | M8, M9 |
-| `open_when` | Item names what to open, and the case in `when`. `when` is required. Target must exist. | M10 |
+| `intents` | 3 to 5 phrases. Each one = request that skill answers, and finds this skill in top 5 of keyword search. | M7, M14 |
+| `files` | One item for each file of folder, but `SKILL.md`: `path`, `role`, optional `when` (case to open file). | M8, M9 |
+| `open_when` | Item names what to open + case in `when`. Target must exist. | M10 |
 | `requires`, `replaces` | Lists of names of skills that exist. | M11 |
-| `max_topics` | Positive whole number: most topic files for one request. | M12 |
-| `intents` (search) | Each phrase finds its own skill in top 5 of a keyword search over checked skills + library skills. | M14 |
+| `max_topics` | Positive whole number: most topic files for one request. Default 5. | M12 |
+| Fields that search reads | Max 120 words together. Keys and file paths do not count. Number, `true`, `false` = 1 word each. IF over, THEN give `when` to fewer files. | M13 |
+
+- [ ] IF `metadata` has no key that search reads, THEN M1 to M13 do not run. Make sure by eye that `kind` + `category` are there.
 
 `files` item:
 
-- [ ] `role`: `topic`, `language`, or `code` (code twin of a topic file). Other `role` = M8 finding.
-- [ ] Role `language` or `code`: key `language` is a language term of vocabulary. M8.
+- [ ] `role`: `topic`, `language` (text for one programming language), or `code` (code twin: code examples of one topic file in one language). M8.
+- [ ] Role `language` or `code`: key `language` is a language term of vocabulary. File named for a language declares that language. M8.
+- [ ] Name of code twin of `measure.md`: `measure-<lang>.md` or `<lang>/measure.md`. Topic with one language only: `measure-code.md`.
 - [ ] `intents` of a file: 1 to 5 phrases. M8.
 - [ ] File of folder not in `files`, or item with no file: M9. Hidden files (`.DS_Store`) do not count.
-
-`open_when` item:
-
-- [ ] `{ skill: <name>, when: <case> }`: another skill.
-- [ ] `{ file: <path>, when: <case> }`: file of this skill.
-- [ ] `{ skill: <name>, file: <path>, when: <case> }`: file of another skill.
-- [ ] IF body sends agent to another skill or to a file of it, THEN declare it as item `{ skill, when }` or `{ skill, file, when }`, with the same case. No check: B4 only finds a missing file, and M10 reads only declared items.
-
-Other rules:
-
-- [ ] Size: fields above hold max 120 words together (M13). Keys and file paths do not count. Number, `true`, `false` = 1 word each. IF over, THEN give `when` to fewer files.
 - [ ] IF edit adds, removes, or renames a file of folder, THEN same edit changes `files` (M9) + each `open_when` item that names it (M10).
+
+Links:
+
+- [ ] Header links to a skill by `requires`, or by `skill` of an `open_when` item. `replaces` is not a link.
+- [ ] Atom: links to no skill. Molecule: links to max 3 skills, each one an atom (M15).
+- [ ] Text names only skills that header links to, as name or as span `<skill>/<file>.md` (B6). Span names a file that exists (B4). IF skill must not link, THEN write what reader needs, not the name.
+- [ ] `open_when` item: `{ skill, when }` = another skill. `{ file, when }` = file of this skill. `{ skill, file, when }` = file of another skill.
+
+Claims:
+
 - [ ] `claims`: write only what skill is for. A word in the text is not a claim. No check.
-- [ ] General rule that applies to code in any language: no `scope.languages`. No check.
-- [ ] Each phrase of `intents` names a request that this skill answers. M14 checks only that it finds this skill. In that search, checked skill replaces library skill of same name.
+- [ ] General rule that applies to code in any language: no `scope.languages`. Put text for one language in a `language` file. No check.
