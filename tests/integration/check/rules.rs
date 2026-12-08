@@ -230,7 +230,7 @@ fn check_names_the_rule_each_bad_skill_breaks() {
 fn check_names_no_finding_for_a_span_whose_first_folder_is_no_known_skill() {
     let fixture = CheckFixture::new();
     let text = header("other-spans", DESCRIPTION, WHEN_TO_USE)
-        + "Read `rex-no-such-skill/SKILL.md`, `no-such-skill/rules.md`, \
+        + "Read `gone-skill/SKILL.md`, `no-such-skill/rules.md`, \
            `plugin/library/clean/SKILL.md` and `.agents/skills/clean/gone.md`.\n";
     fixture.add("other-spans/SKILL.md", &text);
 

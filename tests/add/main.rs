@@ -42,11 +42,19 @@ fn list_prints_each_served_skill_once_in_name_order_with_its_description() {
 }
 
 #[test]
-fn list_of_the_embedded_library_names_its_32_skills() {
+fn list_of_the_embedded_library_names_each_of_its_skills() {
     let project = Project::new();
     let output = project.run(&["list"]);
     assert!(output.status.success(), "{}", stderr(&output));
-    assert_eq!(stdout(&output).lines().count(), 32);
+    let library = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("library");
+    let skills = std::fs::read_dir(library)
+        .expect("read the library folder")
+        .filter(|entry| {
+            let folder = entry.as_ref().expect("a folder entry").path();
+            folder.join("SKILL.md").is_file()
+        })
+        .count();
+    assert_eq!(stdout(&output).lines().count(), skills);
 }
 
 #[test]

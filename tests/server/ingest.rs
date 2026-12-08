@@ -1,19 +1,22 @@
-//! The tool `ingest` through the `mcp` door: files copied into the store under a temp project
-//! root, each with the answered sha256, and a call with bad arguments refused before any write.
+//! Provides tests of the tool `ingest` through the `mcp` door, to support an orchestrator that hands files to workers
+//! so that files land in the store under a temp project root and a call with bad arguments is refused before any write.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use serde_json::{Value, json};
+use serde_json::json;
 use super_skills_client::Server;
 use tempfile::TempDir;
 
 use crate::{
-    BINARY, STORE, assert_files_match, door_arguments, files_below, frozen_library, ingested,
-    library_version, refused, start_server, version_folder,
+    BINARY, STORE, assert_files_match, door_arguments, files_below, fixture_library, ingested,
+    library_version, many_files_library, refused, start_server, start_server_over, version_folder,
 };
 
-/// `super-skills mcp` over the frozen library, writing to `store` under the root of each call.
+/// The most files that one `ingest` call copies.
+const MAX_INGEST_FILES: usize = 50;
+
+/// `super-skills mcp` over the fixture library, writing to `store` under the root of each call.
 async fn start_server_with_store(store: &Path) -> Server {
     let mut arguments = door_arguments(&["mcp"]);
     arguments.extend(["--store".into(), store.as_os_str().to_owned()]);
@@ -27,7 +30,7 @@ async fn one_whole_skill_lands_under_the_version_folder_with_a_gitignore() {
     let server = start_server().await;
     let answer = ingested(
         &server,
-        json!({ "root": root, "items": [{ "skill": "rex-code-tdd" }] }),
+        json!({ "root": root, "items": [{ "skill": "srv-tdd" }] }),
     )
     .await;
     let folder = version_folder(&server, root).await;
@@ -40,15 +43,15 @@ async fn one_whole_skill_lands_under_the_version_folder_with_a_gitignore() {
     );
     assert_eq!(answer["dir"], json!(folder), "{answer}");
     assert_eq!(
-        files_below(&folder.join("rex-code-tdd")),
-        files_below(&frozen_library().join("rex-code-tdd"))
+        files_below(&folder.join("srv-tdd")),
+        files_below(&fixture_library().join("srv-tdd"))
     );
     assert_eq!(
         answer["files"].as_array().map(Vec::len),
         Some(6),
         "{answer}"
     );
-    assert_files_match(&answer);
+    assert_files_match(&answer, &fixture_library());
     let gitignore = fs::read_to_string(root.join(STORE).join(".gitignore")).expect("a .gitignore");
     assert_eq!(gitignore, "*\n");
 }
@@ -61,11 +64,11 @@ async fn a_version_that_is_not_the_library_s_is_refused_with_changed() {
     let other = format!("sha256:{}", "0".repeat(64));
     let refusal = refused(
         &server,
-        json!({ "root": root, "items": [{ "skill": "rex-code-tdd" }], "version": other }),
+        json!({ "root": root, "items": [{ "skill": "srv-tdd" }], "version": other }),
     )
     .await;
     let version = library_version(&server).await;
-    let same = json!({ "root": root, "items": [{ "skill": "rex-code-tdd" }], "version": version });
+    let same = json!({ "root": root, "items": [{ "skill": "srv-tdd" }], "version": version });
     ingested(&server, same).await;
     server.stop().await.expect("stop");
 
@@ -76,18 +79,14 @@ async fn a_version_that_is_not_the_library_s_is_refused_with_changed() {
 async fn bad_arguments_are_refused_and_write_nothing() {
     let project = TempDir::new().expect("a temp project");
     let root = project.path();
-    let every_skill: Vec<Value> = fs::read_dir(frozen_library())
-        .expect("read the library")
-        .map(|entry| json!({ "skill": entry.expect("an entry").file_name().to_string_lossy() }))
-        .collect();
-    let tdd = json!([{ "skill": "rex-code-tdd" }]);
+    let tdd = json!([{ "skill": "srv-tdd" }]);
     let calls = [
-        json!({ "root": root, "items": every_skill }),
+        json!({ "root": root, "items": [{ "skill": "srv-tdd", "file": "no-such-file.md" }] }),
         json!({ "root": "relative/project", "items": tdd }),
         json!({ "root": root.join("no-such-folder"), "items": tdd }),
-        json!({ "root": root, "items": [{ "skill": "rex-code-tdd", "file": "../x" }] }),
+        json!({ "root": root, "items": [{ "skill": "srv-tdd", "file": "../x" }] }),
         json!({ "root": root, "items": [{ "skill": "../x" }] }),
-        json!({ "root": root, "items": [{ "skill": "rex-code-tdd", "path": "tests.md" }] }),
+        json!({ "root": root, "items": [{ "skill": "srv-tdd", "path": "tests.md" }] }),
         json!({ "root": root, "items": [] }),
     ];
     let server = start_server().await;
@@ -97,17 +96,34 @@ async fn bad_arguments_are_refused_and_write_nothing() {
     }
     server.stop().await.expect("stop");
 
-    for refusal in &refusals {
+    assert_eq!(refusals[0]["code"], "not_found", "{}", refusals[0]);
+    for refusal in &refusals[1..] {
         assert_eq!(refusal["code"], "bad_arguments", "{refusal}");
     }
+    assert_eq!(files_below(root), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn more_files_than_one_call_takes_are_refused_with_a_hint_to_split() {
+    let project = TempDir::new().expect("a temp project");
+    let libraries = TempDir::new().expect("a temp library folder");
+    let library = many_files_library(libraries.path(), MAX_INGEST_FILES + 1);
+    let server = start_server_over(&library).await;
+    let refusal = refused(
+        &server,
+        json!({ "root": project.path(), "items": [{ "skill": "many" }] }),
+    )
+    .await;
+    server.stop().await.expect("stop");
+
+    assert_eq!(refusal["code"], "bad_arguments", "{refusal}");
     assert!(
-        refusals[0]["message"]
+        refusal["message"]
             .as_str()
             .is_some_and(|message| message.contains("split")),
-        "{}",
-        refusals[0]
+        "{refusal}"
     );
-    assert_eq!(files_below(root), Vec::<String>::new());
+    assert_eq!(files_below(project.path()), Vec::<String>::new());
 }
 
 #[tokio::test]
@@ -117,7 +133,7 @@ async fn the_store_option_names_the_store_folder() {
     let server = start_server_with_store(Path::new(".agents/super-skills")).await;
     let answer = ingested(
         &server,
-        json!({ "root": root, "items": [{ "skill": "rex-code-tdd", "file": "tests.md" }] }),
+        json!({ "root": root, "items": [{ "skill": "srv-tdd", "file": "tests.md" }] }),
     )
     .await;
     server.stop().await.expect("stop");
@@ -132,10 +148,10 @@ async fn the_store_option_names_the_store_folder() {
     assert!(!root.join(STORE).exists());
     assert_eq!(
         files_below(Path::new(dir)),
-        ["rex-code-tdd/tests.md"],
+        ["srv-tdd/tests.md"],
         "one file lands alone"
     );
-    assert_files_match(&answer);
+    assert_files_match(&answer, &fixture_library());
 }
 
 #[tokio::test]
@@ -154,7 +170,7 @@ async fn a_store_option_that_leaves_the_root_is_refused_and_writes_nothing() {
         let server = start_server_with_store(&store).await;
         let refusal = refused(
             &server,
-            json!({ "root": root, "items": [{ "skill": "rex-code-tdd", "file": "tests.md" }] }),
+            json!({ "root": root, "items": [{ "skill": "srv-tdd", "file": "tests.md" }] }),
         )
         .await;
         server.stop().await.expect("stop");

@@ -23,27 +23,62 @@ const BINARY: &str = env!("CARGO_BIN_EXE_super-skills");
 /// The default store, under the `root` of each call.
 const STORE: &str = ".super-skills";
 
-/// The frozen library of rex 0.18.0: 25 skills, enough to fill a page of `search`.
-fn frozen_library() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/rex-0.18.0/library")
+/// The fixture library of the server tests: 7 skills, more than one page of `search` holds
+/// under a small budget.
+fn fixture_library() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/skills-server")
 }
 
-/// The arguments of a door command over the frozen library served alone.
+/// The arguments of a door command over the fixture library served alone.
 fn door_arguments(command: &[&str]) -> Vec<OsString> {
     let mut arguments: Vec<OsString> = command.iter().map(OsString::from).collect();
     arguments.extend(["--only".into(), "--library".into()]);
-    arguments.push(frozen_library().into_os_string());
+    arguments.push(fixture_library().into_os_string());
     arguments
 }
 
-/// `super-skills mcp` over the frozen library, after the handshake.
+/// `super-skills mcp` over the fixture library, after the handshake.
 async fn start_server() -> Server {
     Server::start(BINARY, door_arguments(&["mcp"]))
         .await
         .expect("start super-skills mcp and run the handshake")
 }
 
-/// One run of `super-skills call <tool>` over the frozen library: whether it refused, and its
+/// `super-skills mcp` over `library` served alone, after the handshake.
+async fn start_server_over(library: &Path) -> Server {
+    let arguments: [&std::ffi::OsStr; 4] = [
+        "mcp".as_ref(),
+        "--only".as_ref(),
+        "--library".as_ref(),
+        library.as_os_str(),
+    ];
+    Server::start(BINARY, arguments)
+        .await
+        .expect("start super-skills mcp and run the handshake")
+}
+
+/// A library in `folder` of one skill, `many`, whose `SKILL.md` and `files - 1` other files of
+/// short names make `files` files.
+fn many_files_library(folder: &Path, files: usize) -> PathBuf {
+    let library = folder.join("many-files");
+    let skill = library.join("many");
+    fs::create_dir_all(&skill).expect("make the skill folder");
+    fs::write(
+        skill.join("SKILL.md"),
+        "---\nname: many\ndescription: A skill with many files.\n---\n\n# Many\n",
+    )
+    .expect("write SKILL.md");
+    for number in 1..files {
+        fs::write(
+            skill.join(format!("part-{number:03}.md")),
+            format!("part {number}\n"),
+        )
+        .expect("write a file");
+    }
+    library
+}
+
+/// One run of `super-skills call <tool>` over the fixture library: whether it refused, and its
 /// line without the newline.
 fn call_door(tool: &str, arguments: &Value) -> (bool, String) {
     let mut child = Command::new(BINARY)
@@ -68,14 +103,14 @@ fn call_door(tool: &str, arguments: &Value) -> (bool, String) {
     (is_error, text.to_owned())
 }
 
-/// The library version that `head` reports over the frozen library.
+/// The library version that `head` reports over the fixture library.
 async fn library_version(server: &Server) -> String {
     let head = server.call("head", json!({})).await.expect("head");
     let head: Value = serde_json::from_str(&head.text).expect("the text is JSON");
     head["version"].as_str().expect("a version").to_owned()
 }
 
-/// The folder of the store that holds the skill folders of the frozen library.
+/// The folder of the store that holds the skill folders of the fixture library.
 async fn version_folder(server: &Server, root: &Path) -> PathBuf {
     let version = library_version(server).await;
     let digits = &version.strip_prefix("sha256:").expect("sha256: version")[..12];
@@ -129,16 +164,16 @@ fn sha256_of(path: &Path) -> String {
         .collect()
 }
 
-/// Each `{skill, file, sha256}` of an `ingest` answer holds the bytes of the library and is on
+/// Each `{skill, file, sha256}` of an `ingest` answer holds the bytes of `library` and is on
 /// disk under `dir` with that sha256.
-fn assert_files_match(answer: &Value) {
+fn assert_files_match(answer: &Value, library: &Path) {
     let dir = PathBuf::from(answer["dir"].as_str().expect("a dir"));
     for file in answer["files"].as_array().expect("`files` is a list") {
         let skill = file["skill"].as_str().expect("a skill");
         let path = file["file"].as_str().expect("a file");
         let sha256 = file["sha256"].as_str().expect("a sha256");
         assert_eq!(sha256_of(&dir.join(skill).join(path)), sha256, "{file}");
-        let source = frozen_library().join(skill).join(path);
+        let source = library.join(skill).join(path);
         assert_eq!(sha256_of(&source), sha256, "{file}");
     }
 }

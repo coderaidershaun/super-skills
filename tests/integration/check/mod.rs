@@ -1,7 +1,6 @@
 //! Integration tests of `super-skills check`: each runs over a committed fixture folder, a copy of one
 //! in a temp folder that the test adds skills to, or a skill written into an empty temp folder.
 
-mod frozen;
 mod intents;
 mod metadata;
 mod rules;

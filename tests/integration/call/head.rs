@@ -1,5 +1,5 @@
-//! `head`: the version of the frozen fixture, the engine, the tree, the vocabulary the binary holds
-//! whatever lies beside a library, and an answer without `include` byte for byte that of no arguments.
+//! Provides tests of `head` through the `call` door, to support callers that compare answers so that hidden files change
+//! no version, the tree and vocabulary are right, and an answer without `include` is byte for byte that of no arguments.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -22,8 +22,9 @@ fn head_text(door: &Door, arguments: &Value) -> String {
     text
 }
 
-fn frozen_library() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/rex-0.18.0/library")
+/// The library of the server tests: 7 skills with files in subfolders of none.
+fn server_library() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/skills-server")
 }
 
 /// The groups of a `terms.json`: each top-level entry that is an object.
@@ -46,24 +47,21 @@ fn the_plain_fields(head: &Value) -> Value {
 }
 
 #[test]
-fn the_frozen_fixture_has_the_version_of_rex_and_hidden_files_change_nothing() {
-    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/rex-0.18.0");
-    let frozen = head_of(&fixture.join("library"));
+fn hidden_files_and_folders_change_neither_the_version_nor_the_count() {
+    let served = server_library();
+    let before = head_of(&served);
     let temp = tempfile::tempdir().unwrap();
     let library = temp.path().join("library");
-    copy_tree(&fixture.join("library"), &library);
-    copy_tree(&fixture.join("vocab"), &temp.path().join("vocab"));
-    fs::write(library.join("rex-code-tdd/.DS_Store"), "junk").unwrap();
+    copy_tree(&served, &library);
+    fs::write(library.join("srv-tdd/.DS_Store"), "junk").unwrap();
     fs::create_dir_all(library.join(".hidden-skill")).unwrap();
     fs::write(library.join(".hidden-skill/SKILL.md"), "hidden").unwrap();
 
     let copy = head_of(&library);
 
-    let version = frozen["version"].as_str().unwrap();
-    assert!(version.starts_with("sha256:aee454f5"), "{version}");
-    assert_eq!(frozen["skills"], 25);
-    assert_eq!(copy["version"], frozen["version"]);
-    assert_eq!(copy["skills"], frozen["skills"]);
+    assert_eq!(before["skills"], 7);
+    assert_eq!(copy["version"], before["version"]);
+    assert_eq!(copy["skills"], before["skills"]);
 }
 
 #[test]
@@ -122,7 +120,7 @@ fn a_vocabulary_file_beside_a_folder_is_not_read() {
         serde_json::from_str(&head_text(&door, &json!({ "include": ["vocabulary"] }))).unwrap();
 
     assert_eq!(the_plain_fields(&with), plain);
-    assert_eq!(with["vocabulary"], "2");
+    assert_eq!(with["vocabulary"], "3");
     assert_eq!(with["terms"], groups(EMBEDDED_TERMS));
     assert_eq!(plain["version"], head_of(&fixture("lib-a"))["version"]);
 }
@@ -131,7 +129,7 @@ fn a_vocabulary_file_beside_a_folder_is_not_read() {
 // change by one byte.
 #[test]
 fn without_include_the_answer_is_byte_for_byte_the_answer_of_no_arguments() {
-    for libraries in [vec![frozen_library()], vec![fixture("lib-a")]] {
+    for libraries in [vec![server_library()], vec![fixture("lib-a")]] {
         let paths: Vec<&Path> = libraries.iter().map(PathBuf::as_path).collect();
         let door = Door::over(&paths);
         let bare = head_text(&door, &json!({}));

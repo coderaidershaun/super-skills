@@ -1,9 +1,13 @@
 //! The tool `describe` through the `mcp` door: the detail of named skills in the order asked, a
 //! stop before its size limit with the rest under `more`, and `not_found` for an unknown name.
 
-use serde_json::{Value, json};
+use std::fs;
+use std::path::{Path, PathBuf};
 
-use crate::start_server;
+use serde_json::{Value, json};
+use tempfile::TempDir;
+
+use crate::{start_server, start_server_over};
 
 const MAX_DESCRIBE_BYTES: usize = 10_000;
 
@@ -23,7 +27,7 @@ fn described_names(answer: &Value) -> Vec<&str> {
 
 #[tokio::test]
 async fn three_skills_come_back_in_the_order_asked() {
-    let asked = ["rex-code-tdd", "rex-agent-prompting", "rex-code-latency"];
+    let asked = ["srv-tdd", "srv-errors", "srv-latency"];
     let server = start_server().await;
     let answer = server
         .call("describe", json!({ "skills": asked }))
@@ -37,7 +41,7 @@ async fn three_skills_come_back_in_the_order_asked() {
     assert_eq!(answer["more"], json!([]), "{answer}");
     let tdd = &answer["skills"][0];
     assert_eq!(
-        tdd["url"], "skill://library/testing/rex-code-tdd/SKILL.md",
+        tdd["url"], "skill://skills-server/testing/srv-tdd/SKILL.md",
         "{tdd}"
     );
     let paths: Vec<&str> = tdd["files"]
@@ -67,20 +71,28 @@ async fn three_skills_come_back_in_the_order_asked() {
     );
 }
 
-/// The name of every skill of the frozen library, as `head` lists them.
-async fn every_skill_name(server: &super_skills_client::Server) -> Vec<String> {
-    let head = server
-        .call("head", json!({ "include": ["names"] }))
-        .await
-        .expect("head");
-    let head: Value = serde_json::from_str(&head.text).expect("the text is JSON");
-    serde_json::from_value(head["names"].clone()).expect("`names` is a list of names")
+/// A library in `folder` of 30 skills, each with a long description, whose detail does not fit
+/// in one answer of `describe`.
+fn wide_library(folder: &Path) -> (PathBuf, Vec<String>) {
+    let library = folder.join("wide");
+    let names: Vec<String> = (0..30).map(|number| format!("wide-{number:02}")).collect();
+    let words = "a long description of what this skill is for ".repeat(8);
+    for name in &names {
+        let skill = library.join(name);
+        fs::create_dir_all(&skill).expect("make the skill folder");
+        let text = format!(
+            "---\nname: {name}\ndescription: {words}\nwhen_to_use: Use when {words}\n---\n\n# {name}\n"
+        );
+        fs::write(skill.join("SKILL.md"), text).expect("write SKILL.md");
+    }
+    (library, names)
 }
 
 #[tokio::test]
 async fn every_skill_at_once_stops_before_the_limit_and_the_rest_comes_with_more() {
-    let server = start_server().await;
-    let every = every_skill_name(&server).await;
+    let libraries = TempDir::new().expect("a temp library folder");
+    let (library, every) = wide_library(libraries.path());
+    let server = start_server_over(&library).await;
     let mut asked = every.clone();
     let mut described = Vec::new();
     let mut calls = 0;
@@ -118,7 +130,7 @@ async fn an_unknown_name_is_refused_with_not_found() {
     let answer = server
         .call(
             "describe",
-            json!({ "skills": ["rex-code-tdd", "no-such-skill"] }),
+            json!({ "skills": ["srv-tdd", "no-such-skill"] }),
         )
         .await
         .expect("a result, not an MCP error");

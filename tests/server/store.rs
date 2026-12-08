@@ -1,5 +1,5 @@
-//! The store of `ingest` on disk: a second call changes no file, two servers at once copy 50 files
-//! under the size limit with their sha256, and a changed or unwritable store refuses the call.
+//! Provides tests of the store of `ingest` on disk, to support callers that share one project root so that a second call
+//! changes no file, two servers at once copy 50 files under the size limit, and a changed or unwritable store refuses.
 
 use std::fs;
 use std::path::Path;
@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::{
-    BINARY, STORE, assert_files_match, door_arguments, files_below, frozen_library, ingested,
-    refused, start_server, version_folder,
+    BINARY, STORE, assert_files_match, door_arguments, files_below, fixture_library, ingested,
+    many_files_library, refused, start_server, start_server_over, version_folder,
 };
 
 const MAX_INGEST_BYTES: usize = 10_000;
@@ -33,7 +33,7 @@ fn snapshot(folder: &Path) -> Vec<(String, Vec<u8>, std::time::SystemTime)> {
 async fn a_second_call_changes_no_file() {
     let project = TempDir::new().expect("a temp project");
     let root = project.path();
-    let arguments = json!({ "root": root, "items": [{ "skill": "rex-code-tdd" }] });
+    let arguments = json!({ "root": root, "items": [{ "skill": "srv-tdd" }] });
     let server = start_server().await;
     let first = ingested(&server, arguments.clone()).await;
     let before = snapshot(&root.join(STORE));
@@ -49,16 +49,16 @@ async fn a_file_changed_in_the_store_refuses_the_whole_call_and_nothing_is_writt
     let project = TempDir::new().expect("a temp project");
     let root = project.path();
     let server = start_server().await;
-    let one = json!({ "root": root, "items": [{ "skill": "rex-code-tdd", "file": "SKILL.md" }] });
+    let one = json!({ "root": root, "items": [{ "skill": "srv-tdd", "file": "SKILL.md" }] });
     ingested(&server, one).await;
     let folder = version_folder(&server, root).await;
-    fs::write(folder.join("rex-code-tdd/SKILL.md"), "edited by hand\n").expect("edit");
-    let whole = json!({ "root": root, "items": [{ "skill": "rex-code-tdd" }] });
+    fs::write(folder.join("srv-tdd/SKILL.md"), "edited by hand\n").expect("edit");
+    let whole = json!({ "root": root, "items": [{ "skill": "srv-tdd" }] });
     let refusal = refused(&server, whole).await;
     server.stop().await.expect("stop");
 
     assert_eq!(refusal["code"], "store_changed", "{refusal}");
-    assert_eq!(files_below(&folder), ["rex-code-tdd/SKILL.md"]);
+    assert_eq!(files_below(&folder), ["srv-tdd/SKILL.md"]);
 }
 
 #[tokio::test]
@@ -69,26 +69,25 @@ async fn a_link_in_the_store_that_points_out_of_it_is_not_followed() {
     let server = start_server().await;
     let folder = version_folder(&server, root).await;
     fs::create_dir_all(&folder).expect("make the version folder");
-    std::os::unix::fs::symlink(outside.path(), folder.join("rex-code-tdd")).expect("a link");
+    std::os::unix::fs::symlink(outside.path(), folder.join("srv-tdd")).expect("a link");
     let skill_link = refused(
         &server,
         json!({ "root": root, "items": [
-            { "skill": "rex-code-smells", "file": "SKILL.md" },
-            { "skill": "rex-code-tdd" },
+            { "skill": "srv-layout", "file": "SKILL.md" },
+            { "skill": "srv-tdd" },
         ] }),
     )
     .await;
     assert!(
-        !folder.join("rex-code-smells").exists(),
+        !folder.join("srv-layout").exists(),
         "a refused call writes nothing"
     );
-    let library_file = frozen_library().join("rex-code-latency/SKILL.md");
-    fs::create_dir_all(folder.join("rex-code-latency")).expect("make a skill folder");
-    std::os::unix::fs::symlink(&library_file, folder.join("rex-code-latency/SKILL.md"))
-        .expect("a link");
+    let library_file = fixture_library().join("srv-latency/SKILL.md");
+    fs::create_dir_all(folder.join("srv-latency")).expect("make a skill folder");
+    std::os::unix::fs::symlink(&library_file, folder.join("srv-latency/SKILL.md")).expect("a link");
     let file_link = refused(
         &server,
-        json!({ "root": root, "items": [{ "skill": "rex-code-latency", "file": "SKILL.md" }] }),
+        json!({ "root": root, "items": [{ "skill": "srv-latency", "file": "SKILL.md" }] }),
     )
     .await;
     server.stop().await.expect("stop");
@@ -98,23 +97,14 @@ async fn a_link_in_the_store_that_points_out_of_it_is_not_followed() {
     assert_eq!(files_below(outside.path()), Vec::<String>::new());
 }
 
-/// Every file of `rex-code-latency`, `rex-code-improve-codebase-architecture` and
-/// `rex-mermaid-diagrams`, and the `SKILL.md` of `rex-code-tdd`: 50 files with long paths.
-fn fifty_files() -> Value {
-    json!([
-        { "skill": "rex-code-latency" },
-        { "skill": "rex-code-improve-codebase-architecture" },
-        { "skill": "rex-mermaid-diagrams" },
-        { "skill": "rex-code-tdd", "file": "SKILL.md" },
-    ])
-}
-
 #[tokio::test]
 async fn two_servers_at_once_copy_fifty_files_within_the_size_limit_each_with_its_sha256() {
-    let (first, second) = tokio::join!(start_server(), start_server());
+    let libraries = TempDir::new().expect("a temp library folder");
+    let library = many_files_library(libraries.path(), 50);
+    let (first, second) = tokio::join!(start_server_over(&library), start_server_over(&library));
     for _ in 0..5 {
         let project = TempDir::new().expect("a temp project");
-        let arguments = json!({ "root": project.path(), "items": fifty_files() });
+        let arguments = json!({ "root": project.path(), "items": [{ "skill": "many" }] });
         let (one, two) = tokio::join!(
             first.call("ingest", arguments.clone()),
             second.call("ingest", arguments.clone()),
@@ -126,7 +116,7 @@ async fn two_servers_at_once_copy_fifty_files_within_the_size_limit_each_with_it
             let answer: Value = serde_json::from_str(&answer.text).expect("the text is JSON");
             let files = answer["files"].as_array().map(Vec::len);
             assert_eq!(files, Some(50), "{answer}");
-            assert_files_match(&answer);
+            assert_files_match(&answer, &library);
         }
     }
     first.stop().await.expect("stop");
@@ -140,7 +130,7 @@ async fn a_temp_file_that_this_call_did_not_make_is_left_alone() {
     let project = TempDir::new().expect("a temp project");
     let root = project.path();
     let server = start_server().await;
-    let skill_folder = version_folder(&server, root).await.join("rex-code-tdd");
+    let skill_folder = version_folder(&server, root).await.join("srv-tdd");
     server.stop().await.expect("stop");
     fs::create_dir_all(&skill_folder).expect("make the skill folder");
 
@@ -152,8 +142,7 @@ async fn a_temp_file_that_this_call_did_not_make_is_left_alone() {
         .expect("start super-skills call");
     let planted = skill_folder.join(format!(".tests.md.{}.tmp", child.id()));
     fs::write(&planted, "not this call's\n").expect("plant a temp file");
-    let arguments =
-        json!({ "root": root, "items": [{ "skill": "rex-code-tdd", "file": "tests.md" }] });
+    let arguments = json!({ "root": root, "items": [{ "skill": "srv-tdd", "file": "tests.md" }] });
     let mut stdin = child.stdin.take().expect("stdin was set to piped");
     std::io::Write::write_all(&mut stdin, arguments.to_string().as_bytes()).expect("write");
     drop(stdin);
@@ -180,7 +169,7 @@ async fn a_store_that_cannot_be_written_is_refused_with_unwritable() {
     let server = start_server().await;
     let refusal = refused(
         &server,
-        json!({ "root": root, "items": [{ "skill": "rex-code-tdd", "file": "tests.md" }] }),
+        json!({ "root": root, "items": [{ "skill": "srv-tdd", "file": "tests.md" }] }),
     )
     .await;
     server.stop().await.expect("stop");

@@ -1,4 +1,4 @@
-//! Provides a test of `head` over the embedded library of 32 skills to support browsing the library by category
+//! Provides a test of `head` over the embedded library to support browsing the library by category
 //! so that each skill sits in its tree once, under the category its own header names.
 
 use std::collections::BTreeMap;
@@ -11,7 +11,7 @@ use crate::support::{
 };
 
 #[tokio::test]
-async fn head_answers_29_skills_and_the_tree_lists_each_under_its_category() {
+async fn head_answers_every_skill_and_the_tree_lists_each_under_its_category() {
     let home = temp_home();
     let server = start_server(home.path(), &[]).await;
 

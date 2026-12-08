@@ -14,7 +14,7 @@ use crate::support::{
 const SKILL_FILE: &str = "SKILL.md";
 
 #[test]
-fn check_of_the_library_folder_prints_ok_for_each_of_the_32_skills_and_no_finding() {
+fn check_of_the_library_folder_prints_ok_for_each_skill_and_no_finding() {
     let home = temp_home();
 
     let output = command(home.path(), &["check", "library"])
@@ -36,7 +36,7 @@ fn check_of_the_library_folder_prints_ok_for_each_of_the_32_skills_and_no_findin
     assert_eq!(stdout.lines().collect::<Vec<_>>(), skills);
 }
 
-// Ported from super-rex: a skill with no metadata map is never found by a search, and the agent
+// A skill with no metadata map is never found by a search, and the agent
 // that needed it never learns that it exists.
 #[tokio::test]
 async fn every_library_skill_has_a_metadata_map_that_a_search_reads() {
@@ -100,7 +100,7 @@ fn declares(items: &[Value], target: &Value, file: &str) -> bool {
     })
 }
 
-// Ported from super-rex, with the language files of D7: a text that sends an agent to another skill, or a file of one, that the
+// With the language files of D7: a text that sends an agent to another skill, or a file of one, that the
 // header does not declare is invisible to a search and to an orchestrator, which read only headers.
 #[tokio::test]
 async fn every_library_instruction_to_open_another_skill_is_declared_in_its_header() {
