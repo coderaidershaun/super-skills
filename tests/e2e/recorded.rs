@@ -107,12 +107,12 @@ fn fixed_calls() -> Vec<Recorded> {
         Recorded::new(
             "describe-code-essentials-gap-ts",
             "describe",
-            json!({ "skills": ["code-essentials", "gap-ts"] }),
+            json!({ "skills": ["code-essentials-kit", "code-safety-ts"] }),
         ),
         Recorded::new(
             "describe-code-latency",
             "describe",
-            json!({ "skills": ["code-latency", "mermaid-diagrams"] }),
+            json!({ "skills": ["perf-latency", "diagram-mermaid"] }),
         ),
     ];
     for activity in ACTIVITIES {

@@ -1,0 +1,175 @@
+# C4 Model Diagrams
+
+C4 model gives hierarchical way to visualize software architecture at different levels of abstraction: Context, Containers, Components, and Code.
+
+Mermaid C4 is experimental. Syntax can change between versions. Mermaid places shapes in the order of statements, with no automatic layout. To change rows, use `UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")`. To move one label, use `UpdateRelStyle` (see example below). IF layout stays poor, THEN draw a flowchart with subgraphs.
+
+## C4 Model Levels
+
+1. **System Context** - Shows system and its users/external systems
+2. **Container** - Shows applications, databases, and services within system
+3. **Component** - Shows internal structure of containers
+4. **Code** - Class diagrams that show implementation details (use regular class diagrams)
+
+## C4 Context Diagram
+
+Shows big picture: your system and its relationships with users and external systems.
+
+### Basic Syntax
+
+```mermaid
+C4Context
+    title System Context for Banking System
+
+    Person(customer, "Customer", "A banking customer")
+    System(banking, "Banking System", "Allows customers to manage accounts")
+    System_Ext(email, "Email System", "Sends emails")
+
+    Rel(customer, banking, "Uses")
+    Rel(banking, email, "Sends emails via")
+```
+
+### Elements
+
+**People:**
+```mermaid
+C4Context
+    Person(user, "User", "Description")
+    Person_Ext(external, "External User", "Outside organization")
+```
+
+**Systems:**
+```mermaid
+C4Context
+    System(internal, "Internal System", "Description")
+    System_Ext(external, "External System", "Description")
+    SystemDb(database, "Database System", "Description")
+    SystemDb_Ext(external_db, "External DB", "Description")
+    SystemQueue(queue, "Message Queue", "Description")
+    SystemQueue_Ext(external_queue, "External Queue", "Description")
+```
+
+**Relationships:**
+```mermaid
+C4Context
+    Rel(from, to, "Label")
+    Rel(from, to, "Label", "Optional Technology")
+    BiRel(system1, system2, "Bidirectional")
+```
+
+### Comprehensive Context Example
+
+```mermaid
+C4Context
+    title System Context - E-Commerce Platform
+
+    Person(customer, "Customer", "Shops online")
+    Person(admin, "Administrator", "Manages products and orders")
+    Person_Ext(delivery, "Delivery Personnel", "Delivers orders")
+
+    System(ecommerce, "E-Commerce Platform", "Online shopping platform")
+
+    System_Ext(payment, "Payment Gateway", "Processes payments")
+    System_Ext(email, "Email Service", "Sends notifications")
+    System_Ext(sms, "SMS Service", "Sends SMS alerts")
+    System_Ext(analytics, "Analytics Platform", "Tracks user behavior")
+    System_Ext(shipping, "Shipping API", "Calculates shipping rates")
+
+    Rel(customer, ecommerce, "Browses products, places orders")
+    Rel(admin, ecommerce, "Manages catalog, reviews orders")
+    Rel(delivery, ecommerce, "Updates delivery status")
+
+    Rel(ecommerce, payment, "Processes payments via", "HTTPS/REST")
+    Rel(ecommerce, email, "Sends emails via", "SMTP")
+    Rel(ecommerce, sms, "Sends SMS via", "REST API")
+    Rel(ecommerce, analytics, "Tracks events", "JavaScript SDK")
+    Rel(ecommerce, shipping, "Gets shipping rates", "REST API")
+
+    UpdateRelStyle(customer, ecommerce, $offsetX="-50", $offsetY="-30")
+    UpdateRelStyle(admin, ecommerce, $offsetX="50", $offsetY="-30")
+```
+
+## C4 Container Diagram
+
+Zooms into system to show containers (applications, databases, services).
+
+### Basic Syntax
+
+```mermaid
+C4Container
+    title Container Diagram for Banking System
+
+    Person(customer, "Customer")
+
+    Container_Boundary(banking, "Banking System") {
+        Container(web, "Web Application", "React", "Delivers static content")
+        Container(api, "API Application", "Node.js", "Provides banking API")
+        ContainerDb(db, "Database", "PostgreSQL", "Stores account data")
+    }
+
+    Rel(customer, web, "Uses", "HTTPS")
+    Rel(web, api, "Makes API calls", "HTTPS/JSON")
+    Rel(api, db, "Reads/writes", "SQL/TCP")
+```
+
+### Container Elements
+
+```mermaid
+C4Container
+    Container(app, "Application", "Technology", "Description")
+    ContainerDb(db, "Database", "PostgreSQL", "Description")
+    ContainerQueue(queue, "Queue", "RabbitMQ", "Description")
+    Container_Ext(external, "External Service", "Tech", "Description")
+```
+
+### Container Boundaries
+
+```mermaid
+C4Container
+    Container_Boundary(boundary_name, "Boundary Label") {
+        Container(app1, "App 1", "Tech")
+        Container(app2, "App 2", "Tech")
+    }
+```
+
+## C4 Component Diagram
+
+Zooms into container to show its internal components.
+
+### Basic Syntax
+
+```mermaid
+C4Component
+    title Component Diagram for API Application
+
+    Container(web, "Web App", "React")
+    ContainerDb(db, "Database", "PostgreSQL")
+    System_Ext(email, "Email System")
+
+    Container_Boundary(api, "API Application") {
+        Component(controller, "Controller", "Express Router", "Handles HTTP")
+        Component(service, "Business Logic", "Service Layer", "Core logic")
+        Component(repository, "Data Access", "Repository", "DB operations")
+        Component(emailClient, "Email Client", "Client", "Sends emails")
+    }
+
+    Rel(web, controller, "Makes requests", "HTTPS")
+    Rel(controller, service, "Uses")
+    Rel(service, repository, "Uses")
+    Rel(repository, db, "Reads/writes", "SQL")
+    Rel(service, emailClient, "Sends emails via")
+    Rel(emailClient, email, "Sends", "SMTP")
+```
+
+## Best Practices
+
+1. **Use appropriate level** - Context for stakeholders, Container for architects, Component for developers
+2. **Keep it focused** - One system per Context diagram, one container per Component diagram
+3. **Show key relationships** - Do not clutter with every possible connection
+4. **Use consistent naming** - Same names across all diagram levels
+5. **Add technology details** - Specify frameworks, languages, protocols at Container/Component level
+6. **Update regularly** - Keep diagrams in sync with architecture
+7. **Use boundaries** - Group related containers/components logically
+8. **Document protocols** - Show communication methods (REST, gRPC, messaging)
+9. **Highlight external systems** - Use *_Ext variants for clarity
+10. **Start simple** - Start with Context. Drill down as needed

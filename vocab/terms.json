@@ -1,5 +1,5 @@
 {
-  "version": "2",
+  "version": "3",
   "about": "The shared vocabulary of skill libraries: every term a skill's metadata header or a search request may use. Each group names the header field and the request field that take its terms.",
   "kinds": {
     "header": "kind",
@@ -22,7 +22,8 @@
       { "term": "performance", "about": "Speed and resource use." },
       { "term": "review", "about": "Checking someone else's plan or change." },
       { "term": "diagrams", "about": "Diagrams and visual documentation." },
-      { "term": "agent-instructions", "about": "Writing skills, prompts and briefs for agents." }
+      { "term": "agent-instructions", "about": "Working with agents: orchestration, briefs, prompts, skills." },
+      { "term": "writing", "about": "Writing for a person: reports, explanations, documents, summaries." }
     ]
   },
   "facts": {

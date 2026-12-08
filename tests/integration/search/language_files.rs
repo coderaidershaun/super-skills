@@ -1,5 +1,5 @@
-//! Languages over a library with language files: a language is covered when a served skill names it in its claims, its scope or a file,
-//! and an `open_when` item that names a skill is followed by that skill's language files for the languages of the form.
+//! Provides tests of languages over a library with language files, to support tasks in many languages so that a language
+//! is covered when a served skill names it, and an `open_when` skill item is followed by its files of the form's languages.
 
 use std::path::{Path, PathBuf};
 
@@ -34,8 +34,7 @@ fn rust_gets_the_rust_file_of_the_digest_and_each_rust_file_after_its_open_when_
     let digest = digest(&rust);
     assert_eq!(
         digest["files"],
-        json!([{ "path": "rust.md", "role": "language", "language": "rust",
-                 "sha256": digest["files"][0]["sha256"] }])
+        json!([{ "path": "rust.md", "role": "language", "language": "rust" }])
     );
     assert_eq!(
         digest["open_when"],

@@ -81,6 +81,9 @@ fn fail(message: &str, code: u8) -> ExitCode {
     ExitCode::from(code)
 }
 
+/// The name of each tool, in the order a caller uses them.
+const TOOL_NAMES: [&str; 4] = ["head", "search", "describe", "ingest"];
+
 /// Runs the tool `name` with `arguments` over the served libraries.
 ///
 /// # Errors
@@ -92,6 +95,12 @@ fn tool(served: &Served, name: &str, arguments: &Value) -> Result<Value, ToolErr
         "search" => search::search(served, arguments),
         "describe" => describe::describe(served, arguments),
         "ingest" => ingest::ingest(served, arguments),
-        other => Err(ToolError::new("unknown_tool", format!("no tool {other}"))),
+        other => Err(ToolError::new(
+            "unknown_tool",
+            format!(
+                "no tool {other}; the tools are {}, each with its JSON arguments on stdin",
+                TOOL_NAMES.join(", ")
+            ),
+        )),
     }
 }

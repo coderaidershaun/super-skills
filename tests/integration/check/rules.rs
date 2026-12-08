@@ -1,5 +1,5 @@
-//! `super-skills check` and the rules of the header and the text: a skill that passes, the rule each
-//! bad skill breaks, the code spans that name a skill file, a folder of skills, and a bad path.
+//! Provides tests of `super-skills check` and the rules of the header, the text and the layers, to support authors of skills
+//! so that a skill that passes, the rule each bad skill breaks, spans, a folder of skills and a bad path are each right.
 
 use std::fs;
 use std::path::PathBuf;
@@ -81,6 +81,14 @@ fn header(name: &str, description: &str, when_to_use: &str) -> String {
     format!("---\nname: {name}\ndescription: {description}\nwhen_to_use: {when_to_use}\n---\n")
 }
 
+/// A header that passes and requires each skill of `requires`.
+fn requiring(name: &str, requires: &str) -> String {
+    format!(
+        "---\nname: {name}\ndescription: {DESCRIPTION}\nwhen_to_use: {WHEN_TO_USE}\n\
+         metadata:\n  kind: rule\n  category: testing\n  requires: [{requires}]\n---\n"
+    )
+}
+
 /// One skill that breaks `rule` and no other. The last file is the one the
 /// finding is in.
 struct BadSkill {
@@ -148,10 +156,36 @@ fn bad_skills() -> Vec<BadSkill> {
             rule: "B4",
             files: vec![
                 ("os/notes.md", "Notes one folder down.\n".to_owned()),
-                ("SKILL.md", good("bad-b4-file") + PATHS_TO_SKILL_FILES),
+                (
+                    "SKILL.md",
+                    requiring("bad-b4-file", "clean").replace(
+                        "  requires:",
+                        "  files:\n    - { path: os/notes.md, role: topic }\n  requires:",
+                    ) + PATHS_TO_SKILL_FILES,
+                ),
             ],
         },
         one("bad-b5", "B5", good("bad-b5") + &"word ".repeat(1500)),
+        // A name in the text is a link that the header must declare.
+        BadSkill {
+            folder: "bad-b6",
+            rule: "B6",
+            files: vec![
+                ("SKILL.md", good("bad-b6") + "Read `notes.md`.\n"),
+                ("notes.md", "First follow `clean`.\n".to_owned()),
+            ],
+        },
+        one(
+            "bad-m15-many",
+            "M15",
+            requiring("bad-m15-many", "clean, second, bad-b2, bad-b5"),
+        ),
+        // `missing-span-file` requires `clean`, so it is a molecule, which no skill may link to.
+        one(
+            "bad-m15-molecule",
+            "M15",
+            requiring("bad-m15-molecule", "missing-span-file"),
+        ),
     ]
 }
 
@@ -196,10 +230,10 @@ fn check_names_the_rule_each_bad_skill_breaks() {
 
     let output = fixture.check("skills");
 
-    assert_eq!(text_of(&output.stdout).lines().count(), 18);
+    assert_eq!(text_of(&output.stdout).lines().count(), 21);
     assert_eq!(
         text_of(&output.stderr),
-        "error: 16 findings in 16 of 18 skills\n"
+        "error: 19 findings in 19 of 21 skills\n"
     );
     assert_eq!(output.status.code(), Some(1));
 
@@ -207,6 +241,21 @@ fn check_names_the_rule_each_bad_skill_breaks() {
         (
             "bad-b4-file",
             "SKILL.md: B4: clean/gone.md is not a file of the skill `clean`",
+        ),
+        (
+            "bad-b6",
+            "notes.md: B6: the text names the skill `clean`, which the header does not link; add \
+             it to `requires` or `open_when`, or write what the reader needs instead of the name",
+        ),
+        (
+            "bad-m15-many",
+            "SKILL.md: M15: the header links to 4 skills (bad-b2, bad-b5, clean, second), more \
+             than 3; keep the 3 a reader needs most, and write the rest into this skill",
+        ),
+        (
+            "bad-m15-molecule",
+            "SKILL.md: M15: links to `missing-span-file`, which links to clean; a linked skill \
+             must be an atom, which links to no skill",
         ),
         (
             "bad-b3-other-skill",
@@ -230,7 +279,7 @@ fn check_names_the_rule_each_bad_skill_breaks() {
 fn check_names_no_finding_for_a_span_whose_first_folder_is_no_known_skill() {
     let fixture = CheckFixture::new();
     let text = header("other-spans", DESCRIPTION, WHEN_TO_USE)
-        + "Read `rex-no-such-skill/SKILL.md`, `no-such-skill/rules.md`, \
+        + "Read `gone-skill/SKILL.md`, `no-such-skill/rules.md`, \
            `plugin/library/clean/SKILL.md` and `.agents/skills/clean/gone.md`.\n";
     fixture.add("other-spans/SKILL.md", &text);
 

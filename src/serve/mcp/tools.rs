@@ -1,22 +1,32 @@
-//! What the server shows a harness before any call: its instructions, and the four tools with
-//! their descriptions, input schemas and annotations.
+//! Provides what the server shows a harness before any call, its instructions and the four tools with their descriptions,
+//! schemas and annotations, to support an agent that sees nothing else so that its first call is a right one.
 
 use std::borrow::Cow;
 
 use rmcp::model::{Tool, ToolAnnotations, object};
 use serde_json::{Map, Value, json};
 
-use crate::serve::ingest::MAX_FILES;
+use crate::serve::MAX_ANSWER_BYTES;
 use crate::vocabulary::embedded_term_groups;
 
-pub(super) const INSTRUCTIONS: &str = "super-skills serves a library of skills: plain \
-Markdown files of rules and methods for coding work. To give a task its skills: 1. Call `search` \
-with one request form for each task; one call may hold the forms of many tasks. 2. Call \
-`describe` with the names of the candidates you want to weigh. 3. Call `ingest` with `root`, the \
-absolute path of the project, and the chosen skills: it copies their files to disk and answers \
-`dir`. Then read the files under `dir`, or hand those paths to the agent that does the task. \
-`head` gives the library version and, on request, the vocabulary of a form. A refused call \
-answers `{\"code\", \"message\"}` and is marked as an error.";
+pub(super) const INSTRUCTIONS: &str = "super-skills serves a library of skills: Markdown \
+files of rules and methods for coding work. Each skill is an atom (links to no skill) or a \
+molecule (links to at most 3 atoms).
+1. `search` finds skills for one or more tasks. Smallest call: \
+`{\"requests\":[{\"id\":\"t\",\"needs\":[\"error messages\"]}]}`. Add `facts`, `activity` \
+and the other terms of the schema for a better rank; one call may hold a form for each task. \
+Each item gives the skill's card, `layer`, `links` (the skills it links to), `path`, the files \
+that fit the task, and `open_when`: skills or files to read in a named case. Tier A: a rule that \
+the task's facts trigger. Tier B: the skill claims a term of the form. Tier C: a keyword match; \
+answer its `confirm` question first. A word that is no term is searched as a keyword.
+2. Optional: `describe` gives the full detail of named skills, every file included.
+3. `ingest` with `root` (the absolute path of the project) and `items` of `{skill}`, \
+`{skill, file}` or `{skill, languages}` copies those files into the project and answers the \
+absolute `path` of each. Read them, or hand the paths to the agent that does the task. To \
+follow a link, ingest the linked skill by name.
+`head` gives the library version; with `include: [\"tree\"]` it lists every skill by category \
+with its layer and card. A refused call answers `{\"code\", \"message\"}` and is marked as an \
+error.";
 
 /// The four tools, in the order a caller uses them after `head`.
 pub(super) fn list() -> Vec<Tool> {
@@ -39,12 +49,12 @@ fn head() -> Tool {
     let schema = json!({
         "type": "object",
         "properties": {
-            "include": strings("Parts to add to the answer: vocabulary (every term a search form may use), names (each served skill), skipped (folders that hold no skill), tree (each category with its skills)."),
+            "include": strings("Parts to add: tree (each category with its skills, their layer and card), vocabulary (what each search term means), names, skipped (folders with no skill)."),
         },
     });
     tool(
         "head",
-        "The library's name, version, skill count, vocabulary version and engine. `include` adds parts on request.",
+        "The library's name, version and skill count. `include: [\"tree\"]` lists every skill to browse.",
         schema,
     )
     .with_annotations(reader())
@@ -65,10 +75,10 @@ fn search(terms: &Terms) -> Tool {
             "touches": strings(&terms.describe("touches", "What the task touches, any of:")),
             "must_have": strings(&terms.describe("must_have", "Qualities the task must keep, any of:")),
             "artefacts": strings(&terms.describe("artefacts", "What the task makes, any of:")),
-            "needs": strings("At most 3 short needs in the task's own words, found by keyword."),
+            "needs": strings("At most 3 short keyword phrases in the task's own words, such as \"error messages\"."),
             "evidence": {
                 "type": "array",
-                "description": "Quotes from the task that justify a term of the form.",
+                "description": "Task quotes behind a term.",
                 "items": {
                     "type": "object",
                     "properties": { "term": { "type": "string" }, "quote": { "type": "string" } },
@@ -86,14 +96,14 @@ fn search(terms: &Terms) -> Tool {
             "cursor": { "type": "string", "description": "The cursor of an earlier result, to continue it; `requests` then holds only that form, as sent." },
             "kinds": strings(&terms.describe("kinds", "Keep only these kinds:")),
             "categories": strings(&terms.describe("categories", "Keep only these categories:")),
-            "token_budget": { "type": "integer", "description": "Most tokens one result may cost; default 1000 for each item of `limit`." },
-            "keep_hashes": { "type": "boolean", "description": "Keep the sha256 of every item and file, whatever the size." },
+            "token_budget": { "type": "integer", "description": "Token cap of each result; default 1000 for each item of `limit`." },
+            "keep_hashes": { "type": "boolean", "description": "Add the sha256 of each item and file." },
         },
         "required": ["requests"],
     });
     tool(
         "search",
-        "Find the skills for one or more tasks: one ranked result of skill cards for each form. Tiers A and B match what a skill claims; a tier C item is a keyword match to confirm with its question. A word that is no term still passes and is found by keyword. Next: `describe` the candidates, then `ingest` the chosen ones.",
+        "Find skills for one or more tasks; one ranked result for each form. Each item: card, `layer`, `links`, `path` under ingest's `dir`, matching `files`, `open_when`. Tier C is a keyword match: check its `confirm`. Then `ingest` the chosen skills.",
         schema,
     )
     .with_annotations(reader())
@@ -104,12 +114,13 @@ fn describe() -> Tool {
         "type": "object",
         "properties": {
             "skills": strings("The names of 1 or more skills, as `search` answers them."),
+            "keep_hashes": { "type": "boolean", "description": "Add the sha256 of each skill and file." },
         },
         "required": ["skills"],
     });
     tool(
         "describe",
-        "The detail of each named skill, in the order asked, and none of its text: what it is for, its claims, scope and relations, and each file with its path, role, language, when to read it, words and sha256.",
+        "Optional. Full detail of named skills, without their text: description, claims, scope, layer, links, and each file with its role, language, when to read it and words.",
         schema,
     )
     .with_annotations(reader())
@@ -120,7 +131,8 @@ fn ingest() -> Tool {
         "type": "object",
         "properties": {
             "skill": { "type": "string" },
-            "file": { "type": "string", "description": "A path of the skill, as `describe` lists it; left out, every file of the skill." },
+            "file": { "type": "string", "description": "One file of the skill; left out, every file." },
+            "languages": strings("Copy only the language files of these languages, with the rest."),
         },
         "required": ["skill"],
     });
@@ -130,6 +142,7 @@ fn ingest() -> Tool {
             "root": { "type": "string", "description": "The absolute path of the project or worktree; the store is under it." },
             "items": { "type": "array", "description": "The skills and files to copy.", "items": item },
             "version": { "type": "string", "description": "The library version you searched; another version refuses with `changed`." },
+            "keep_hashes": { "type": "boolean", "description": "Add the sha256 of each file." },
         },
         "required": ["root", "items"],
     });
@@ -140,7 +153,7 @@ fn ingest() -> Tool {
         .open_world(false);
     tool(
         "ingest",
-        format!("Copy the files of the chosen skills into the store under `root`, and answer `version`, `dir` and the sha256 of each file. At most {MAX_FILES} files in one call. A path of the store always holds the same bytes. Read the files under `dir`."),
+        format!("Copy the chosen skills (whole, single files, or by language) into the store under `root` and answer the absolute `path` of each file. An answer over {MAX_ANSWER_BYTES} bytes is refused: split the items. Read those paths, or hand them to the agent that does the task."),
         schema,
     )
     .with_annotations(annotations)

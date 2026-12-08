@@ -42,11 +42,19 @@ fn list_prints_each_served_skill_once_in_name_order_with_its_description() {
 }
 
 #[test]
-fn list_of_the_embedded_library_names_its_32_skills() {
+fn list_of_the_embedded_library_names_each_of_its_skills() {
     let project = Project::new();
     let output = project.run(&["list"]);
     assert!(output.status.success(), "{}", stderr(&output));
-    assert_eq!(stdout(&output).lines().count(), 32);
+    let library = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("library");
+    let skills = std::fs::read_dir(library)
+        .expect("read the library folder")
+        .filter(|entry| {
+            let folder = entry.as_ref().expect("a folder entry").path();
+            folder.join("SKILL.md").is_file()
+        })
+        .count();
+    assert_eq!(stdout(&output).lines().count(), skills);
 }
 
 #[test]
@@ -194,10 +202,32 @@ fn layers_listed(output: &std::process::Output) -> Vec<(String, String)> {
         .collect()
 }
 
+/// The library of layers holds an organism and a cycle on purpose, as another person's library
+/// may, and an atom that names a skill in its text; the check finds those and nothing else.
 #[test]
-fn the_library_of_layers_passes_the_check() {
+fn the_check_of_the_library_of_layers_finds_only_the_organisms_and_the_name_in_the_text() {
     let output = Project::new().run(&["check", LAYERS]);
-    assert!(output.status.success(), "{}", stdout(&output));
+    assert_eq!(output.status.code(), Some(1), "{}", stdout(&output));
+    let findings: Vec<(String, String)> = stdout(&output)
+        .lines()
+        .filter(|line| !line.starts_with("ok "))
+        .map(|line| {
+            let mut parts = line.split(": ");
+            let file = parts.next().expect("a file");
+            let skill = file.rsplit('/').nth(1).expect("a skill folder");
+            (skill.to_owned(), parts.next().expect("a rule").to_owned())
+        })
+        .collect();
+    let expected: Vec<(String, String)> = [
+        ("organism", "M15"),
+        ("ping", "M15"),
+        ("pong", "M15"),
+        ("replacing-atom", "B6"),
+    ]
+    .iter()
+    .map(|(skill, rule)| ((*skill).to_owned(), (*rule).to_owned()))
+    .collect();
+    assert_eq!(findings, expected);
 }
 
 #[test]

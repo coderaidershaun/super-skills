@@ -1,5 +1,5 @@
-//! Lookup C: keyword search with SQLite FTS5 and bm25 over each skill's name, card and intents,
-//! one query per need, widened by aliases; it only proposes candidates, each with a question.
+//! Provides lookup C, keyword search with SQLite FTS5 and bm25 over each skill's name, card and intents, to support needs
+//! that no term names so that each need proposes candidates, each with a question that quotes the need.
 
 use std::cmp::Ordering;
 
@@ -164,11 +164,12 @@ fn cut(index: &Index, ranked: &[Ranked]) -> Vec<Ranked> {
 }
 
 fn keyword_candidate(index: &Index, query: &TextQuery, kept: Ranked) -> Candidate {
-    let why = match &query.need {
-        Need::Text(position) => format!("keyword: need {}", position + 1),
-        Need::Word(word) => format!("keyword: {word}"),
+    let asked = match &query.need {
+        Need::Text(_) => format!("\"{}\"", query.text),
+        Need::Word(word) => word.clone(),
         other => unreachable!("a keyword query serves a need or a word, not {other:?}"),
     };
+    let why = format!("keyword: {asked}");
     Candidate {
         skill: kept.skill,
         tier: Tier::C,
@@ -177,6 +178,7 @@ fn keyword_candidate(index: &Index, query: &TextQuery, kept: Ranked) -> Candidat
         questions: vec![Question::Keyword {
             skill: index.skills[kept.skill].name.clone(),
             need: query.need.clone(),
+            asked,
         }],
         through_alias: false,
         relevance: Some(kept.relevance),
@@ -344,10 +346,11 @@ mod tests {
             .collect()
     }
 
-    fn keyword_question(skill: &str, need: Need) -> Vec<Question> {
+    fn keyword_question(skill: &str, need: Need, asked: &str) -> Vec<Question> {
         vec![Question::Keyword {
             skill: skill.to_owned(),
             need,
+            asked: asked.to_owned(),
         }]
     }
 
@@ -371,8 +374,8 @@ mod tests {
                 "main".to_owned(),
                 Tier::C,
                 vec![Need::Text(0)],
-                "keyword: need 1".to_owned(),
-                keyword_question("plain-skill", Need::Text(0)),
+                format!("keyword: \"{need}\""),
+                keyword_question("plain-skill", Need::Text(0), &format!("\"{need}\"")),
             )]
         );
     }

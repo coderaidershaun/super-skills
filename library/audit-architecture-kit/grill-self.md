@@ -1,0 +1,34 @@
+# 3. Grill self
+
+Words + rules: `audit-architecture-kit/SKILL.md`. Chosen candidate comes from step 2 (`audit-architecture-kit/rank.md`).
+
+Walk design tree for chosen candidate alone. Write each answer. Answers become brief for step 4.
+
+- [ ] Constraints: what must not change? Public paths, saved formats, messages, prompts, tests.
+- [ ] Dependencies: category from `audit-architecture-kit/DEEPENING.md` for each one.
+- [ ] Shape: interface of each module after change. What is behind each seam?
+- [ ] State: each piece of state has one owner module after change.
+- [ ] Tree: target tree, with one line of purpose for each file. Make sure AUDIT (`code-file-layout/audit.md`) gives zero defects for it.
+- [ ] Names: each new name is word that code uses, or domain word from side effects below. No invented word.
+- [ ] Tests: which tests stay, which move with code, which go. Default: add zero tests for move.
+- [ ] Hidden behavior: each item + how Proof covers it.
+- [ ] Next work: each import from 1.1 is at interface after change.
+- [ ] Weakest part: which part is forced by rule and not by real joint? Say so in brief.
+
+IF kind = move, THEN write these also. Format: `code-file-layout`, section MOVE (`code-file-layout/move.md`).
+
+- [ ] Move map.
+- [ ] Closed list of edits that are not moves.
+- [ ] Public path table, before + after.
+- [ ] Step order where build is green after each step.
+
+IF kind = redesign, THEN obey `audit-architecture-kit/INTERFACE-DESIGN.md`: 3+ different interfaces, compare, pick.
+
+Side effects. Do each one now, not later:
+
+| Condition | Action |
+| --- | --- |
+| New module name = concept that code does not name | Take domain word from task. Put it in brief as module name. |
+| Vague term gets sharp during design | Use sharp term in brief for each new name. |
+| Candidate rejected for load-bearing reason that next explorer needs | Put reason in brief as permanent warning comment for builder to write where it matters (a non-obvious WHY that stops the next person from undoing it). Skip reasons that are obvious or short-lived. |
+| Stuck on trade-off | Second opinion. Not user. |

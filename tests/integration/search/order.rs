@@ -1,5 +1,5 @@
-//! The order of a result: every tier A item before every tier B item and every tier B item before
-//! every tier C item, each need covered once before any need repeats, on every page.
+//! Provides tests of the order of a result, to support callers who read from the top so that tier A comes before B and B
+//! before C, and each need is covered once before any need repeats, on every page.
 
 use std::path::PathBuf;
 
@@ -147,11 +147,20 @@ fn each_need_is_covered_once_before_any_need_repeats() {
                 "fx-test-first",
                 "declared: activity fix; scope unknown: writes_code"
             ),
-            ("fx-unit-tests", "keyword: need 1"),
-            ("fx-gap-ts", "keyword: need 2"),
-            ("fx-test-doubles", "keyword: need 1"),
-            ("fx-ts-errors", "keyword: need 2"),
-            ("fx-coding-rules", "keyword: need 1"),
+            (
+                "fx-unit-tests",
+                "keyword: \"write a test for one function\""
+            ),
+            ("fx-gap-ts", "keyword: \"typescript\""),
+            (
+                "fx-test-doubles",
+                "keyword: \"write a test for one function\""
+            ),
+            ("fx-ts-errors", "keyword: \"typescript\""),
+            (
+                "fx-coding-rules",
+                "keyword: \"write a test for one function\""
+            ),
         ]
     );
 }

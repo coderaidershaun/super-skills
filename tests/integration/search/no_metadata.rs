@@ -1,5 +1,5 @@
-//! A skill of a local folder may have no `metadata`: keyword search still finds it, by its
-//! name, its description and its `when_to_use`, and only as a candidate to confirm.
+//! Provides tests of a skill with no `metadata`, to support local folders of plain skills so that keyword search still
+//! finds it by its name, description and `when_to_use`, and only as a candidate to confirm.
 
 use std::path::{Path, PathBuf};
 
@@ -34,13 +34,14 @@ fn a_skill_with_no_metadata_is_found_by_keyword_on_its_name_description_and_when
             json!([{
                 "skill": "plain-notes",
                 "library": "skills-local",
-                "url": "skill://skills-local/plain-notes/SKILL.md",
+                "path": "plain-notes/SKILL.md",
+                "layer": "atom",
+                "links": [],
                 "slot": "keyword",
                 "tier": "C",
-                "why": "keyword: need 1",
+                "why": format!("keyword: \"{need}\""),
                 "card": "How this team writes release notes for a library version bump.",
-                "confirm": "Is plain-notes right for need 1?",
-                "sha256": "60edf3222835c1d3300cd2cb92065980bcab3f0f447962c2411977ce9961b647",
+                "confirm": format!("Is plain-notes right for \"{need}\"?"),
                 "words": 7
             }]),
             "a need with words of its {field} only"

@@ -32,18 +32,11 @@ metadata:
 
 Rust: read `code-failure-policy/rust.md`.
 
-Each rule states intent. Apply it in idiom of your language. IF language lacks Rust feature that a rule relies on, THEN obey gap skill of that language: skill for what Rust gives by default and that language does not.
+Each rule states intent. Apply it in idiom of your language. IF language lacks Rust feature that a rule relies on, THEN obey gap skill of that language: skill for what Rust gives by default and that language does not. IF no gap skill exists for it, THEN apply intent only.
 
-`code-error-writing` = how error is written. This skill = what system does next.
+How an error is written is out of scope; this skill = what system does next.
 
 Same error, same reaction, everywhere in repo. Reaction is decided one time, in code, not at each call site.
-
-Sister skills:
-
-- `code-error-writing` — typed errors. Each code task gets it.
-- `code-priorities` — Never lines. Each one = HALT.
-- `code-tests-fitness-functions` — guard for each HALT that protects state.
-- `code-validation-plan` — expected trace for each failure scenario.
 
 ## Files of this skill
 
@@ -61,7 +54,8 @@ Sister skills:
 | RESET | Throw away state of one part. Build it again from trusted source. |
 | RETRY | Do same action again, after delay, limited times. |
 | REJECT | Refuse this one input. Tell caller. Continue. |
-| Bug | Invariant that code itself broke. Panic. Not failure class. |
+| Bug | Invariant that code itself broke. Crash (panic, assert). Not failure class. |
+| Never line | Line `Never: ...` in module comment of root file of repo: one thing system must never do. |
 | Supervisor | One place at top of system that reads failure class and acts. |
 | Trusted source | Data that is known correct: fresh snapshot, database, file on disk. |
 | Safe to repeat | Second run of action gives same result as one run. |
@@ -72,7 +66,7 @@ First row that applies wins.
 
 | Fact about error | Class |
 | --- | --- |
-| It breaks Never line of priority block | HALT |
+| It breaks a Never line | HALT |
 | State can now be wrong and nothing downstream can tell | HALT |
 | State of one part is wrong, trusted source can rebuild it | RESET |
 | Outside world failed for short time: timeout, 5xx, rate limit, dropped link | RETRY |
@@ -89,7 +83,7 @@ Policy in code. Not in doc. Compiler makes each new variant pick class.
 
 - [ ] One `FailureClass` enum for whole package. It lives in shared data module.
 - [ ] Each error enum that reaches supervisor has `failure_class`.
-- [ ] Class match has no catch-all arm. New variant must not get class by accident.
+- [ ] Class match has no catch-all arm. New variant must not get class by accident. IF language has no exhaustive match, THEN a test walks every variant.
 - [ ] Error that wraps other error gives class of inner error, unless outer has reason to raise it. Never lower it.
 - [ ] `main` only prints error. Supervisor acts on typed error before that.
 
@@ -122,7 +116,8 @@ CAUTION: Do not turn a HALT into a RETRY or a log line to make a test pass. A HA
 
 - [ ] Max tries in config. No endless loop. No bare loop around call.
 - [ ] Delay grows each try. Add random part. Obey `Retry-After` when server gives it.
-- [ ] Only retry action that is safe to repeat. IF not safe, THEN add unique key so receiver drops duplicate. ELSE no retry.
+- [ ] Retry only action that is safe to repeat.
+- [ ] IF action is not safe to repeat AND receiver accepts unique request key, THEN send same key on each try. IF receiver does not accept key, THEN no retry.
 - [ ] Each try has time limit.
 - [ ] After failure with unknown result (timeout on send): find out what happened before you send again.
 
@@ -139,9 +134,9 @@ CAUTION: Do not retry an action that moves funds or sends a message to a person 
 - [ ] Each error variant that reaches supervisor has one failure class
 - [ ] `failure_class` match has no catch-all arm
 - [ ] One supervisor acts. Lower code only returns errors
-- [ ] Each Never line maps to HALT
+- [ ] Each Never line (IF repo has them) maps to HALT
 - [ ] HALT keeps state, stops new work, needs a person to restart
 - [ ] RESET rebuilds from trusted source
 - [ ] RETRY has max tries, growing delay, and action is safe to repeat
 - [ ] REJECT changes no state
-- [ ] Failure table in plan, with guard for each row
+- [ ] IF feature has plan, THEN failure table in plan, with guard for each row

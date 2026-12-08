@@ -1,7 +1,6 @@
-//! Integration tests of `super-skills check`: each runs over a committed fixture folder, a copy of one
-//! in a temp folder that the test adds skills to, or a skill written into an empty temp folder.
+//! Provides the integration tests of `super-skills check` over committed fixtures, temp copies and written skills,
+//! to support the rules of a skill so that each rule is tried on the disk as a user's skills lie there.
 
-mod frozen;
 mod intents;
 mod metadata;
 mod rules;

@@ -1,15 +1,16 @@
-//! The answer of one search call: lookups A, B and C for each request form, then merge, drops,
-//! filters, gaps, and the page of the ordered list that the cursor asks for.
+//! Provides the answer of one search call: lookups A, B and C for each request form, then merge, drops, filters, gaps,
+//! and the page the cursor asks for, to support the `search` tool so that one call serves the forms of many tasks.
 
 use std::collections::BTreeSet;
 
 use super::claims::{language_gaps, lookup_a, lookup_b, required_skills};
-use super::index::{Index, IndexVersion, SkillEntry, skill_url};
+use super::index::{Index, IndexVersion, SkillEntry};
 use super::keyword::lookup_c;
+use super::layer::Layers;
 use super::page::{CursorKey, first_kept_requirer, fit, item, order, write_confirms};
 use super::request::{FormTerms, MAX_NEEDS, Need, RequestForm, SearchRequest, TextQuery};
 use super::response::{
-    Candidate, Dropped, Gap, Item, RequestResult, SearchError, SearchResponse, Slot, Tier,
+    Candidate, Dropped, Gap, RequestResult, SearchError, SearchResponse, Slot, Tier,
 };
 use crate::vocabulary::{TermGroup, Vocabulary};
 
@@ -26,9 +27,10 @@ pub(crate) fn search(
     request: &SearchRequest,
 ) -> Result<SearchResponse, SearchError> {
     check_arguments(request)?;
+    let layers = Layers::of(index);
     let results = request.requests.iter().map(|form| {
         let key = CursorKey::new(version, request, form);
-        answer_form(index, request, form, &key)
+        answer_form(index, &layers, request, form, &key)
     });
     Ok(SearchResponse {
         index_version: version.clone(),
@@ -86,6 +88,7 @@ struct Found {
 
 fn answer_form(
     index: &Index,
+    layers: &Layers,
     request: &SearchRequest,
     form: &RequestForm,
     key: &CursorKey,
@@ -105,7 +108,7 @@ fn answer_form(
     let end = ordered.len().min(offset.saturating_add(request.limit()));
     let mut page = Vec::new();
     for candidate in &ordered[offset..end] {
-        page.push(item(index, &terms, candidate)?);
+        page.push(item(index, layers, &terms, candidate, request.keep_hashes)?);
     }
     write_confirms(&mut page, &ordered[offset..end]);
     let mut result = RequestResult {
@@ -119,17 +122,7 @@ fn answer_form(
         dropped: found.dropped,
     };
     fit(&mut result, key, offset, request);
-    write_urls(&mut result.items);
     Ok(result)
-}
-
-/// Add the `url` of each item after the size limit, so that it never changes
-/// which items the page holds.
-fn write_urls(page: &mut [Item]) {
-    for item in page {
-        let url = skill_url(&item.library, item.category.as_deref(), &item.skill);
-        item.url = Some(url);
-    }
 }
 
 /// Steps 2 to 7 of the answer: lookups, merge, drops, required skills, gaps

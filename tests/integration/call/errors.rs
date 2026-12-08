@@ -1,5 +1,5 @@
-//! What the `call` door does with a call it cannot answer: a refusal is one `{code, message}`
-//! line with exit 1, and wrong use of the command is an `error:` line on stderr with exit 2.
+//! Provides tests of what the `call` door does with a call it cannot answer, to support scripts and people at a shell
+//! so that a refusal is one `{code, message}` line with exit 1 and wrong use is an `error:` line with exit 2.
 
 use std::process::Command;
 
@@ -28,6 +28,24 @@ fn only_with_no_library_is_wrong_use() {
     assert!(output.stdout.is_empty());
 }
 
+/// A person who has only the binary learns the tools and where their arguments go from the help.
+#[test]
+fn call_help_names_each_tool_and_says_the_arguments_go_on_stdin() {
+    let output = Command::new(env!("CARGO_BIN_EXE_super-skills"))
+        .args(["call", "--help"])
+        .output()
+        .unwrap();
+
+    assert_eq!(output.status.code(), Some(0));
+    let help = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        help.contains("Tools: head, search, describe, ingest."),
+        "{help}"
+    );
+    assert!(help.contains("go on stdin"), "{help}");
+    assert!(help.contains("| super-skills call search"), "{help}");
+}
+
 #[test]
 fn call_with_no_tool_is_wrong_use() {
     let output = Command::new(env!("CARGO_BIN_EXE_super-skills"))
@@ -48,7 +66,8 @@ fn a_name_that_is_no_tool_is_refused_as_unknown_tool() {
     assert!(is_error);
     assert_eq!(
         refusal,
-        json!({ "code": "unknown_tool", "message": "no tool nope" })
+        json!({ "code": "unknown_tool", "message": "no tool nope; the tools are head, search, \
+                  describe, ingest, each with its JSON arguments on stdin" })
     );
 }
 

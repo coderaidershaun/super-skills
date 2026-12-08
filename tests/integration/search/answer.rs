@@ -1,5 +1,5 @@
-//! The tool `search` on the fixture libraries: what each lookup finds, gaps,
-//! drops, filters and the order of the first page, end to end.
+//! Provides tests of the tool `search` on the fixture libraries, to support callers who act on a page
+//! so that what each lookup finds, the gaps, drops, filters and the order of the first page are right end to end.
 
 use std::path::{Path, PathBuf};
 use std::process::Output;
@@ -122,9 +122,16 @@ fn latency_example_gives_the_skill_for_rust_and_a_scope_gap_for_go() {
         latency["why"],
         "declared: quality latency, touches threads; scope met"
     );
-    for optional in ["placement", "sha256", "words", "files", "open_when"] {
+    for optional in ["placement", "words", "files", "open_when"] {
         assert!(!latency[optional].is_null(), "{optional} was left out");
     }
+    assert!(
+        latency.get("sha256").is_none(),
+        "a hash is there only when asked"
+    );
+    assert_eq!(latency["path"], "fx-latency/SKILL.md");
+    assert_eq!(latency["layer"], "atom");
+    assert_eq!(latency["links"], json!([]));
 }
 
 #[test]
@@ -196,8 +203,8 @@ fn unknown_words_are_listed_and_every_doubt_has_a_question() {
             json!([
                 "fx-design-sketch",
                 "C",
-                "keyword: need 1",
-                "Is fx-design-sketch right for need 1?"
+                "keyword: \"sketch a module design before code\"",
+                "Is fx-design-sketch right for \"sketch a module design before code\"?"
             ]),
             json!([
                 "fx-validation-plan",
