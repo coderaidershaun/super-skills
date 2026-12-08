@@ -48,7 +48,7 @@ Both doors take the same three options and no other:
 | --- | --- | --- |
 | `head` | `include`: any of `vocabulary`, `names`, `skipped`, `tree` | `protocol` (`skills/2`), `library`, `version`, `skills`, `vocabulary`, `engine`; then what `include` asks for. `tree` is each category with the names of its skills. |
 | `search` | The arguments of rex, unchanged: `requests` (one form for each task), `limit`, `cursor`, `kinds`, `categories`, `token_budget`, `keep_hashes` | As rex. Each item gains one `url`, added after the size limit, so that no page changes. |
-| `describe` | `skills`: 1 or more names | The detail of each skill, in the order asked, and no text of a skill: library, `url`, description, when_to_use, kind, category, claims, scope, not_when, intents, placement, relations, the sha256 and word count of `SKILL.md`, and each file with path, role, language, `when`, words and sha256. It stops before 10,000 bytes, after at least one skill, and lists the rest under `more`. |
+| `describe` | `skills`: 1 or more names | The detail of each skill, in the order asked, and no text of a skill: library, `url`, description, when_to_use, kind, category, claims, scope, not_when, intents, placement, relations, `layer` and `links`, the sha256 and word count of `SKILL.md`, and each file with path, role, language, `when`, words and sha256. It stops before 10,000 bytes, after at least one skill, and lists the rest under `more`. |
 | `ingest` | `root` (required: the absolute path of the project or worktree), `items` of `{skill, file?}` (no `file` = every file of the skill), `version?` | It copies each file into the store (D8) and answers `version`, `dir` and `{skill, file, sha256}` for each file. At most 50 files in one call. |
 
 Rules for all four:
@@ -109,8 +109,9 @@ A file with a `language` goes only to a task in that language.
 
 `mcp`, `call <tool>`, `init [harness]`, `list`, `add <skill>...`, `check <folder>`.
 
-- `list` prints each served skill in name order: its name, padded to the longest name, and its card, the description cut to 30 words.
-- `add` copies every file of each named skill into `<folder>/<skill>/` for the skills folder of each harness of `--for`, each folder once: `.claude/skills`, `.agents/skills` (codex and agy) or `.cursor/skills`. With no `--for` it writes `.claude/skills` and `.agents/skills`. It checks every folder before the first write: a folder that holds other files refuses the run unless `--force`, which replaces the folder whole. `--dry-run` writes nothing.
+- A skill links to each other served skill that its header names in `metadata.requires` or in the `skill` of a `metadata.open_when` item. `replaces` and the text of a skill hold no link. A name goes to the skill that `describe` gives for it: the first library that holds the name wins. The layer of a skill follows from its links: an `atom` has none, a `molecule` links only to atoms, and an `organism` links to at least one skill that is not an atom. `src/search/` computes the links and the layers from the index once for each scan of the libraries, and `list`, `add` and `describe` read them from that scan.
+- `list` prints each served skill in name order: its name, padded to the longest name, its layer, and its card, the description cut to 30 words. `--layer <atom|molecule|organism>` keeps only the skills of that layer, and may be repeated.
+- `add` copies every file of each named skill into `<folder>/<skill>/` for the skills folder of each harness of `--for`, each folder once: `.claude/skills`, `.agents/skills` (codex and agy) or `.cursor/skills`. With no `--for` it writes `.claude/skills` and `.agents/skills`. It checks every folder before the first write: a folder that holds other files refuses the run unless `--force`, which replaces the folder whole. `--dry-run` writes nothing. `--with-links` adds, after the named skills, each skill that they link to, directly or through other skills, each once, and checks each of them before the first write too.
 - `list` and `add` take `--library` and `--only` as `mcp` and `call` do, and read the libraries through the same `Served`, so they name the same skills.
 
 ## D11. The skills

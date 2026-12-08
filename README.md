@@ -27,22 +27,31 @@ The binary has six commands:
 | `super-skills mcp` | Serves the four tools over MCP on stdio. The harness starts it. |
 | `super-skills call <tool>` | Runs one tool from a shell: JSON arguments on stdin, one JSON line on stdout. It prints the same text that the server answers. |
 | `super-skills init [claude\|codex\|agy\|cursor]` | Registers the server in one project for one harness, or for all four when no harness is named. |
-| `super-skills list` | Prints the name and short description of every skill, one line each. |
-| `super-skills add <skill>... [--for <harness>]...` | Copies whole skills into the project's skills folder of each harness, so the harness lists them as skills of its own. |
+| `super-skills list [--layer <layer>]...` | Prints the name, layer and short description of every skill, one line each. `--layer atom`, `molecule` or `organism` prints only the skills of that layer, and may be repeated. |
+| `super-skills add <skill>... [--for <harness>]... [--with-links]` | Copies whole skills into the project's skills folder of each harness, so the harness lists them as skills of its own. `--with-links` also copies every skill that they link to. |
 | `super-skills check <folder>` | Checks a folder of skills. |
 
 `mcp`, `call`, `list` and `add` also take `--library <folder>` and `--only`, to serve your own skills (see [Serve your own skills](#serve-your-own-skills)). `mcp` and `call` also take `--store <dir>`. `init` and `add` take `--dry-run`, which writes nothing. Each command has `--help`, and the binary has `--version`.
 
 ## Add a skill to your project by name
 
-`list` and `add` are for a person who already knows the skill they want and does not need an orchestrator. `list` prints every skill:
+`list` and `add` are for a person who already knows the skill they want and does not need an orchestrator. `list` prints every skill with its layer:
 
 ```console
 $ super-skills list
-agent-prompting                     How to write brief for sub-agent by its model + effort level. …
-code-commenting                     Hard rules for code comments. Best comment is no comment. …
+agent-prompting                     atom      How to write brief for sub-agent by its model + effort level. …
+code-commenting                     atom      Hard rules for code comments. Best comment is no comment. …
+code-design-sketch                  organism  Design sketch before code: boxes, arrows, one named pattern, …
 …
 ```
+
+The layer says if a skill is built from other skills. A skill links to another skill when its header names that skill in `metadata.requires`, or in the `skill` of an `metadata.open_when` item. A name in `replaces` or in the text of the skill is not a link.
+
+- An **atom** links to no skill, such as `code-tdd`.
+- A **molecule** links only to atoms, such as `code-tests-unit-testing`, which links to `code-tdd`.
+- An **organism** links to at least one skill that is not an atom, such as `code-essentials`. Two skills that link to each other, such as `simplify` and `communicate-clearly`, are both organisms.
+
+`list --layer atom` prints only the atoms; `--layer` may be repeated.
 
 `add` copies every file of each named skill into `<folder>/<skill>/`, relative to the current folder:
 
@@ -55,6 +64,14 @@ added .agents/skills/code-commenting
 ```
 
 With no `--for`, it writes `.claude/skills`, which Claude Code reads, and `.agents/skills`, which Codex, Antigravity and Cursor read. `--for <harness>` picks the folder of one harness and may be repeated: `claude` is `.claude/skills`, `codex` and `agy` are `.agents/skills`, and `cursor` is `.cursor/skills`. Cursor also reads `.claude/skills`, so with no `--for` it may list a skill twice; `--for cursor` alone avoids that. Not proven in a live Cursor session.
+
+`add` copies only the skills that you name. With `--with-links`, it also copies each skill that they link to, and each skill that those link to, so a molecule or an organism arrives with all its parts:
+
+```console
+$ super-skills add code-tests-unit-testing --for claude --with-links
+added .claude/skills/code-tests-unit-testing
+added .claude/skills/code-tdd
+```
 
 A second run prints `unchanged` and writes nothing. If a skill folder is already there with other files, such as your own edits, `add` refuses, names the folder and writes nothing; `--force` replaces that folder whole. An unknown name also writes nothing.
 

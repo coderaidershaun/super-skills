@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Each skill has a layer, by the skills that its header links to in `requires` and `open_when`: an `atom` links to none, a `molecule` only to atoms, an `organism` to a skill that is not an atom. `list` prints the layer between the name and the description, and `--layer` filters by it. `describe` answers `layer` and `links` for each skill. `add --with-links` also copies every skill that the named skills link to, directly or not.
 - `init cursor` registers the server for Cursor in `.cursor/mcp.json`, with the store `.cursor/super-skills`. The Cursor CLI 2026.04.08 loads the four tools after `cursor-agent mcp enable super-skills`; a headless session is not proven.
 - `list` prints the name and short description of every served skill. `add <skill>...` copies whole skills into the skills folder of each harness (`--for`, or `.claude/skills` and `.agents/skills` by default), refuses to change a folder that holds other files unless `--force`, and takes `--dry-run`, `--library` and `--only`.
 - `init` with no harness registers the server for all four harnesses in one run, and writes nothing if one project file cannot be parsed.

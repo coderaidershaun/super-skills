@@ -111,6 +111,8 @@ Other keys under `metadata`, such as `author`, are ignored.
 
 **When the body sends an agent to another skill**, declare it as an `open_when` item with the same case.
 
+The skills that `requires` and the `skill` of `open_when` name are the links of the skill. A name in the text is not a link. The links give the skill its layer, which `list` and `describe` show: an atom links to no skill, a molecule only to atoms, and an organism to at least one skill that is not an atom. `add --with-links` copies a skill with each skill that it links to.
+
 The check cannot judge these two paragraphs. Make sure of them by eye.
 
 ## 3. The vocabulary, version 2

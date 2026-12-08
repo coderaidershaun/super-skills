@@ -72,6 +72,7 @@ Answers `version`, `skills` and `more`. `skills` holds the detail of each skill 
 - `description` and `when_to_use`;
 - `kind`, `category`, `claims`, `scope`, `not_when`, `intents` and `placement`;
 - `relations`, with any of `requires`, `replaces` and `open_when`;
+- `layer`, which is `atom`, `molecule` or `organism`, and `links`, the names of the served skills that the skill links to, in name order. A link is a name of `requires`, or the `skill` of an `open_when` item, that is not the skill itself. An atom has no links; a molecule links only to atoms; an organism links to at least one skill that is not an atom;
 - `sha256` and `words` of `SKILL.md`, where `words` counts the words after the header;
 - `files`: every other file, each with `path`, `role`, `language`, `when`, `words` and `sha256`.
 

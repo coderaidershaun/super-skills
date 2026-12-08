@@ -25,8 +25,13 @@ use std::process::ExitCode;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::search::SearchError;
+use crate::search::{Layer, SearchError};
 use served::Served;
+
+/// The name of each layer of a skill, as `list` prints it and `--layer` takes it.
+pub(crate) fn layer_names() -> impl Iterator<Item = &'static str> {
+    Layer::ALL.into_iter().map(Layer::name)
+}
 
 /// The most bytes of an answer of `describe` or `ingest`, so that no harness diverts it to a file.
 const MAX_ANSWER_BYTES: usize = 10_000;

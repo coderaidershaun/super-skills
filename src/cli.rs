@@ -37,8 +37,14 @@ enum Command {
         #[arg(long)]
         dry_run: bool,
     },
-    /// List every served skill: its name and a short description
-    List(LibraryArgs),
+    /// List every served skill: its name, its layer and a short description
+    List {
+        /// Layer of the skills to list: atom, molecule or organism; may be repeated. Left out: every layer
+        #[arg(long = "layer", value_name = "LAYER", value_parser = PossibleValuesParser::new(crate::serve::layer_names()))]
+        layers: Vec<String>,
+        #[command(flatten)]
+        libraries: LibraryArgs,
+    },
     /// Copy whole skills into the skills folder of each harness, so the harness lists them as its own
     Add {
         /// Names of the skills, as `list` prints them
@@ -53,6 +59,9 @@ enum Command {
         /// Write nothing; name each skill folder
         #[arg(long)]
         dry_run: bool,
+        /// Add too each skill that the named skills link to, and each skill that those link to
+        #[arg(long)]
+        with_links: bool,
         #[command(flatten)]
         libraries: LibraryArgs,
     },
@@ -116,16 +125,18 @@ pub fn run(args: impl IntoIterator<Item = OsString>) -> ExitCode {
             };
             crate::init::run(harness.as_deref(), mode)
         }
-        Command::List(libraries) => crate::serve::list(&libraries.into()),
+        Command::List { layers, libraries } => crate::serve::list(&layers, &libraries.into()),
         Command::Add {
             skills,
             harnesses,
             force,
             dry_run,
+            with_links,
             libraries,
         } => {
             let folders = crate::init::skills_folders(&harnesses);
-            crate::serve::add(&skills, &folders, force, dry_run, &libraries.into())
+            let options = libraries.into();
+            crate::serve::add(&skills, &folders, force, dry_run, with_links, &options)
         }
         Command::Check { folder } => crate::check::run(&folder),
     }

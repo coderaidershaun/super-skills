@@ -1,5 +1,5 @@
-//! Provides tests of `super-skills list` and `super-skills add` over the test libraries, in temp project and home folders,
-//! to support a person who picks skills by name so that `add` writes whole skills only where asked and never loses a change.
+//! Provides tests of `super-skills list` and `super-skills add`, with the layer and links of each skill, over the test libraries
+//! in temp project and home folders, to support a person who picks skills by name so that `add` writes whole skills only where asked.
 
 #[path = "../init/project.rs"]
 mod project;
@@ -34,7 +34,9 @@ fn list_prints_each_served_skill_once_in_name_order_with_its_description() {
     assert!(output.status.success(), "{}", stderr(&output));
     assert_eq!(
         stdout(&output),
-        "alpha  First alpha, from library a.\nbeta   Beta skill.\ngamma  Gamma skill.\n"
+        "alpha  atom      First alpha, from library a.\n\
+         beta   atom      Beta skill.\n\
+         gamma  atom      Gamma skill.\n"
     );
     assert!(project.snapshot().is_empty());
 }
@@ -168,4 +170,148 @@ fn add_with_no_skill_or_an_unknown_harness_is_wrong_use() {
         assert_eq!(output.status.code(), Some(2), "{args:?}");
     }
     assert!(project.snapshot().is_empty());
+}
+
+const LAYERS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/skills-layers");
+
+/// Runs `command` over the library of layers alone.
+fn run_layers(project: &Project, command: &[&str]) -> std::process::Output {
+    let mut args = command.to_vec();
+    args.extend(["--only", "--library", LAYERS]);
+    project.run(&args)
+}
+
+/// The name and the layer of each line of a list.
+fn layers_listed(output: &std::process::Output) -> Vec<(String, String)> {
+    stdout(output)
+        .lines()
+        .map(|line| {
+            let mut words = line.split_whitespace();
+            let name = words.next().expect("a name").to_owned();
+            let layer = words.next().expect("a layer").to_owned();
+            (name, layer)
+        })
+        .collect()
+}
+
+#[test]
+fn the_library_of_layers_passes_the_check() {
+    let output = Project::new().run(&["check", LAYERS]);
+    assert!(output.status.success(), "{}", stdout(&output));
+}
+
+#[test]
+fn list_prints_the_layer_of_each_skill_and_a_cycle_is_two_organisms() {
+    let project = Project::new();
+    let output = run_layers(&project, &["list"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let expected = [
+        ("atom", "atom"),
+        ("molecule", "molecule"),
+        ("organism", "organism"),
+        ("ping", "organism"),
+        ("pong", "organism"),
+        ("replacing-atom", "atom"),
+    ];
+    let expected: Vec<(String, String)> = expected
+        .iter()
+        .map(|(name, layer)| ((*name).to_owned(), (*layer).to_owned()))
+        .collect();
+    assert_eq!(layers_listed(&output), expected);
+}
+
+#[test]
+fn list_with_layers_prints_only_the_skills_of_those_layers() {
+    let project = Project::new();
+    let output = run_layers(
+        &project,
+        &["list", "--layer", "atom", "--layer", "molecule"],
+    );
+    assert!(output.status.success(), "{}", stderr(&output));
+    let names: Vec<String> = layers_listed(&output)
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect();
+    assert_eq!(names, ["atom", "molecule", "replacing-atom"]);
+
+    let wrong = run_layers(&project, &["list", "--layer", "cell"]);
+    assert_eq!(wrong.status.code(), Some(2));
+}
+
+#[test]
+fn describe_gives_the_layer_and_the_sorted_links_of_each_skill() {
+    let output = assert_cmd::Command::cargo_bin("super-skills")
+        .expect("binary")
+        .args(["call", "describe", "--only", "--library", LAYERS])
+        .write_stdin(r#"{"skills":["molecule","organism","replacing-atom"]}"#)
+        .output()
+        .expect("run binary");
+    assert!(output.status.success(), "{}", stderr(&output));
+    let answer: serde_json::Value = serde_json::from_slice(&output.stdout).expect("JSON");
+    let shown: Vec<(String, String)> = answer["skills"]
+        .as_array()
+        .expect("a list of skills")
+        .iter()
+        .map(|skill| (skill["layer"].to_string(), skill["links"].to_string()))
+        .collect();
+    let expected = [
+        (r#""molecule""#, r#"["atom","replacing-atom"]"#),
+        (r#""organism""#, r#"["molecule"]"#),
+        (r#""atom""#, "[]"),
+    ];
+    let expected: Vec<(String, String)> = expected
+        .iter()
+        .map(|(layer, links)| ((*layer).to_owned(), (*links).to_owned()))
+        .collect();
+    assert_eq!(shown, expected);
+}
+
+#[test]
+fn add_with_links_adds_every_part_of_an_organism_and_without_it_the_organism_alone() {
+    let project = Project::new();
+    let alone = run_layers(&project, &["add", "organism", "--for", "claude"]);
+    assert!(alone.status.success(), "{}", stderr(&alone));
+    assert_eq!(stdout(&alone), "added .claude/skills/organism\n");
+
+    let whole = run_layers(
+        &project,
+        &["add", "organism", "--for", "claude", "--with-links"],
+    );
+    assert!(whole.status.success(), "{}", stderr(&whole));
+    assert_eq!(
+        stdout(&whole),
+        "unchanged .claude/skills/organism\n\
+         added .claude/skills/molecule\n\
+         added .claude/skills/atom\n\
+         added .claude/skills/replacing-atom\n"
+    );
+}
+
+#[test]
+fn add_with_links_adds_each_half_of_a_cycle_once() {
+    let project = Project::new();
+    let output = run_layers(
+        &project,
+        &["add", "ping", "pong", "--for", "claude", "--with-links"],
+    );
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        "added .claude/skills/ping\nadded .claude/skills/pong\n"
+    );
+}
+
+#[test]
+fn add_with_links_checks_every_part_before_the_first_write() {
+    let project = Project::new();
+    project.write(".claude/skills/atom/SKILL.md", "my own atom\n");
+    let before = project.snapshot();
+
+    let refused = run_layers(
+        &project,
+        &["add", "organism", "--for", "claude", "--with-links"],
+    );
+    assert_eq!(refused.status.code(), Some(1), "{}", stderr(&refused));
+    assert!(stderr(&refused).contains("atom"), "{}", stderr(&refused));
+    assert_eq!(project.snapshot(), before, "a refusal writes nothing");
 }

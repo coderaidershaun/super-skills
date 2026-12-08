@@ -1,5 +1,5 @@
-//! Provides the `add` command, which copies whole skills into the skills folder of each harness, to support a person
-//! who already knows the skill they want so that their harness lists it as a skill of its own.
+//! Provides the `add` command, which copies whole skills, and on request every skill they link to, into the skills folder
+//! of each harness, to support a person who knows the skill they want so that their harness lists it as its own.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -29,13 +29,15 @@ pub(super) struct Planned {
 }
 
 /// Copies every file of each of `skills` into `<folder>/<skill>/` for each of `folders`, relative
-/// to the current folder. A folder that holds other bytes is replaced only with `force`.
-/// Every folder is checked before the first write, so a refusal writes nothing.
+/// to the current folder, and with `with_links` each skill that they link to, directly or not.
+/// A folder that holds other bytes is replaced only with `force`. Every folder is checked before
+/// the first write, so a refusal writes nothing.
 pub(crate) fn run(
     skills: &[String],
     folders: &[&str],
     force: bool,
     dry_run: bool,
+    with_links: bool,
     options: &ServeOptions,
 ) -> ExitCode {
     let served = match Served::open(options) {
@@ -45,8 +47,14 @@ pub(crate) fn run(
     let planned = match served
         .scan()
         .map_err(|error| error.message)
-        .and_then(|scan| plan(&scan, skills, folders, force))
-    {
+        .and_then(|scan| {
+            let skills = if with_links {
+                scan.layers.with_links(skills)
+            } else {
+                skills.to_vec()
+            };
+            plan(&scan, &skills, folders, force)
+        }) {
         Ok(planned) => planned,
         Err(message) => return fail(&message, REFUSED),
     };
