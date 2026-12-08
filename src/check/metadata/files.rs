@@ -153,9 +153,33 @@ fn language_problem(item: &Hash, role: &str) -> Option<String> {
     let languages = Vocabulary::embedded()
         .fact("languages")
         .expect("the vocabulary names the fact `languages`, whose values a language file takes");
-    languages
-        .value_problem(language, &shown(language))
-        .map(|problem| format!("names the language {problem}"))
+    if let Some(problem) = languages.value_problem(language, &shown(language)) {
+        return Some(format!("names the language {problem}"));
+    }
+    let path = get(item, "path").and_then(Yaml::as_str).unwrap_or_default();
+    let declared = language.as_str().unwrap_or_default();
+    let known = Vocabulary::embedded()
+        .allowed_values("languages")
+        .unwrap_or_default();
+    named_language(path, known.into_iter())
+        .filter(|named| *named != declared)
+        .map(|named| {
+            format!(
+                "is named for the language {named} but declares {declared}; a search gives it \
+                 only to {declared} tasks"
+            )
+        })
+}
+
+/// The language that the path of a language file names, if any: `<lang>.md`, a file under the
+/// folder `<lang>/`, or `<topic>-<lang>.md`.
+fn named_language<'a>(path: &str, languages: impl Iterator<Item = &'a str>) -> Option<&'a str> {
+    let mut languages = languages;
+    languages.find(|language| {
+        path == format!("{language}.md")
+            || path.starts_with(&format!("{language}/"))
+            || path.ends_with(&format!("-{language}.md"))
+    })
 }
 
 /// A message for each file of the folder that `listed` leaves out, and for

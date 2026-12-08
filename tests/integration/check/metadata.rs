@@ -266,3 +266,32 @@ fn check_finds_an_open_when_file_of_another_skill_that_is_not_markdown() {
         "`other/data.json`",
     );
 }
+
+// A topic may hold its code in many languages side by side, each file named for the language it
+// declares; a file named for one language that declares another is given to the wrong tasks.
+#[test]
+fn check_passes_code_twins_in_many_languages_and_finds_a_file_named_for_another_language() {
+    let draft = Draft::full();
+    draft.edit(
+        "    - { path: measure-code.md, role: code, language: rust }\n",
+        "    - { path: measure-code.md, role: code, language: rust }\n    \
+         - { path: measure-go.md, role: code, language: go }\n    \
+         - { path: python/measure.md, role: code, language: python }\n    \
+         - { path: measure-ts.md, role: code, language: ts }\n",
+    );
+    draft.add("measure-go.md", "Go.\n");
+    draft.add("python/measure.md", "Python.\n");
+    draft.add("measure-ts.md", "TypeScript.\n");
+    assert_passes(&draft);
+
+    draft.edit(
+        "{ path: measure-ts.md, role: code, language: ts }",
+        "{ path: measure-ts.md, role: code, language: go }",
+    );
+    assert_one_finding(
+        &draft,
+        "a code file named for ts that declares go",
+        "M8",
+        "`measure-ts.md` is named for the language ts but declares go",
+    );
+}
