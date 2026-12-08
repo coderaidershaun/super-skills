@@ -81,12 +81,11 @@ RIGHT (vertical):
 
 ### 1. Planning
 
-When you explore codebase, use domain words that code uses. Purpose: test names and interface vocabulary match project's language. Obey priority block (`code-priorities`) + warning comments in area where you work.
+When you explore codebase, use domain words that code uses. Purpose: test names and interface vocabulary match project's language. Obey the priority block (ranked qualities in the root file's opening comment) + warning comments in area where you work.
 
 Before you write any code:
 
-IF you are sub-agent, THEN never ask person direct. Take interface + behaviors from plan or brief. IF one is missing, THEN send `STATUS: QUESTIONS` to caller. Below, "user" = caller.
-
+IF you are sub-agent, THEN never ask person direct. Take interface + behaviors from plan or brief. IF one is missing, THEN stop and report what is missing to whoever started you. Below, "user" = caller.
 
 - [ ] Confirm with user what interface changes to make
 - [ ] Confirm with user which behaviors to test (prioritize)

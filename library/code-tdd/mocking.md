@@ -1,6 +1,6 @@
 # When to Mock
 
-Mock at **system boundaries** only, and only IF no real or local stand-in exists (test DB, temp dir, sandbox, clock that test passes in). Never mock in unit test (`code-tests-unit-testing`).
+Mock at **system boundaries** only, and only IF no real or local stand-in exists (test DB, temp dir, sandbox, clock that test passes in). Never mock in unit test: a test that needs a mock belongs in a contract or integration test.
 
 Rust form of stand-in: read `code-tdd/rust.md`. TypeScript examples: read `code-tdd/mocking-code.md`.
 

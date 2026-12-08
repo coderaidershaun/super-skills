@@ -18,9 +18,6 @@ metadata:
     - review a plan before it is final
     - get a second opinion on a plan
     - challenge a code change
-  open_when:
-    - { skill: agent-prompting, when: "you write a fallback brief" }
-    - { skill: agent-orchestration, file: routing.md, when: "you find tier of Codex model" }
 ---
 
 # Adversarial Review
@@ -42,8 +39,8 @@ Second model challenges work. Runner examines each claim. One rebuttal round. On
 - Author: Agent that wrote target.
 - Runner: Agent that obeys this skill. Never author.
 - Challenger: Second model that reviews target. Codex CLI, OR fallback agent.
-- Fallback agent: Sub-agent that is challenger when Codex is not available. Step 1 gives its tier + level.
-- Caller: Agent or person that asked for review. Often: orchestrator.
+- Fallback agent: Sub-agent that is challenger when Codex is not available. Step 1 gives its model + effort.
+- Caller: Agent or person that asked for review.
 - Finding: One claim of challenger: severity, location, claim, evidence.
 - `SCRATCH`: Folder for review files, outside repo. Temp folder that your session gives, ELSE folder from `mktemp -d`.
 - Output file: Absolute path where caller tells runner to write report. Optional.
@@ -63,17 +60,16 @@ Second model challenges work. Runner examines each claim. One rebuttal round. On
 
 1. Run `command -v codex`.
 2. IF it prints a path, THEN find model of Codex: `model` key of `~/.codex/config.toml`, ELSE default of its catalog.
-3. IF that model is tier `frontier` in `agent-orchestration/routing.md`, THEN challenger = Codex. Tell caller: review takes a few minutes. IF another frontier model is in catalog, THEN add `-m <model>` to each `codex exec`.
+3. IF that model is a frontier model of its catalog (top tier of vendor, such as GPT-6 Astra; not a mid or small model such as GPT-6 Sol or `gpt-6-luna`), THEN challenger = Codex. Tell caller: review takes a few minutes. IF another frontier model is in catalog, THEN add `-m <model>` to each `codex exec`.
 4. ELSE challenger = fallback agent. Reason: weak reviewer of other vendor finds no more than same model in fresh context. Strength of reviewer counts first, vendor second.
 5. IF Codex fails later (see `## Failure`), THEN challenger = fallback agent. Start round 1 again with it.
 
-Fallback agent: frontier Claude model in fresh context: sub-agent of tier `high` at level `high`. Tiers + levels below: as `agent-prompting/SKILL.md` names them. IF Codex has no frontier model, THEN review is same-vendor: tell caller.
+Fallback agent: frontier Claude model in fresh context. IF Codex has no frontier model, THEN review is same-vendor: tell caller.
 
-- [ ] Consequence = consequence of job that caller gives. IF caller gives none, THEN judge from target: `high` only IF mistake can do damage that revert does not undo. ELSE `medium`.
-- [ ] IF consequence = `high`, THEN tier `xhigh`.
-- [ ] Duration, budget, autonomy: only IF caller gives them. IF budget = `low`, THEN tier `medium`. IF budget = `medium`, THEN max tier `high`. IF autonomy = `high`, AND budget + duration are not `low` or `medium`, THEN level `xhigh`.
-- [ ] Size of target does not change agent. Tier `xhigh` costs most: use it only IF consequence = `high`.
-- [ ] Start fallback agent as sub-agent on model of that tier, at that level.
+- [ ] Model: Opus 5.5 at effort `high`.
+- [ ] IF a mistake in target can do damage that revert does not undo, THEN Fable 5.2 at effort `high`. It costs most: use it only then.
+- [ ] Size of target does not change agent.
+- [ ] Start fallback agent as sub-agent on that model, at that effort.
 - [ ] IF you cannot start sub-agent (last level of sub-agents), THEN stop. Tell caller to run review one level higher.
 
 ## Step 2 — Target
@@ -108,7 +104,7 @@ EOF
 - [ ] Session ID = `thread_id` of first line of `round-1.jsonl`: `{"type":"thread.started","thread_id":"<ID>"}`. Keep it for round 2.
 - [ ] Small target: `model_reasoning_effort=medium` is faster and usually sufficient.
 
-Fallback agent. Brief = text for agent with no context: full sentences. Read `agent-prompting/SKILL.md` + its tier file for tier of fallback agent: brief obeys them. Brief gives target, demands above, and these lines: "You only read. Change no file except <SCRATCH>/round-1.md. Run no command that writes. Write your findings to <SCRATCH>/round-1.md. Your final message gives that path and the count of findings for each severity, nothing more."
+Fallback agent. Brief = text for agent with no context: full sentences. Give outcome, reason, and what done looks like; no steps, no "think hard", no token budget. Brief gives target, demands above, and these lines: "You only read. Change no file except <SCRATCH>/round-1.md. Run no command that writes. Write your findings to <SCRATCH>/round-1.md. Your final message gives that path and the count of findings for each severity, nothing more."
 
 ## Step 4 — Cross-examine
 
@@ -137,12 +133,12 @@ EOF
 ```
 
 - [ ] Never `--last`. Other session can run Codex at same time, and `--last` then resumes wrong review.
-- [ ] Fallback agent: send round 2 as message to same agent. It writes answers to `$SCRATCH/round-2.md` and gives that path. IF that agent is gone, THEN start agent of same tier + level one time with findings + verdicts.
+- [ ] Fallback agent: send round 2 as message to same agent. It writes answers to `$SCRATCH/round-2.md` and gives that path. IF that agent is gone, THEN start agent of same model + effort one time with findings + verdicts.
 - [ ] New finding in round 2: examine as in step 4. No round 3.
 
 ## Step 6 — Report
 
-First line: challenger that ran: `codex`, or tier + level of fallback agent. IF fallback agent ran, THEN say why.
+First line: challenger that ran: `codex`, or model + effort of fallback agent. IF fallback agent ran, THEN say why.
 
 Verdict table:
 

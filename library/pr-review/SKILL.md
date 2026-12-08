@@ -40,7 +40,7 @@ Stage 5: give verdict + report.
 - Change: diff from BASE to HEAD.
 - BASE: commit where branch left default branch.
 - HEAD: one commit hash. Your verdict applies to this commit only.
-- Review dir: clean checkout of HEAD at `<main checkout>.worktrees/<JOB>--review`, beside main checkout. IF there is no `JOB`, THEN `<main checkout>.worktrees/no-job--review`.
+- Review dir: clean checkout of HEAD at `<main checkout>.worktrees/review-<HEAD, first 12 characters>`, beside main checkout.
 - Finding: one problem in change.
 - Proof: code line, command output, or failed test that shows finding is true.
 - Writer: agent that wrote part of change.
@@ -61,7 +61,7 @@ Stage 5: give verdict + report.
 
 ## Stage 1 — Inputs
 
-Caller gives: `PR`, or `BASE` + `HEAD`. Caller can also give `JOB`, earlier findings, and output file.
+Caller gives: `PR`, or `BASE` + `HEAD`. Caller can also give earlier findings and output file.
 
 - [ ] Run each command from root of main checkout. `ROOT` = its absolute path.
 - [ ] IF `gh` cannot find repo from folder (for example SSH host alias in remote URL), THEN give `PR` as URL.
@@ -71,7 +71,7 @@ gh pr view "$PR" --json title,body,baseRefName,headRefOid   # HEAD = headRefOid
 git fetch origin
 HEAD=$(git rev-parse --verify "$HEAD^{commit}")              # full hash
 ROOT=$(git rev-parse --show-toplevel)
-DIR="$ROOT.worktrees/${JOB:-no-job}--review"
+DIR="$ROOT.worktrees/review-$(git rev-parse --short=12 "$HEAD")"
 ```
 
 Make review dir:
@@ -81,8 +81,6 @@ git worktree add --detach "$DIR" "$HEAD"
 ```
 
 - [ ] IF it prints `already exists`, THEN `git -C "$DIR" checkout --detach "$HEAD"`.
-
-- [ ] `JOB` is optional.
 - [ ] Take request from caller or from pull request body.
 - [ ] IF no pull request or no `gh`, THEN use `git diff "$BASE...$HEAD"`. Skip all pull request steps. Give report in final message only.
 

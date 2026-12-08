@@ -1,19 +1,19 @@
-# Tier `low` — Haiku 5.5
+# Haiku 5.5 — tier `small`
 
-Sibling file of `agent-prompting/SKILL.md`. Read when you start agent of tier `low` (Haiku 5.5), at any level.
+Sibling file of `agent-orchestration/brief.md`. Read when you start Haiku 5.5 agent, at any effort. Source: [43] in `agent-orchestration/sources.md`.
 
 Fits: classification, extraction, search in files, log reading, summary, short tool task. Not complex code work.
 
-## By level
+## By effort
 
-| Level | Add to brief |
+| Effort | Add to brief |
 | --- | --- |
 | `low` | Check text. Finish text IF task has more than a few steps. |
 | `medium` | Check text. Finish text IF task is long. |
-| `high` | Nothing. Use this level when agent must obey each rule of brief exactly. |
-| `xhigh`, `max` | Nothing. Tell your parent: tier `medium` at lower level does this work better for same cost. |
+| `high` | Nothing. Use this effort when agent must obey each rule of brief exactly. |
+| `xhigh`, `max` | Nothing. Tell your caller: Sonnet 5.5 at lower effort does this work better for same cost. |
 
-Each level: IF agent can search web, THEN add date text.
+Each effort: IF agent can search web, THEN add date text.
 
 ## Brief text
 
@@ -45,5 +45,5 @@ Today's date is <date>. Your training data ends well before this date, so search
 ## Do not
 
 - [ ] "Always search". Agent then searches when it has answer already.
-- [ ] Same brief again after refusal. See `## Refusal` in `agent-prompting/SKILL.md`.
-- [ ] Design decisions, or judgment where mistake is hard to see. Give those to higher tier.
+- [ ] Same brief again after refusal. See `## Refusal` in `agent-orchestration/brief.md`.
+- [ ] Design decisions, or judgment where mistake is hard to see. Give those to `mid` or `frontier` tier.

@@ -4,7 +4,7 @@ description: >
   Design sketch before code: boxes, arrows, one named pattern, one extension
   point, fit to existing code, in plan as module table + Mermaid diagram.
 when_to_use: >
-  Use when a lead plans a new system, feature, or module change, or user says
+  Use when you plan a new system, feature, or module change, or user says
   "draw the architecture", "design this first", "boxes and arrows", "what is
   the design pattern", "how should this fit in".
 metadata:
@@ -21,22 +21,16 @@ metadata:
     - draw the architecture as boxes and arrows
     - fit a new module to existing code
   open_when:
-    - { skill: code-improve-codebase-architecture, when: "you apply the deletion test" }
+    - { skill: code-priorities, when: "you read the priority block before the sketch" }
+    - { skill: mermaid-diagrams, when: "you draw the diagram" }
+    - { skill: code-folder-management, when: "you give the tree after work" }
 ---
 
 # Design Sketch — Hard Rules
 
 Draw before code. Move boxes until shape is simple. No sketch = no design = always wrong.
 
-Sister skills:
-
-- `code-priorities` — ranking that decides each trade-off in sketch.
-- `code-philosophy` — simplest shape, no speculative parts.
-- `mermaid-diagrams` — diagram syntax.
-- `code-folder-management` — tree that sketch must become.
-- `code-spike` — proves each unknown that sketch finds.
-- `code-validation-plan` — expected trace for each flow where order matters.
-- `code-improve-codebase-architecture` — deletion test (`code-improve-codebase-architecture/SKILL.md`, Three tests).
+Diagram syntax: `mermaid-diagrams`. Ranking for each trade-off: `code-priorities`. Tree rules: `code-folder-management`.
 
 ## Words
 
@@ -52,7 +46,7 @@ Sister skills:
 
 ## Before sketch
 
-- [ ] Read priority block (`code-priorities`). IF missing, THEN send `STATUS: QUESTIONS` to caller.
+- [ ] Read priority block (`code-priorities`). IF missing: IF a person answers questions, ask; ELSE stop and report the missing ranking.
 - [ ] Read tree + entry files. IF feature, THEN find pattern that code already uses.
 - [ ] Write in one line: result that work must give.
 
@@ -108,14 +102,15 @@ flowchart LR
 ### 6. Unknowns
 
 - [ ] List each unknown as yes/no question.
-- [ ] Each unknown gets spike (`code-spike`) before engineer builds on it.
+- [ ] Each unknown gets a throwaway spike first, before anyone builds on it.
 - [ ] IF no unknown, THEN write "none".
 
 ## GATE: is sketch simple
 
 ```
 FOR EACH box:
-    Deletion test. IF complexity vanishes with box, THEN remove box.
+    Deletion test: delete box. IF complexity vanishes, THEN box = pass-through: remove it.
+    IF complexity comes back in N callers, THEN box earns its place.
     IF box only repairs output of other box, THEN bandage. Correct other box.
 FOR EACH trade-off:
     Name quality from priority line that decided it.
@@ -125,8 +120,8 @@ DO draw again UNTIL gate passes OR 3 rounds done.
 
 - [ ] Reader can tell what system does from diagram alone.
 - [ ] Sketch has nothing that task did not ask for.
-- [ ] Each flow where order or time matters is on list for `code-validation-plan`.
-- [ ] Advisor or adversarial review reads sketch before code starts.
+- [ ] Each flow where order or time matters: write an expected trace for it.
+- [ ] A reviewer reads sketch before code starts.
 
 ## Do not
 

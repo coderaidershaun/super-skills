@@ -2,7 +2,7 @@
 
 Rust form of rules of `code-external-libraries/SKILL.md`, under same heading. Apply every time crate enter `Cargo.toml`.
 
-Sister skill `code-error-writing`: `#[from]` external errors via thiserror.
+Wrap external errors as variants with `#[from]` via thiserror.
 
 ## Iron rule
 

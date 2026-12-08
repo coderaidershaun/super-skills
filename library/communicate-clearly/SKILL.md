@@ -1,28 +1,30 @@
 ---
 name: communicate-clearly
 description: >
-  Makes dense or garbled answer plain for a person. Person gets facts of
-  answer in plain sentences that a person understands, with plain words for
-  jargon. Sentences hold no guess. For each subject, choose a sentence
-  framework, then fill it.
+  Makes dense, garbled, or long text plain for a person. Fill a sentence
+  framework for each subject with facts of text, no guess. Then a test
+  reader with no context finds gaps, and you cut.
 when_to_use: >
-  Use when text is dense or garbled, or user says "explain this",
-  "say it clearly", "say this in plain English".
+  Use when text for a person is dense, garbled, or too long, or user says
+  "explain this", "plain English", "simplify", "too verbose", "hard to
+  follow".
 metadata:
   kind: method
   category: agent-instructions
   claims:
     activity: [document]
   placement: full
-  not_when: "Reader is an agent, or text is code, a skill, or a prompt."
+  not_when: "Reader is an agent, or text is a skill or a prompt."
   intents:
     - reword dense or garbled answer in plain sentences
-    - rephrase answer in plain words for person
     - put answer in plain English for person
+    - simplify a report or explanation for a person
+    - make a document clear and short
+    - find where a reader gets lost in a text
   files:
     - { path: frameworks.md, role: topic, when: "before you choose a framework" }
-  open_when:
-    - { skill: simplify, when: "result must be short, or you cannot see what reader misses" }
+    - { path: shorten.md, role: topic, when: "result must be short, or you cannot see what reader misses" }
+    - { path: shorten-how-to.md, role: topic, when: "before you start any shorten stage" }
 ---
 
 # Communicate Clearly
@@ -31,13 +33,11 @@ This skill writes dense or garbled text new for a person: you choose a framework
 
 Example of a framework: "We are running [what] which takes [what approach] by pulling from [what database] so that we can [gain what insight]."
 
-Goal: result that is easy to understand. Short is not the goal.
+Goal of reframe: result that is easy to understand. Short is not its goal.
 
-## This skill or `simplify`
+## Stages
 
-- This skill: facts are in text, but text is dense or garbled.
-- `simplify`: you cannot see what reader misses, or result must be short.
-- Both: this skill first. Then `simplify/SKILL.md` on result.
+Reframe (`communicate-clearly/frameworks.md`, `## Procedure` below); then, IF result must be short or you cannot see the gaps, shorten (`communicate-clearly/shorten.md`).
 
 ## Words
 

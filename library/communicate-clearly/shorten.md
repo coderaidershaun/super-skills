@@ -1,29 +1,6 @@
----
-name: simplify
-description: >
-  Makes content clear and short for a person. A small model with no context
-  reads it and reports where it gets lost. Then you fill each gap, order the
-  points, and cut clutter.
-when_to_use: >
-  Use when you write a complex report, explanation, or document for a person,
-  or user says "simplify", "make this clear", "too verbose", "hard to follow".
-metadata:
-  kind: method
-  category: agent-instructions
-  claims:
-    activity: [document]
-  placement: full
-  intents:
-    - simplify a report or explanation for a person
-    - make a document clear and short
-    - find where a reader gets lost in a text
-  files:
-    - { path: how-to.md, role: topic, when: "before you start any stage" }
-  open_when:
-    - { skill: communicate-clearly, when: "content is dense or garbled, and its facts are all there" }
----
+# Shorten
 
-# Simplify
+Sibling file of `communicate-clearly/SKILL.md`. Stage after reframe: IF result must be short, or you cannot see what reader misses.
 
 Make content easy for a person to understand. Then make it short. Meaning stays same.
 
@@ -37,22 +14,16 @@ You cannot see gaps in content that you know: your context fills each gap. Reade
 | 4 Cut | Remove words + format that carry nothing. Hold word limit. |
 | 5 Check | New test reader reads result. |
 
-Do no stage before you read `simplify/how-to.md` IN FULL. It holds steps of each stage, brief of test reader, and fault tables.
-
-## This skill or `communicate-clearly`
-
-- This skill: you cannot see what reader misses, or result must be short. Test reader with no context reads content.
-- `communicate-clearly`: content is dense or garbled, and its facts are all there. You choose a sentence framework + fill its slots. No word limit.
-- Both: `communicate-clearly/SKILL.md` first. Then this skill on its result.
+Do no stage before you read `communicate-clearly/shorten-how-to.md` IN FULL. It holds steps of each stage, brief of test reader, and fault tables.
 
 ## Words
 
 - Content: text that a person must read: answer, report, explanation, document, comment in code. It can be plain text, Markdown, HTML, PDF, or code file.
-- Caller: person or agent that asked for this skill.
+- Caller: person or agent that asked for this work.
 - Reader: person who gets result.
 - Audience: who reader is + what reader knows.
 - Test reader: sub-agent of low tier that gets content and nothing else. It represents reader.
-- Gap: place where reader cannot understand content. `simplify/how-to.md` gives its kinds.
+- Gap: place where reader cannot understand content. `communicate-clearly/shorten-how-to.md` gives its kinds.
 - Message: one sentence that reader must know at end of content.
 - Draft: content that you wrote and did not send.
 - Result: content after last stage.

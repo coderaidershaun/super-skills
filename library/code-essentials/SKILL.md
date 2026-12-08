@@ -2,7 +2,7 @@
 name: code-essentials
 description: >
   One page of the coding rules that every code task obeys, in any language:
-  simplicity, names, types, comments and errors. The four full rulebooks are
+  simplicity, names, types, comments and errors. Three full rulebooks are
   its open-when items.
 when_to_use: >
   Use when a task writes or changes code, in any language.
@@ -19,7 +19,6 @@ metadata:
   files:
     - { path: rust.md, role: language, language: rust }
   open_when:
-    - { skill: code-philosophy, when: "you weigh simplicity against abstraction, tests or speed, and this page is not enough" }
     - { skill: code-commenting, when: "you write a module comment, doc comment or flag, and this page is not enough" }
     - { skill: code-ergonomics, when: "you design a public API, names, types or signatures, and this page is not enough" }
     - { skill: code-error-writing, when: "you design error types or error messages, and this page is not enough" }
@@ -29,11 +28,11 @@ metadata:
 
 Rust: read `code-essentials/rust.md`.
 
-Four rulebooks in short form. Each heading names its rulebook. IF this page does not settle a case, THEN read `<rulebook>/SKILL.md`.
+Simplicity rules + three rulebooks in short form. Each rulebook heading names its rulebook. IF this page does not settle a case, THEN read `<rulebook>/SKILL.md`.
 
-Each rule states intent. Apply it in idiom of your language. IF your language lacks a Rust feature that a rule relies on, THEN obey `gap-<language>`.
+Each rule states intent. Apply it in idiom of your language. IF your language lacks a Rust feature that a rule relies on, THEN obey gap skill of that language: skill for what Rust gives by default and that language does not.
 
-## Simplicity: `code-philosophy`
+## Simplicity
 
 - [ ] Simplest version that works. Plain beats clever. IF you can delete instead of add, THEN delete.
 - [ ] No abstraction before shape is clear. Repetition costs less than wrong abstraction.

@@ -1,46 +1,6 @@
----
-name: code-tests-fitness-functions
-description: >
-  Hard rules for fitness functions: few, immortal architectural invariants
-  in tests/fitness/, with property tests for large input spaces, run on every CI.
-when_to_use: >
-  Use when you test critical invariants (orderbook reconstruction, money
-  conservation, schema backward-compat), or user asks "make sure X never
-  breaks", "invariant must always hold", "property test", "promote to fitness".
-metadata:
-  kind: rule
-  category: testing
-  claims:
-    artefact: [fitness-test]
-  placement: full
-  scope: { writes_code: [true] }
-  not_when: "The task writes no code."
-  intents:
-    - test an invariant that must always hold
-    - write a property test
-    - promote a test to a fitness function
-  files:
-    - { path: examples.md, role: language, language: rust, when: "you write a proptest fitness test, or are not sure that a test belongs in fitness" }
-    - { path: rust.md, role: language, language: rust }
-  open_when:
-    - { skill: code-tdd, file: mocking.md, when: "a test crosses to an outside API or database, depends on time or randomness, or crosses the file system" }
-    - { skill: code-tests-unit-testing, when: "you compare the test lanes" }
----
+# Fitness Function Tests
 
-# Fitness Function Tests — Hard Rules
-
-Rust: read `code-tests-fitness-functions/rust.md`.
-
-Language other than Rust: apply intent of each rule in idiom of that language. IF language lacks Rust feature that a rule relies on, THEN obey gap skill of that language: skill for what Rust gives by default and that language does not.
-
-These rules HARD. No compromise.
-
-Sister skills:
-- `code-tests-unit-testing` — TDD scaffold (promotion source)
-- `code-tests-contract-seams` — module boundary
-- `code-tests-integration-testing` — outside world
-- `code-philosophy` — bug found → regression test → fix
-- `code-ergonomics`, `code-error-writing`, `code-commenting`
+Rust form and examples: read `code-tests/fitness-code.md`.
 
 ## Iron rule
 
@@ -52,9 +12,7 @@ Different from regression test (one-shot for fixed bug). Fitness = continuous ar
 
 ## Where fitness tests live
 
-Fitness tests live in `tests/fitness/`. One file for each invariant, named after it: `orderbook_reconstruction`, `money_conservation`, `api_backward_compat`.
-
-Rust folder layout, run command and build trap: read `code-tests-fitness-functions/rust.md`.
+`tests/fitness/`. One file for each invariant, named after it: `orderbook_reconstruction`, `money_conservation`, `api_backward_compat`.
 
 ## What qualifies as a fitness function
 
@@ -80,8 +38,6 @@ IF any fail, THEN not fitness. Can be contract or integration.
 
 IF input space large, THEN use property-based testing. Tool generates inputs. Shrinks failures to minimum reproducer.
 
-Rust tool (`proptest`): read `code-tests-fitness-functions/rust.md`.
-
 ## What NOT to put in fitness
 
 - Single-input regression test → keep inline unit test near code, OR delete after other coverage protects fix
@@ -90,8 +46,6 @@ Rust tool (`proptest`): read `code-tests-fitness-functions/rust.md`.
 - "I think this might break someday" → speculation. Wait until invariant proven critical.
 
 ## Promotion path — from unit to fitness
-
-Per `code-tests-unit-testing`:
 
 1. TDD function with inline unit tests
 2. Tests survive multiple refactors
@@ -106,12 +60,7 @@ Promote ≠ "move all unit tests up". Promote ≠ "have many fitness tests". Bar
 
 - Every fitness test runs on every PR. No skip mark (ignored test).
 - IF fitness fails, THEN block merge. No "we'll fix it later".
-- IF slow fitness (property test with many cases), THEN cap at 256 cases for CI, full 4096 nightly. Rust form: read `code-tests-fitness-functions/rust.md`.
-
-## Distinct from siblings
-
-Fitness = delete **when invariant itself dies**. Mocks: no. Outside world: depends.
-Table of all four lanes: `code-tests-unit-testing/SKILL.md`, section Distinct from siblings.
+- IF slow fitness (property test with many cases), THEN cap at 256 cases for CI, full 4096 nightly.
 
 ## Checklist
 
@@ -125,4 +74,4 @@ Table of all four lanes: `code-tests-unit-testing/SKILL.md`, section Distinct fr
 - [ ] Failure mode = silent corruption, not loud crash
 - [ ] Survives reasonable refactor of impl
 
-IF any fail, THEN not fitness. Move to correct sibling skill's lane.
+IF any fail, THEN not fitness. Move to correct kind.

@@ -4,7 +4,7 @@ description: >
   Throwaway code in a scratch folder that answers one yes/no question before
   real code depends on it. Never enters the source tree.
 when_to_use: >
-  Use when plan or sketch lists an unknown, an engineer doubts an approach,
+  Use when plan or sketch lists an unknown, the builder doubts an approach,
   crate, or outside service, or user says "spike this", "prove it works first",
   "quick experiment", "scratch test", "will this even work".
 metadata:
@@ -21,8 +21,6 @@ metadata:
     - run a quick throwaway experiment
   files:
     - { path: rust.md, role: language, language: rust }
-  open_when:
-    - { skill: code-tests-integration-testing, file: real-funds.md, when: "you spend real funds" }
 ---
 
 # Spike — Hard Rules
@@ -30,12 +28,6 @@ metadata:
 Rust: read `code-spike/rust.md`.
 
 Not sure idea works? Prove it before you build on it. Then throw proof away.
-
-Sister skills:
-
-- `code-design-sketch` — source of unknowns.
-- `code-external-libraries` — crate rules still apply in spike.
-- `code-tests-integration-testing` — real-funds rules (`code-tests-integration-testing/real-funds.md`) still apply in spike.
 
 ## Words
 
@@ -49,7 +41,7 @@ Sister skills:
 ## When
 
 ```
-IF plan lists unknown, THEN spike before engineer builds on it.
+IF plan lists unknown, THEN spike before the builder builds on it.
 IF you can find answer in code or official docs, THEN read. No spike.
 IF question is "which design is better", THEN no spike. That is review, not unknown.
 IF nothing is unknown, THEN no spike.
@@ -64,9 +56,10 @@ IF nothing is unknown, THEN no spike.
 - [ ] Skills for quality do not apply: no tests, no error types, no comments, crash on error OK.
 - [ ] Spike reads repo. Spike never edits repo.
 - [ ] Use sandbox or test endpoint for outside service.
+- [ ] Dependency rules still apply: pin latest stable, minimal features.
 - [ ] Measure, do not estimate. IF question is about speed or size, THEN print number.
 
-CAUTION: Do not run a spike against real funds or production data. A spike has no safety checks.
+CAUTION: Do not run a spike against real funds or production data. A spike has no safety checks. Real funds: never in a spike without a person present and a written runbook.
 
 ## Good question / bad question
 
@@ -82,14 +75,14 @@ CAUTION: Do not run a spike against real funds or production data. A spike has n
 2. Write spike in scratch dir.
 3. Run. Save output.
 4. Write answer + evidence.
-5. IF answer = NO or YES-IF, THEN tell lead. Lead changes plan before engineer starts.
+5. IF answer = NO or YES-IF, THEN tell the plan owner. Plan owner changes plan before the builder starts.
 6. Delete scratch dir.
 
 CAUTION: Delete only the scratch dir of this spike. Make sure the path is inside the tmp dir before you delete it.
 
 ## Never promote spike
 
-- [ ] Do not copy spike code into `src/`. Engineer writes real code new, with TDD.
+- [ ] Do not copy spike code into `src/`. Builder writes real code new, with TDD.
 - [ ] Do not keep spike as test, example, or bench.
 - [ ] Only answer + numbers go on. They go in plan.
 

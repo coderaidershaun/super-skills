@@ -1,8 +1,8 @@
 # Real funds protocol
 
-Hard rule + sandbox gates: `code-tests-integration-testing/SKILL.md`, section REAL FUNDS PROTOCOL.
+Hard rule: `code-tests/SKILL.md`, section Real funds. Sandbox gates: `code-tests/integration.md`.
 
-Rust code of each gate, run command and runbook: read `code-tests-integration-testing/real-funds-code.md`.
+Rust code of each gate, run command and runbook: read `code-tests/real-funds-code.md`.
 
 ## Code requirements
 
@@ -85,7 +85,7 @@ IF the human is unclear or not available at any step, THEN the agent does NOT pr
 
 ## Real-funds checklist
 
-Real-funds checklist, in addition to the checklist in `code-tests-integration-testing/SKILL.md`:
+Real-funds checklist, in addition to the checklist in `code-tests/integration.md`:
 
 - [ ] The test carries the ignore mark with the reason "real funds".
 - [ ] The test body starts with the acknowledgment check of code requirement 2.

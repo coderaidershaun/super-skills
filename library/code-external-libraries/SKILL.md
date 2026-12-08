@@ -32,10 +32,7 @@ Each rule states intent. Apply it in idiom of your language. IF language lacks R
 
 These rules HARD. No compromise. Apply every time library enter dependency file.
 
-Sister skills:
-- `code-philosophy` — complexity-averse. Library = imported complexity
-- `code-ergonomics` — newtypes around domain primitives
-- `code-error-writing` — wrap external errors
+Library = imported complexity. Wrap its errors as variants of your own error type. Wrap its domain primitives in your own newtypes.
 
 ## Iron rule
 
@@ -88,7 +85,7 @@ One version. One feature set. No drift between members.
 
 - **`*` or unbounded version.** Pin caret semver.
 - **Yanked version.** Bump.
-- **Pre-release version.** Try it in spike (`code-spike`): scratch dir outside repo. Never in source tree.
+- **Pre-release version.** Try it in a throwaway spike: scratch dir outside repo. Never in source tree.
 - **Default features when subset suffices.** Audit + trim.
 - **Two TLS backends linked.** Pick one.
 - **Git dep w/o pinned revision.** Floating git = surprise breakage. Pin SHA or use registry.

@@ -87,14 +87,12 @@ People read code 100x more than they write it. Optimize reader, not writer.
 
 ## Testing
 
-Rules for each kind of test: `code-tdd` + `code-tests-*` skills.
-
 - **Integration test = sweet spot.** High enough = correctness. Low enough = see what break.
 - **Few e2e.** Curated. Hard debug.
 - **Unit test = rare.** Refactor break them. Limited long-term value.
 - **No mock of own code.** Outside world: real or local stand-in first (test DB, temp dir, sandbox). IF forced, THEN one coarse test adapter behind seam, never per-call expectations. Mocked pass + prod fail = worst.
 - **Bug found → regression test first → fix.** Always.
-- **Domain unknown → prototype first, test second.** Prototype = spike (`code-spike`), thrown away. Domain known (interface in plan) → test first, red-green (`code-tdd`).
+- **Domain unknown → prototype first, test second.** Prototype = throwaway spike outside the repo. Domain known (interface in plan) → test first, red-green.
 
 ## Refactoring + piecemeal growth
 

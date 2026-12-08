@@ -1,4 +1,4 @@
-# WRITE: orchestrator only
+# WRITE: when repo has no block
 
 Words (priority block, Priority line, Never line, quality, root file), Shape of block, and CAUTION about change of block are in `code-priorities/SKILL.md`.
 

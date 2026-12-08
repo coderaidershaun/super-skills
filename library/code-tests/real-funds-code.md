@@ -1,6 +1,6 @@
 # Real funds protocol: Rust
 
-Rules, protocol and checklist: `code-tests-integration-testing/real-funds.md`.
+Rules, protocol and checklist: `code-tests/real-funds.md`.
 
 ## Code requirements
 

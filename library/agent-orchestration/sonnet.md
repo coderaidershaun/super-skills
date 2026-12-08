@@ -1,19 +1,19 @@
-# Tier `medium` — Sonnet 5.5
+# Sonnet 5.5 — tier `mid`
 
-Sibling file of `agent-prompting/SKILL.md`. Read when you start agent of tier `medium` (Sonnet 5.5), at any level.
+Sibling file of `agent-orchestration/brief.md`. Read when you start Sonnet 5.5 agent, at any effort. Source: [42] in `agent-orchestration/sources.md`.
 
 Fits: work with clear scope. Bug fix, feature from specification, document, repeated agent task. Not hardest long work.
 
-## By level
+## By effort
 
-| Level | Agent tends to | Add to brief |
+| Effort | Agent tends to | Add to brief |
 | --- | --- | --- |
 | `low` | Ask before it finishes. Skip check. | Finish text + check text. |
 | `medium` | Ask before it finishes. | Finish text. |
 | `high` | Add tests, documents, clean-up that nobody asked for. | Stop text. |
 | `xhigh`, `max` | Same, + extra review rounds and reviewer agents. | Stop text + review text. |
 
-Task that asks only for ideas, options, or plan: add ideas text, at each level.
+Task that asks only for ideas, options, or plan: add ideas text, at each effort.
 
 ## Brief text
 

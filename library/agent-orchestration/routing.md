@@ -1,6 +1,6 @@
 # Routing: venue, model, effort
 
-Sibling file of `agent-orchestration/SKILL.md`. Facts as of 2026-12-08. Numbers = `agent-orchestration/sources.md`. Brief text for each Claude model: `agent-prompting`.
+Sibling file of `agent-orchestration/SKILL.md`. Facts as of 2026-12-08. Numbers = `agent-orchestration/sources.md`. Brief text for each Claude model: `agent-orchestration/brief.md`.
 
 ## Rules
 

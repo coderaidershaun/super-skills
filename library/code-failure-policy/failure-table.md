@@ -2,7 +2,7 @@
 
 Words (failure class, HALT, RESET, RETRY, REJECT, supervisor, trusted source) and class rules are in `code-failure-policy/SKILL.md`.
 
-Lead adds failure table to `plan.md` for each feature with outside input or long-lived state.
+Whoever writes the plan adds failure table to `plan.md` for each feature with outside input or long-lived state.
 
 | Error variant | Class | Supervisor action | Guard |
 | --- | --- | --- | --- |
@@ -12,5 +12,5 @@ Lead adds failure table to `plan.md` for each feature with outside input or long
 | `SyncError::Malformed` | REJECT | drop message, count by source | unit, then delete |
 
 - [ ] Each HALT row has fitness function or reason why not.
-- [ ] Each row with RESET, RETRY, or HALT has scenario in `code-validation-plan`.
-- [ ] Advisor reads table before code. Missing variant = finding.
+- [ ] Each row with RESET, RETRY, or HALT gets a scenario with an expected trace.
+- [ ] A reviewer reads table before code. Missing variant = finding.

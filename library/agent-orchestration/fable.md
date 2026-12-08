@@ -1,17 +1,17 @@
-# Tier `xhigh` — Fable 5.2
+# Fable 5.2 — tier `frontier`, top
 
-Sibling file of `agent-prompting/SKILL.md`. Read when you start agent of tier `xhigh` (Fable 5.2), at any level.
+Sibling file of `agent-orchestration/brief.md`. Read when you start Fable 5.2 agent, at any effort. Source: [40] in `agent-orchestration/sources.md`.
 
 Fits: hardest long work. Large migration or refactor, architecture, lead of many agents, deep research. Costs most.
 
-## By level
+## By effort
 
-| Level | Add to brief |
+| Effort | Add to brief |
 | --- | --- |
 | `low`, `medium` | Finish text. It halves runs that end with open work. Cost: about 30% more output tokens. |
 | `high`, `xhigh`, `max` | Nothing. |
 
-Each level: report text, IF brief gives no report form. Owner text only IF you want agent to merge duplicate code.
+Each effort: report text, IF brief gives no report form. Owner text only IF you want agent to merge duplicate code.
 
 ## Brief text
 
@@ -48,4 +48,4 @@ You are the owner and long-term maintainer of this code. Where you find duplicat
 - [ ] Hard style limit on prose, such as max words in each sentence. Prose gets worse. Limit on length of whole report is fine.
 - [ ] "No refactor" together with owner text. Owner text wins in most runs. Leave owner text out.
 - [ ] Standing instruction to delegate. Say what delegation costs, and let agent decide.
-- [ ] Security testing or research biology. Agent refuses. See `## Refusal` in `agent-prompting/SKILL.md`.
+- [ ] Security testing or research biology. Agent refuses. See `## Refusal` in `agent-orchestration/brief.md`.

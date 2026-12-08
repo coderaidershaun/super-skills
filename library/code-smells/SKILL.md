@@ -31,7 +31,6 @@ metadata:
   open_when:
     - { skill: code-folder-management, file: audit.md, when: "you audit code" }
     - { skill: code-failure-policy, file: audit.md, when: "you audit code" }
-    - { skill: code-improve-codebase-architecture, when: "you apply the deletion test" }
 ---
 
 # Smell, Brittleness + Rot Detection
@@ -41,14 +40,11 @@ Rust: read `code-smells/rust.md`.
 Language other than Rust: apply intent of each rule in idiom of that language. IF language lacks Rust feature that a rule relies on, THEN obey gap skill of that language: skill for what Rust gives by default and that language does not.
 
 This skill FINDS problems. Never fixes them. Output = findings report, file:line + evidence.
-Fix rules live in sisters:
+Each finding names one-line fix direction. Fix is work for later.
 
-- `code-ergonomics` — naming/type/signature law (fix for most Lens 1 findings)
-- `code-commenting` — comment law (fix for most Lens 4 comment findings)
-- `code-error-writing` — error law
-- `code-external-libraries` — dependency law (fix for Lens 4 dependency findings)
-- `code-philosophy` — complexity rules
-- `code-improve-codebase-architecture` — deletion test (`code-improve-codebase-architecture/SKILL.md`, Three tests)
+Deletion test: delete module. IF complexity vanishes, THEN module = pass-through. IF complexity comes back in N callers, THEN module earns its place.
+
+IF you audit code, THEN also run the tree sweep of `code-folder-management/audit.md` and the failure sweep of `code-failure-policy/audit.md`.
 
 ## Method
 
@@ -103,4 +99,4 @@ Rust sample rows: read `code-smells/rust.md`.
 - One file → read + report inline.
 - One module → sweep block + read hits + report.
 - Whole crate → one subagent per top-level module that runs this skill, merge tables, dedup by file:line.
-- Crate-scope rot sweep → orchestrator runs it one time. Subagents skip it.
+- Run the crate-scope rot sweep one time, not once per module.

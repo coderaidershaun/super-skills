@@ -1,6 +1,6 @@
 # Code Ergonomics: Rust
 
-Rust form of rules of `code-ergonomics/SKILL.md`, under same heading. This file = Rust-specific applications. Error rules: see error-writing skill.
+Rust form of rules of `code-ergonomics/SKILL.md`, under same heading. This file = Rust-specific applications.
 
 IF you want bad + good code for a section, THEN read `code-ergonomics/examples.md`. It has same headings.
 
@@ -29,7 +29,6 @@ IF you want bad + good code for a section, THEN read `code-ergonomics/examples.m
 ## Errors + panics
 
 **Lib: `thiserror`. Bin: `anyhow`.** Panic on bug, `Result` on bad input.
-All error + panic rules (`?`, `.unwrap()`, panic-vs-Result table): read `code-error-writing/rust.md`.
 
 ## Function signatures
 
@@ -88,7 +87,7 @@ IF all fields default-able, THEN `#[derive(Default)]`. ELSE manual `impl Default
 ## Module organization
 
 **`pub(crate)` > `pub` when only internal.** Shrink API surface.
-Unit tests inline in `#[cfg(test)] mod tests`: read `code-tests-unit-testing/SKILL.md`.
+Unit tests inline in `#[cfg(test)] mod tests`.
 
 ## Async traps
 
@@ -99,10 +98,10 @@ Unit tests inline in `#[cfg(test)] mod tests`: read `code-tests-unit-testing/SKI
 
 ## Comments
 
-Per `code-commenting`: default no comment. Rust-specific:
+Default: no comment. Rust-specific:
 
 - **No `// returns user` on `fn -> User`.** Type say it.
-- **`///` doc comment on public API of library crate.** IF crate sets `missing_docs`, THEN lint requires it. Write what name + type cannot say: WHY, example, panics, errors. Doc that restates name = delete (`code-commenting`).
+- **`///` doc comment on public API of library crate.** IF crate sets `missing_docs`, THEN lint requires it. Write what name + type cannot say: WHY, example, panics, errors. Doc that restates name = delete.
 - **`//` inline comment only when WHY non-obvious.** Lifetime quirk, perf hack, vendor bug.
 
 ## Checklist before commit

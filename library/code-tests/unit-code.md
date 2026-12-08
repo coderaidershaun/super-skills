@@ -1,6 +1,6 @@
 # Unit Tests: Rust
 
-Rust form of rules in `code-tests-unit-testing/SKILL.md`.
+Rules: `code-tests/unit.md`. Shared Rust rules: `code-tests/rust.md`.
 
 ## Where unit tests live
 

@@ -1,6 +1,45 @@
-# Integration test example (sandbox, not real funds)
+# Integration Tests: Rust
 
-Rules + checklist: `code-tests-integration-testing/SKILL.md` and `code-tests-integration-testing/rust.md`.
+Rules: `code-tests/integration.md`. Shared Rust rules: `code-tests/rust.md`.
+
+## Where integration tests live
+
+```
+tests/
+└── integration/
+    ├── main.rs            # test target `integration`. Only `mod` lines.
+    ├── README.md          # ← real-funds runbooks live here
+    ├── coinbase_ws_feed.rs
+    ├── kraken_rest.rs
+    └── postgres_roundtrip.rs
+```
+
+`tests/integration/main.rs`:
+```rust
+mod coinbase_ws_feed;
+mod kraken_rest;
+mod postgres_roundtrip;
+```
+
+Run: `cargo test --test integration`.
+
+## In scope — what you MUST test
+
+- Number precision (f64 vs Decimal across wire)
+
+## Sandbox by default. Prod = explicit gate.
+
+- Default `cargo test --test integration` hits sandbox / mock-server / paper-trade endpoints.
+
+## Example
+
+IF you write an integration test and want its shape, THEN read Example below: sandbox WebSocket reconnect test + forward-compat deserialization test.
+
+## Checklist
+
+- [ ] Test lives in `tests/integration/<source>.rs`, with a `mod <source>;` line in `tests/integration/main.rs`
+
+## Example (sandbox, not real funds)
 
 ```rust
 // tests/integration/coinbase_ws_feed.rs

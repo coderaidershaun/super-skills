@@ -14,18 +14,15 @@ metadata:
   placement: full
   intents:
     - decide whether to add a comment
-    - write the comment at the top of a file
+    - tidy comments in AI-generated code
     - flag a code smell
   files:
     - { path: examples.md, role: topic, when: "you want bad and good comments" }
-    - { path: module-comments.md, role: topic, when: "you write or check the comment at the top of a file" }
 ---
 
 # Code Commenting — Hard Rules
 
 These rules HARD. No compromise. No "but my case different".
-
-Sister skill: `code-philosophy`. Same complexity-averse, ergonomics-first frame.
 
 Sources: "shocking truth about comments", refine.dev.
 
@@ -33,7 +30,6 @@ Sources: "shocking truth about comments", refine.dev.
 
 | Read | When |
 | --- | --- |
-| `code-commenting/module-comments.md` | IF you write or check comment at top of file. Place for each language. |
 | `code-commenting/examples.md` | IF you want bad + good comments, or quotables. |
 
 ## Iron law #1 — best comment is no comment
@@ -87,18 +83,7 @@ This skill document uses compressed words to save tokens. Comments in code do NO
 - **Cross-file pointers.** `// see src/loader/mod.rs`, `// moved from parser.rs`, `// mirrors line 42 in engine.rs`. Paths + line numbers rot fast. Say constraint plain, or say nothing.
 - **Jargon + private shorthand.** Internal codenames, unexplained acronyms, architecture vocabulary ("seam", "adapter", "deepening"). Rewrite plain or delete.
 
-## Module comment: every file, every language
-
-Each module starts with comment of 1-2 lines, in plain English, that says why module exists.
-
-Place for each language + examples: read `code-commenting/module-comments.md`.
-
-Rules for every language:
-
-- [ ] First sentence has form **"Provides [WHAT code] to support [WHAT bigger picture] so that [WHAT outcome]."** Use on every new or changed module comment. It does not restate file name.
-- [ ] Nothing else comes before comment. Only lines in column "Allowed before comment" of `code-commenting/module-comments.md` + directive lines.
-- [ ] No tag (example: `@file`, `@brief`) comes before first sentence.
-- [ ] Exception to 1-2 lines: root file of package or program can hold priority block after first sentence, max 8 lines (`code-priorities`).
+Comment at top of each file (module comment): harness writes it. Out of scope of this skill.
 
 ## Permitted — narrow whitelist
 

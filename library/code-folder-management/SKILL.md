@@ -26,9 +26,6 @@ metadata:
     - { path: move.md, role: topic, when: "you move a file, module or folder" }
     - { path: move-code.md, role: code, language: rust }
     - { path: rust.md, role: language, language: rust }
-  open_when:
-    - { skill: code-improve-codebase-architecture, file: LANGUAGE.md, when: "you need a term in full" }
-    - { skill: code-commenting, file: module-comments.md, when: "you write a module comment" }
 ---
 
 # Folder Management — Hard Rules
@@ -39,13 +36,6 @@ Each rule states intent. Apply it in idiom of your language. IF language lacks R
 
 Tree = first document. Reader sees tree before code.
 Tree must tell: jobs of package, order of work, home of each concept.
-
-Sister skills:
-
-- `code-improve-codebase-architecture` — finds what to move. This skill tells where it goes. Holds deletion test.
-- `code-smells` — finds smells inside files.
-- `code-commenting` — law for module comment: comment that opens each file.
-- `code-philosophy` — complexity rules.
 
 ## Files of this skill
 
@@ -66,7 +56,7 @@ Sister skills:
 | Shared data | Types that 2+ jobs use. Example: format saved on disk. |
 | Leaf | Module that imports no other module of package. |
 | Interface | Names that root file exports. All that caller must know. |
-| Seam | Place where module's interface lives: behavior changes there with no edit there. Real seam = trait with 2+ adapters. Example: live adapter + test adapter. Full words: read `code-improve-codebase-architecture/LANGUAGE.md`. |
+| Seam | Place where module's interface lives: behavior changes there with no edit there. Real seam = trait with 2+ adapters. Example: live adapter + test adapter. |
 | Joint | Place where file divides clean: one unit, one caller, small interface. |
 | Move | Change of path with no change of code. |
 | Hidden behavior | Behavior that depends on path or comment. Compiler does not see change. |
@@ -100,7 +90,7 @@ Sister skills:
 
 - [ ] IF rule home makes cycle, THEN put rule with its type + add `SMELL:` comment.
 - [ ] IF two table rows apply, THEN first row that applies wins.
-- [ ] IF no row applies, THEN module has no clear owner. Use `code-improve-codebase-architecture`.
+- [ ] IF no row applies, THEN module has no clear owner. Problem = design, not placement. Redesign before you move.
 
 ## RULES: names
 
@@ -111,8 +101,8 @@ Sister skills:
 - [ ] Types file = noun (`reply`). Calls file = verb (`transcribe`).
 - [ ] Forbidden names: `utils`, `helpers`, `common`, `misc`, `shared`, `stuff`, `manager`.
 - [ ] Name must not promise more than file holds.
-- [ ] IF file holds part of decision, THEN module comment tells which part, in plain words. No path to other file: tree shows where rest lives (`code-commenting`).
-- [ ] Each file starts with module comment, 1 to 2 lines: why file exists. Form for each language: read `code-commenting/module-comments.md`. Root file of package or program can add priority block after it (`code-priorities`).
+- [ ] IF file holds part of decision, THEN module comment tells which part, in plain words. No path to other file: tree shows where rest lives.
+- [ ] Root file of package or program can hold priority block in its module comment: the repo's ranked qualities + Never lines, max 8 lines.
 - [ ] After each move, make sure each module comment is true.
 
 ## RULES: imports + visibility
@@ -150,7 +140,7 @@ File near limit. Joints, best first:
 4. I/O + pure compute.
 
 - [ ] Inline test moves with code that it tests. Same name, same body.
-- [ ] IF file has no joint, THEN problem = design, not size. Use `code-improve-codebase-architecture`.
+- [ ] IF file has no joint, THEN problem = design, not size. Redesign before you move.
 - [ ] Split = move. Before you start, read `code-folder-management/move.md`.
 
 ## Ergonomics check

@@ -4,7 +4,7 @@ Rust form of rules in `code-smells/SKILL.md` and its lens files. Each table hold
 
 ## Lens files
 
-- Sister `code-error-writing` — unwrap/Result law
+- Panic on bug, `Result` on bad input. `unwrap` outside tests = finding unless boundary says why it cannot fail.
 - Lens 2 holds smells in Rust form + clippy sweep (section Lens 2 below).
 - IF scope = module or crate, THEN read `code-smells/sweep.md`. Run its sweep before you read hits.
 
@@ -73,13 +73,13 @@ Lens file: `code-smells/rot.md`.
 
 | Signal | Detect | Confirm by | Guard |
 |---|---|---|---|
-| stale comment | comment names fn/type/field → `grep -rn '<name>'` finds no item | read comment against code below it. Says X, code does Y? | edit comment in same commit as code (`code-commenting`). doc links like ``[`Name`]`` + `-D rustdoc::broken_intra_doc_links` |
+| stale comment | comment names fn/type/field → `grep -rn '<name>'` finds no item | read comment against code below it. Says X, code does Y? | edit comment in same commit as code. doc links like ``[`Name`]`` + `-D rustdoc::broken_intra_doc_links` |
 | commented-out code | `grep -rnE '^\s*//\s*(let\|fn\|use\|if\|match\|pub\|impl\|return)\b'` | real code, not prose example | delete. Git keeps history |
 | stub that shipped | `grep -rnE '\b(todo\|unimplemented)!\('` outside tests | reachable from prod path? | `-D clippy::todo -D clippy::unimplemented` |
 | suppression outlived cause | `grep -rnE '#!?\[allow\('` | remove attribute, build. No warning = dead weight. Warning = read what it hid | `#[expect(lint, reason = "…")]` — compiler warns when expectation is no longer met. `clippy::allow_attributes` bans bare `allow` |
 | deprecated API | build warnings with `deprecated`, `grep -rn 'allow(deprecated)'` | replacement exists? removal in next major? | `-D deprecated` in hook |
 | test that does not run | `grep -rn '#\[ignore'` | reason still holds? `cargo test -- --ignored` still passes? | `#[ignore = "reason"]`. Ignored test with no reason = finding |
-| unused or stale dep | `cargo machete`, `cargo tree -d`, `cargo outdated` IF installed | dep still used? major versions behind? | remove or bump dep (`code-external-libraries`) |
+| unused or stale dep | `cargo machete`, `cargo tree -d`, `cargo outdated` IF installed | dep still used? major versions behind? | remove or bump dep |
 | dead cfg | `#[cfg(feature = "x")]`, x not in `[features]` | rustc `unexpected_cfgs` warning | keep `unexpected_cfgs` at warn or deny |
 | stale doc example or path | commands, flags, paths in README + doc comments | `cargo test --doc` passes? command in `--help`? each path → `test -e` | doc tests run in hook. Prefer doc test to prose example |
 

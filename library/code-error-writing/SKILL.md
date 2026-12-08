@@ -29,8 +29,6 @@ Each rule states intent. Apply it in idiom of your language. IF language lacks R
 
 These rules HARD. No compromise. Every error in this repo obey them.
 
-Sister skills: `code-philosophy` (errors carry context = habitability), `code-ergonomics` (Result patterns), `code-commenting` (doc errors on pub fn), `code-failure-policy` (what system does after error).
-
 ## Iron rule
 
 **Library / shared module → typed errors. Binary entrypoint → context errors. Default typed.**
@@ -73,7 +71,7 @@ Pattern: one error type per module/concept.
 
 ## Error messages — habitability
 
-Per `code-philosophy`: errors carry context. Reader 2am, paged, must fix.
+Errors carry context. Reader 2am, paged, must fix.
 
 ### Hard rules
 
@@ -115,7 +113,7 @@ Unchecked crash outside test = code smell. Crash w/ WHY message OK at boundaries
 - **Context error in lib pub fn return.** Bin only.
 - **String-only errors.** No source chain. No match.
 - **Stringly-typed match.** Match on error text. Use variant.
-- **Swallow error.** Return it, or handle it. Log alone is not handle: supervisor acts on its failure class (`code-failure-policy`). Never silent drop.
+- **Swallow error.** Return it, or handle it. Log alone is not handle: supervisor acts on its failure class (what system does next: reject, retry, reset, halt). Never silent drop.
 - **Print instead of return.** Library not own stdout.
 - **Text-only catch-all variant.** Forces stringly-typed match. Define variant or wrap concrete.
 
@@ -132,8 +130,6 @@ Common path: prototype w/ context errors → harden into typed errors as API sta
 Do not migrate binary entrypoint itself. Context errors stay there.
 
 ## Doc comments on errors
-
-Per `code-commenting`.
 
 Doc of each pub fn that returns error = lists its errors. Required.
 

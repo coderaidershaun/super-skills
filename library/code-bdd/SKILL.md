@@ -12,6 +12,7 @@ metadata:
   category: testing
   claims:
     activity: [build, fix]
+    artefact: [plan]
   placement: full
   scope: { writes_code: [true] }
   not_when: "The task writes no code, or changes no behavior that a user or caller can see."
@@ -19,13 +20,18 @@ metadata:
     - write Given When Then scenarios
     - turn a request into acceptance scenarios
     - build a feature outside-in from behavior
+    - write expected traces before code
+    - prove the order of a flow
   files:
     - { path: examples.md, role: topic, when: "you write your first scenario, or are not sure of its shape" }
+    - { path: traces.md, role: topic, when: "you write expected traces: a flow's order or time matters, or the failure table has a RESET, RETRY or HALT row" }
+    - { path: traces-code.md, role: code, language: rust }
     - { path: rust.md, role: language, language: rust }
     - { path: ts.md, role: language, language: ts }
   open_when:
     - { skill: code-tdd, when: "a scenario fails and you build the code under it" }
-    - { skill: code-tests-integration-testing, when: "an acceptance test needs a real outside service" }
+    - { skill: code-tests, file: integration.md, when: "an acceptance test needs a real outside service" }
+    - { skill: code-failure-policy, file: failure-table.md, when: "you list failure scenarios of a plan" }
 ---
 
 # Behavior-Driven Development
@@ -60,6 +66,10 @@ Behavior first. Scenario says what user sees. Code comes after. Test proves scen
     4. Run all tests. IF one fails, THEN correct before next scenario.
 5. Done = each scenario has one passing acceptance test, and test name = scenario name.
 
+## Traces
+
+IF a flow's order or time matters, or the failure table has a RESET, RETRY or HALT row, THEN its Then is an expected trace: ordered steps a test can see. Read `code-bdd/traces.md`.
+
 ## Scenario rules
 
 - [ ] Form: `Given …`, `When …`, `Then …`. `And` continues the step above it.
@@ -75,7 +85,7 @@ Behavior first. Scenario says what user sees. Code comes after. Test proves scen
 
 ## Where scenarios live
 
-- [ ] IF repo has `plan.md` for this job, THEN write scenarios there, before code.
+- [ ] IF repo has a plan (e.g. `plan.md`) for this work, THEN write scenarios there, before code.
 - [ ] After build, acceptance tests carry scenarios. Never keep second copy in a doc.
 - [ ] IF repo already has `.feature` files + runner, THEN add scenarios there. ELSE write plain tests with Given/When/Then steps as helper functions (language file).
 - [ ] Do not add Gherkin runner as new dependency unless person asks.
@@ -85,7 +95,7 @@ Behavior first. Scenario says what user sees. Code comes after. Test proves scen
 - [ ] Test drives outermost public interface. Never call private function.
 - [ ] Given = setup through public interface or test fixtures. When = one call. Then = assert on output that actor sees.
 - [ ] Stand-in only at system boundary: outside API, clock, randomness. Never stand-in for own code.
-- [ ] Test is fast + deterministic. IF it needs real outside service, THEN it is integration test (`code-tests-integration-testing` rules apply).
+- [ ] Test is fast + deterministic. IF it needs real outside service, THEN it is integration test (`code-tests/integration.md` rules apply).
 
 ## Checklist before done
 

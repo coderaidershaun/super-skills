@@ -1,8 +1,45 @@
-# Contract seam test examples
+# Contract Seam Tests: Rust
 
-Rules + checklist: `code-tests-contract-seams/SKILL.md` and `code-tests-contract-seams/rust.md`.
+Rules: `code-tests/contract.md`. Shared Rust rules: `code-tests/rust.md`.
 
-## Real impls / mocked impl
+## Where contract tests live
+
+```
+tests/
+└── contract/
+    ├── main.rs            # test target `contract`. Only `mod` lines.
+    ├── orderbook_to_strategy.rs
+    └── strategy_to_risk.rs
+```
+
+`tests/contract/main.rs`:
+```rust
+mod orderbook_to_strategy;
+mod strategy_to_risk;
+```
+
+Run: `cargo test --test contract`.
+
+## Use real impls. Stub only outside.
+
+- IF you use `mockall` on module that you own, THEN wrong tool. Use real one.
+
+IF you write a contract test and want its shape, THEN read Examples below: real impls vs mocked impl, and one full test file.
+
+## Pattern: one test per outcome shape
+
+- Happy path (Ok variant)
+- Each `Err` variant that seam can return
+
+## Checklist
+
+- [ ] Test lives in `tests/contract/<seam_name>.rs`, with a `mod <seam_name>;` line in `tests/contract/main.rs`
+- [ ] One test per outcome shape (Ok + each Err variant + boundary)
+- [ ] Test matches expected `Err` explicitly with `matches!` or destructure
+
+## Examples
+
+### Real impls / mocked impl
 
 ```rust
 // good — real impls of both sides
@@ -32,7 +69,7 @@ fn strategy_handles_mocked_book() {
 }
 ```
 
-## End-to-end example
+### End-to-end example
 
 ```rust
 // tests/contract/orderbook_to_strategy.rs

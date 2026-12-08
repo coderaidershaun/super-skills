@@ -22,10 +22,10 @@ metadata:
     - make code easier to test and navigate
     - find architecture friction
   files:
-    - { path: brief.md, role: topic, when: "you write the design brief of step 4, on direct invocation only" }
+    - { path: brief.md, role: topic, when: "you write the design brief of step 4" }
     - { path: DEEPENING.md, role: topic, when: "you weigh the dependencies of a candidate in step 3" }
     - { path: explore.md, role: topic, when: "you explore the code in step 1" }
-    - { path: grill-self.md, role: topic, when: "you test the chosen candidate in step 3, on direct invocation only" }
+    - { path: grill-self.md, role: topic, when: "you test the chosen candidate in step 3" }
     - { path: INTERFACE-DESIGN.md, role: topic, when: "the candidate changes an interface" }
     - { path: LANGUAGE.md, role: topic, when: "you need the full definition of a term" }
     - { path: rank.md, role: topic, when: "you rank candidates in step 2" }
@@ -36,7 +36,6 @@ metadata:
     - { skill: code-folder-management, file: move.md, when: "step 1.4" }
     - { skill: code-priorities, when: "step 1 starts" }
     - { skill: code-ergonomics, when: "you judge names" }
-    - { skill: code-design-sketch, when: "a pattern term" }
 ---
 
 # Improve Codebase Architecture
@@ -67,10 +66,9 @@ Use these exact terms in each suggestion.
 | Friction | Cost that reader or caller pays because of module shape. |
 | Candidate | One change that removes friction. |
 | Proof | Evidence that behavior did not change. |
-| Lens mode | Other skill loads this file to review only. |
 | Brief | Design for builder. Output of step 4. |
 | Builder | Caller, agent, or person that builds design from brief. |
-| Pattern | Named arrangement of modules. Example: pipeline, one owner of state, state machine. Full rules: `code-design-sketch/SKILL.md`. |
+| Pattern | Named arrangement of modules. Example: pipeline, one owner of state, state machine. |
 | Growth | What there will be more of. Source: brackets in priority line, or next work. ELSE "none". |
 | Main path | Modules that first quality of priority line depends on. Latency = hot path. |
 | Bandage | Branch or module that only hides fault in other module. |
@@ -94,10 +92,10 @@ Three tests:
 | Step 1.4, each run | `code-folder-management/move.md` — MOVE, hidden behavior |
 | Step 2, each run | `code-improve-codebase-architecture/rank.md` |
 | Step 2, to judge names + call sites | `code-ergonomics/SKILL.md` |
-| Step 3, direct invocation only | `code-improve-codebase-architecture/grill-self.md` |
+| Step 3, each run | `code-improve-codebase-architecture/grill-self.md` |
 | Step 3, dependencies of candidate | `code-improve-codebase-architecture/DEEPENING.md` |
 | Step 3, IF candidate changes interface | `code-improve-codebase-architecture/INTERFACE-DESIGN.md` |
-| Step 4, direct invocation only | `code-improve-codebase-architecture/brief.md` |
+| Step 4, each run | `code-improve-codebase-architecture/brief.md` |
 | IF you need full definition of a term in Words | `code-improve-codebase-architecture/LANGUAGE.md` |
 
 Domain language names good seams. Names in code hold domain terms. Priority block holds ranking + Never lines. Warning comments + fitness functions hold decisions that this skill must not open again without cause.
@@ -117,15 +115,6 @@ Run alone from start to end. Invocation = permission.
 - [ ] IF decision is hard, or tie, or load-bearing, THEN get second opinion.
 
 Second opinion: dispatch second subagent. Give it file paths, short list, trade-off. It gives recommendation + reasons. You decide. Second opinion = always subagent, never user.
-
-## Lens mode
-
-IF other skill or agent loads this file as review lens, THEN:
-
-- [ ] Do step 1 + step 2 only.
-- [ ] Report findings. Change nothing. Write no brief.
-
-Only direct invocation runs step 3 + step 4.
 
 ## Stop conditions
 
@@ -163,7 +152,6 @@ Final report to user. Lead with what user gets. Full sentences, plain words.
 - One run = one kind: move OR redesign.
 - Proof is held by you, outside repo. Brief tells builder to run it after each stage.
 - Flag comments + hidden behavior never change in move.
-- Lens mode stops after step 2.
 - Build nothing. Edit no code. Skill ends with brief. Builder builds.
 
 <!-- Adapted from Matt Pocock [YouTube] -->

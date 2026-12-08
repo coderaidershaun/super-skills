@@ -19,10 +19,6 @@ metadata:
   files:
     - { path: examples.md, role: language, language: rust, when: "you want bad and good code for a section" }
     - { path: rust.md, role: language, language: rust }
-  open_when:
-    - { skill: code-error-writing, when: "you write error handling" }
-    - { skill: code-folder-management, when: "you place a module" }
-    - { skill: code-tests-unit-testing, when: "you write inline unit tests" }
 ---
 
 # Code Ergonomics — Hard Rules
@@ -32,11 +28,6 @@ Rust: read `code-ergonomics/rust.md` and `code-ergonomics/examples.md`.
 Each rule states intent. Apply it in idiom of your language. IF language lacks Rust feature that a rule relies on, THEN obey gap skill of that language: skill for what Rust gives by default and that language does not.
 
 These rules HARD. No compromise. Apply every code file.
-
-Sister skills:
-- `code-philosophy` — why (complexity-averse, habitability)
-- `code-commenting` — no comments unless WHY non-obvious
-- `code-error-writing` — error rules (read for all error work)
 
 Default: **caller's life > author's cleverness**. Public API = your gift to future self.
 
@@ -58,7 +49,6 @@ Primitive obsession = bug factory. Wrap domain primitives.
 ## Errors + panics
 
 Crash on bug, returned error on bad input.
-All error + crash rules: read `code-error-writing/SKILL.md`.
 
 ## Function signatures
 
@@ -68,7 +58,7 @@ All error + crash rules: read `code-error-writing/SKILL.md`.
 
 ## Methods on types (locality)
 
-Per philosophy: behavior on thing. Not free fn somewhere.
+Behavior on thing. Not free fn somewhere.
 
 ## Iterators
 
@@ -82,11 +72,10 @@ Per philosophy: behavior on thing. Not free fn somewhere.
 ## Module organization
 
 **Smallest visibility that works.** Shrink API surface.
-All module, file, and visibility rules: read `code-folder-management/SKILL.md`.
 
 ## Comments
 
-Per `code-commenting`: default no comment.
+Default: no comment. Comment only a non-obvious WHY.
 
 ## Checklist before commit
 
@@ -95,7 +84,5 @@ Per `code-commenting`: default no comment.
 - [ ] Newtype around domain primitives
 - [ ] Methods on types, not free fns in `_utils` modules
 - [ ] More than 3 args -> struct or builder
-- [ ] Error rules → `code-error-writing` checklist
-- [ ] Comment rules → `code-commenting` ergonomics check
 
 IF any fail, THEN fix before push.

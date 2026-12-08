@@ -1,6 +1,6 @@
-# How to simplify
+# How to shorten
 
-Words, inputs, rules: `simplify/SKILL.md`.
+Sibling file of `communicate-clearly/shorten.md`. Words, inputs, rules: `communicate-clearly/shorten.md`.
 
 ## Why content fails
 
@@ -184,7 +184,7 @@ Last, compare result with content. Each fact, number, name, command, and warning
 
 Draft or reply: send result only. Do not tell how you simplified it. IF there are open items, THEN add one line `Open: <items>` at end.
 
-File: before edit in place, run both commands. IF first fails, OR second prints a line, THEN CAUTION of `simplify/SKILL.md` applies.
+File: before edit in place, run both commands. IF first fails, OR second prints a line, THEN CAUTION of `communicate-clearly/shorten.md` applies.
 
 ```sh
 git ls-files --error-unmatch "<file>"

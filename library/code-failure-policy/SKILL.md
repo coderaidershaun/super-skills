@@ -34,16 +34,9 @@ Rust: read `code-failure-policy/rust.md`.
 
 Each rule states intent. Apply it in idiom of your language. IF language lacks Rust feature that a rule relies on, THEN obey gap skill of that language: skill for what Rust gives by default and that language does not.
 
-`code-error-writing` = how error is written. This skill = what system does next.
+How an error is written is out of scope; this skill = what system does next.
 
 Same error, same reaction, everywhere in repo. Reaction is decided one time, in code, not at each call site.
-
-Sister skills:
-
-- `code-error-writing` — typed errors. Each code task gets it.
-- `code-priorities` — Never lines. Each one = HALT.
-- `code-tests-fitness-functions` — guard for each HALT that protects state.
-- `code-validation-plan` — expected trace for each failure scenario.
 
 ## Files of this skill
 

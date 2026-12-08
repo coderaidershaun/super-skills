@@ -29,8 +29,6 @@ Rules:
 - [ ] Pick top candidate yourself. IF tie between top 2 or 3, THEN get second opinion, then decide.
 - [ ] Keep list of candidates not taken, each with one-line reason. It goes in report.
 
-IF lens mode, THEN stop here + report.
-
 ## ERGONOMICS CHECK
 
 Each candidate must answer all. IF one answer is bad, THEN think again before you propose it.

@@ -1,19 +1,19 @@
-# Tier `high` — Opus 5.5
+# Opus 5.5 — tier `frontier`
 
-Sibling file of `agent-prompting/SKILL.md`. Read when you start agent of tier `high` (Opus 5.5), at any level.
+Sibling file of `agent-orchestration/brief.md`. Read when you start Opus 5.5 agent, at any effort. Source: [41] in `agent-orchestration/sources.md`.
 
 Fits: complex code and knowledge work, code review, work with images, default when unsure.
 
-## By level
+## By effort
 
-| Level | Add to brief |
+| Effort | Add to brief |
 | --- | --- |
 | `low` | Stops text. Trivial task with one answer: direct text also. |
 | `medium` | Stops text. |
 | `high` | Stops text IF task is long. |
 | `xhigh`, `max` | Nothing. |
 
-Agent that works for many minutes with no person: stops text at each level.
+Agent that works for many minutes with no person: stops text at each effort.
 
 ## Brief text
 

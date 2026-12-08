@@ -15,7 +15,7 @@ Method + severity: `code-smells/SKILL.md`. Rust form + clippy sweep: read `code-
 | Message chains | `a.b().c().d()` crossing module seams | 3+ hops = any refactor of middle breaks every caller |
 | Middle man | type whose methods all one-line delegate | delete hop |
 | Temporary field | nullable field that is set only in one phase | phases = enum states, not nullable fields |
-| Comment deodorant | comment explaining WHAT a block does | block = unextracted fn → `code-commenting` |
+| Comment deodorant | comment explaining WHAT a block does | block = unextracted fn. Extract + name it, drop comment |
 | Duplicate code | same block twice w/ cosmetic diffs | second copy already drifted? That drift is the bug |
 
 Linter does part of this sweep mechanically. Run on scoped path. Findings are candidates.

@@ -1,14 +1,10 @@
-# Validation Plan: Rust
+# Expected Traces: Rust
 
-Rust form of rules in `code-validation-plan/SKILL.md` and `code-validation-plan/examples.md`.
-
-## Trace rules
+Rules: `code-bdd/traces.md`.
 
 - [ ] Test asserts whole event list. Exact `assert_eq!` proves order and proves no extra event.
 
-## Bad trace / good trace
-
-Test of trace V2 of `code-validation-plan/examples.md`:
+Test of trace V2 of `code-bdd/traces.md`:
 
 ```rust
 #[test]

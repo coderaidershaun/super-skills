@@ -2,10 +2,11 @@
 name: agent-orchestration
 description: >
   How to orchestrate agent work from evidence: pick pattern, venue, model, and
-  effort for each job, and do it yourself or delegate. Freehand is default.
+  effort for each job, do it yourself or delegate, and write each brief.
+  Freehand is default.
 when_to_use: >
-  Use when you plan agent work, decide to delegate or do work yourself, or user
-  says "orchestrate", "freehand", "fan out", "challenger", "swarm", "which
+  Use when you plan agent work, start sub-agent, write brief for other agent,
+  or user says "orchestrate", "freehand", "fan out", "challenger", "which
   model".
 metadata:
   kind: method
@@ -17,13 +18,18 @@ metadata:
     - choose an orchestration pattern for a task
     - decide to delegate or do the work yourself
     - pick venue model and effort for a sub-agent
-    - freehand or fan out
+    - write a brief for another agent
+    - choose brief text for a model tier
   files:
     - { path: patterns.md, role: topic, when: "you change from freehand, or weigh two patterns" }
     - { path: routing.md, role: topic, when: "you pick venue, model, and effort for a job" }
     - { path: sources.md, role: topic, when: "you need the evidence or a citation" }
+    - { path: brief.md, role: topic, when: "you write brief for agent that you start" }
+    - { path: fable.md, role: topic, when: "you start Fable 5.2 agent" }
+    - { path: opus.md, role: topic, when: "you start Opus 5.5 agent" }
+    - { path: sonnet.md, role: topic, when: "you start Sonnet 5.5 agent" }
+    - { path: haiku.md, role: topic, when: "you start Haiku 5.5 agent" }
   open_when:
-    - { skill: agent-prompting, when: "you write brief for agent that you start" }
     - { skill: prompt-validation, when: "task has no written evidence of done" }
     - { skill: codex-adversarial-review, when: "pattern adds challenger" }
 ---
@@ -50,8 +56,8 @@ Default: **freehand**. Change it only for a reason in `## Reasons to change from
 | Vendor harness | System prompt, tools, and rules of venue. You do not change it. |
 | Brief harness | Method that you add to brief: steps, tool rules, checklists, fixed rounds, fixed timeouts. |
 | Freehand | Pattern: one agent, no brief harness. Brief = outcome, reason, done evidence, limits, named stops. Agent picks method. |
-| Tier | `frontier` = tiers `high` + `xhigh` of `agent-prompting`. `mid` = `medium`. `small` = `low`. Models: `agent-orchestration/routing.md`. |
-| Effort | Effort level of run: `low` … `max`. Same as "level" of `agent-prompting`. |
+| Tier | `frontier` = Fable 5.2, Opus 5.5. `mid` = Sonnet 5.5. `small` = Haiku 5.5. Other vendors: `agent-orchestration/routing.md`. |
+| Effort | Effort level of run: `low` … `max`. |
 | Done evidence | Commands, outputs, files, or tests that prove job is done (`prompt-validation`). Not brief harness. |
 | Limit | Boundary that environment enforces: permission, sandbox, spend cap, merge gate. Not brief harness. |
 | Meter | Fact that venue shows agent while it works: time, spend, context size. |
@@ -65,7 +71,7 @@ Default: **freehand**. Change it only for a reason in `## Reasons to change from
 5. IF more than 2 changes apply, THEN tell caller expected cost before start.
 6. FOR EACH job: pick venue, model, effort (`agent-orchestration/routing.md`).
 7. FOR EACH job: apply `## Do or delegate`.
-8. Write each brief (`agent-prompting`). Apply `## Brief by tier`.
+8. Write each brief: read `agent-orchestration/brief.md`. Apply `## Brief by tier`.
 9. Judge each result against done evidence. Read diff, not only summary.
 
 ## Task shape
@@ -119,7 +125,7 @@ Owner rule: no study tests it.
 | `mid` | Above + exact scope: files it owns, files it does not touch. "Give ideas and stop" IF you want ideas only [42]. | Steps, IF model can choose method |
 | `small` | Above + one job, output form, ordered steps where order matters, check to run [43] | Design decisions. Judgment where error is hard to see. |
 
-- [ ] Frontier agent at `low` or `medium` effort, OR with no person present: add finish or stops text of `agent-prompting` [40, 41].
+- [ ] Frontier agent at `low` or `medium` effort, OR with no person present: add finish or stops text of its model file (`agent-orchestration/brief.md`) [40, 41].
 - [ ] Codex or Antigravity: add venue lines (`agent-orchestration/routing.md`, `## Venues`).
 - [ ] Check in code beats rule in words: script, test, schema [14].
 - [ ] Meters: IF venue shows them, keep them on. Give Opus elapsed time [41]. Give Fable no token budget [40].
