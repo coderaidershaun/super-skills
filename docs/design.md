@@ -116,7 +116,7 @@ A file with a `language` goes only to a task in that language.
 
 ## D11. The skills
 
-The library holds 29 skills: the 25 of super-rex `plugin/library/`, `rex-pr-review`, `rex-simplify` and `rex-grill-me` of `plugin/skills/`, and `communicate-clearly`, which was written for this library and has no original in super-rex. Each new name of a copied skill is the old name less `rex-`; another rename needs a reason in `docs/library-map.md`. Not copied: `orchestration-builder`, `orchestration-master`, `rex-deliver`, `rex-feedback`, `rex-rules`. They are the operating instructions of SuperRex's own mod and mean nothing outside it.
+The library holds 32 skills: the 25 of super-rex `plugin/library/`, `rex-pr-review`, `rex-simplify` and `rex-grill-me` of `plugin/skills/`, and `communicate-clearly`, `code-bdd`, `prompt-validation` and `agent-orchestration`, which were written for this library and have no original in super-rex. Each new name of a copied skill is the old name less `rex-`; another rename needs a reason in `docs/library-map.md`. Not copied: `orchestration-builder`, `orchestration-master`, `rex-deliver`, `rex-feedback`, `rex-rules`. They are the operating instructions of SuperRex's own mod and mean nothing outside it.
 
 ## D12. Determinism
 

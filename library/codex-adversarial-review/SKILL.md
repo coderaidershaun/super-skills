@@ -20,6 +20,7 @@ metadata:
     - challenge a code change
   open_when:
     - { skill: agent-prompting, when: "you write a fallback brief" }
+    - { skill: agent-orchestration, file: routing.md, when: "you find tier of Codex model" }
 ---
 
 # Adversarial Review
@@ -61,11 +62,12 @@ Second model challenges work. Runner examines each claim. One rebuttal round. On
 ## Step 1 — Preflight
 
 1. Run `command -v codex`.
-2. IF it prints a path, THEN challenger = Codex. Tell caller: review takes a few minutes.
-3. ELSE challenger = fallback agent.
-4. IF Codex fails later (see `## Failure`), THEN challenger = fallback agent. Start round 1 again with it.
+2. IF it prints a path, THEN find model of Codex: `model` key of `~/.codex/config.toml`, ELSE default of its catalog.
+3. IF that model is tier `frontier` in `agent-orchestration/routing.md`, THEN challenger = Codex. Tell caller: review takes a few minutes. IF another frontier model is in catalog, THEN add `-m <model>` to each `codex exec`.
+4. ELSE challenger = fallback agent. Reason: weak reviewer of other vendor finds no more than same model in fresh context. Strength of reviewer counts first, vendor second.
+5. IF Codex fails later (see `## Failure`), THEN challenger = fallback agent. Start round 1 again with it.
 
-Fallback agent: sub-agent of tier `high` at level `high`. Tiers + levels: as `agent-prompting/SKILL.md` names them.
+Fallback agent: frontier Claude model in fresh context: sub-agent of tier `high` at level `high`. Tiers + levels below: as `agent-prompting/SKILL.md` names them. IF Codex has no frontier model, THEN review is same-vendor: tell caller.
 
 - [ ] Consequence = consequence of job that caller gives. IF caller gives none, THEN judge from target: `high` only IF mistake can do damage that revert does not undo. ELSE `medium`.
 - [ ] IF consequence = `high`, THEN tier `xhigh`.

@@ -22,11 +22,15 @@ metadata:
     - { path: haiku.md, role: topic, when: "you start an agent of tier low, Haiku 5.5" }
     - { path: opus.md, role: topic, when: "you start an agent of tier high, Opus 5.5" }
     - { path: sonnet.md, role: topic, when: "you start an agent of tier medium, Sonnet 5.5" }
+  open_when:
+    - { skill: agent-orchestration, when: "you have not yet picked pattern, model, or effort" }
 ---
 
 # Agent Prompting
 
 Each model reads brief in different way. Effort level changes where agent stops. Fit brief to both. Wrong words cost tokens, or agent stops early.
+
+This skill = how to write brief. Which pattern, model, and effort to use = `agent-orchestration`.
 
 ## Words
 
@@ -44,6 +48,8 @@ Each model reads brief in different way. Effort level changes where agent stops.
 | `medium` | Sonnet 5.5 | `agent-prompting/sonnet.md` |
 | `high` | Opus 5.5 | `agent-prompting/opus.md` |
 | `xhigh` | Fable 5.2 | `agent-prompting/fable.md` |
+
+Tiers `high` + `xhigh` = tier `frontier` of `agent-orchestration`. `medium` = `mid`. `low` = `small`.
 
 Each agent: use tier file of its model. Its level = level that its definition gives, ELSE `medium`.
 

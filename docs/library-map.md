@@ -1,6 +1,6 @@
 # Library map
 
-This map says how the 28 skills of super-rex became skills of `library/`, and names the 29th skill of `library/`, `communicate-clearly`, which was written for this library and has no original in super-rex. For each skill it gives the old and new name, kind and category, what moved to a language file, what was removed because it was bound to one harness or to SuperRex's mod, and what text stays for one harness or model family. Then come every heading of every original file with its new place, the spans that name no library file, the harness text kept, and the five skills that were not copied.
+This map says how the 28 skills of super-rex became skills of `library/`, and names the three skills of `library/` that were written for this library and have no original in super-rex: `communicate-clearly`, `code-bdd` and `prompt-validation`. For each skill it gives the old and new name, kind and category, what moved to a language file, what was removed because it was bound to one harness or to SuperRex's mod, and what text stays for one harness or model family. Then come every heading of every original file with its new place, the spans that name no library file, the harness text kept, and the five skills that were not copied.
 
 An original file is written as its path below the `plugin/` folder of super-rex, for example `library/rex-code-tdd/SKILL.md`. A new file is written as its path below `library/`. Every skill lost the prefix `rex-` in its name, folder, spans and relations. A span to a file of the same skill is written `<skill>/<file>.md`, as every other span is.
 
@@ -214,6 +214,34 @@ In 5 of the 11 skills of the testing, design and code-health group (`code-smells
 - Removed (harness or mod): none. It names no agent tool, no vendor and no orchestrator.
 - Kept for one harness or model family: none
 - Categorisation changes: metadata written new: kind `method`, category `agent-instructions`, claims `activity: [document]`, placement `full`, not_when "Reader is an agent, or text is code, a skill, or a prompt.", intents "reword dense or garbled answer in plain sentences", "rephrase answer in plain words for person", "put answer in plain English for person", files `{ path: frameworks.md, role: topic, when: "before you choose a framework" }`, open_when `{ skill: simplify, when: "result must be short, or you cannot see what reader misses" }`. Kind, category and claim are those of `simplify`, its nearest neighbour: each of the two is a staged way of working that writes text for a person. The vocabulary has no category for such text and this skill adds no term, so `agent-instructions` is the nearest one. The first 30 words of the description and the intents avoid the words "write", "report", "result", "framework", "into", "explain" and "to", which the needs of code tasks and of briefs for agents often hold, because lookup C matches every word of a need and this skill must not enter the keyword answers of such a task. A review of the skill changed them once more, for the same reason: a word that only this skill holds makes it the one keyword answer of each need that holds that word and no better match. The first header held "say", "summary", "model", "named", "slots", "other" and "so", and needs such as "serialize the data model to JSON" and "named arguments for the constructor" found the skill. The header now holds the words of its purpose ("dense", "garbled", "answer", "plain", "person", "sentences", "jargon") and the verbs "reword" and "rephrase", which no other skill holds and few code needs hold. "clarify" was left out later (see below). The owner then asked that a need such as "say this in plain English" find the skill. `when_to_use` now holds the phrase "say this in plain English" (the keyword lookup does not read `when_to_use`, and `Use when text is dense or garbled` lost "for a person" to stay inside the 60 words of rule H9), and the third intent "clarify garbled answer for person" gives way to "put answer in plain English for person", a phrase without "say", because "say" drew the skill into needs such as "say hello from the command line". Measured over 28 needs that must find it and 140 that must not: 24 found and 14 false hits, against 24 and 15 before. Keeping "clarify" as a fourth intent also held 24 and 14, but it added the item `codex-adversarial-review` to the recorded answer of "a summary of the job in plain sentences for the user".
+
+### code-bdd
+
+- Old name: none. Written for this library. super-rex holds no original, so the tables `## Headings` and `## Spans kept` have no row for it. The owner asked for it to be written in the style of `skill-language`.
+- Kind / category: method / testing
+- Language files: `rust.md` and `ts.md`, the form of the scenario rules in each language. `SKILL.md` and `examples.md` hold no code; `examples.md` holds Gherkin, which is no programming language.
+- Removed (harness or mod): none. It names no agent tool, no vendor and no orchestrator.
+- Kept for one harness or model family: none
+- Categorisation changes: metadata written new: kind `method`, category `testing`, claims `activity: [build, fix]`, placement `full`, scope `writes_code: [true]`, not_when "The task writes no code, or changes no behavior that a user or caller can see.", files `examples.md` (topic), `rust.md` and `ts.md` (language), open_when `{ skill: code-tdd, when: "a scenario fails and you build the code under it" }` and `{ skill: code-tests-integration-testing, when: "an acceptance test needs a real outside service" }`, because the body sends the reader to both. Kind, category and claims are those of `code-tdd`, its nearest neighbour, so a build or fix task finds both.
+
+### agent-orchestration
+
+- Old name: none. Written for this library from evidence: the Freehand paper (arXiv 2612.02442), 38 other studies and engineering reports, and the vendor prompt guides that the prompt research of super-code read. The owner asked for it to be written in the style of `skill-language`, with freehand as the default pattern, and for a sense-check by Fable 5.2; the 28 findings of that review are in this version. It takes the method menu, the load-per-agent rules and the challenger rule of super-rex `orchestration-builder`, `orchestration-master` and `rex-deliver`, without their mod tools, grid agents, brief lint or job stages.
+- Kind / category: method / agent-instructions
+- Language files: none.
+- Removed (harness or mod): none. It names vendor venues and models on purpose: choosing them is its job.
+- Kept for one harness or model family: `routing.md` holds one table for each venue (Claude Code, Codex, Antigravity).
+- Categorisation changes: metadata written new: kind `method`, category `agent-instructions`, claims `touches: [sub-agent, trade-offs]`, placement `full`, files `patterns.md`, `routing.md` and `sources.md` (topic), open_when `agent-prompting`, `prompt-validation` and `codex-adversarial-review`. Verbatim quotes of its sources 1-39 are in `docs/research/orchestration-evidence.md`.
+- Changes to other skills: `agent-prompting` maps its tiers to `frontier`, `mid` and `small`, and links to `agent-orchestration`. `codex-adversarial-review` uses Codex as challenger only when its model is of tier `frontier`, because a weak reviewer of another vendor finds no more than a fresh review by the same model (source 22).
+
+### prompt-validation
+
+- Old name: none. Written for this library. super-rex holds no original. The owner asked for it to be written in the style of `skill-language`.
+- Kind / category: method / design
+- Language files: none. It holds no code and no text for one programming language.
+- Removed (harness or mod): none. It names no agent tool, no vendor and no orchestrator.
+- Kept for one harness or model family: none
+- Categorisation changes: metadata written new: kind `method`, category `design`, claims `activity: [design, review]` and `artefact: [plan]`, placement `full`, no scope (it applies to any prompt, code or not), files `examples.md` (topic), no open_when. The span `${TMPDIR:-/tmp}/validation-<task-slug>-<yyyymmdd-hhmm>.md` names the temporary file of the skill, outside every library and repo.
 
 ### gap-ts
 
@@ -1098,6 +1126,7 @@ In 5 of the 11 skills of the testing, design and code-health group (`code-smells
 | tests/integration/README.md | code-tests-integration-testing/real-funds.md | Same path, as in the source heading Runbook requirement and its checklist. |
 | tests/integration/README.md | code-tests-integration-testing/real-funds-code.md | Same path, in the Rust form of the same heading. |
 | docs/tests.md | simplify/how-to.md | Example sentence inside stage 4 ("The full test list is in `docs/tests.md`."), a file of the reader's repo, not a file of the library. Carried unchanged. |
+| ${TMPDIR:-/tmp}/validation-<task-slug>-<yyyymmdd-hhmm>.md | prompt-validation/SKILL.md | Path of the temporary validation file, outside every library and repo. Written for this library. |
 
 ## Harness text kept
 
