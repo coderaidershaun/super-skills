@@ -1,8 +1,6 @@
 //! Builds the index from the served library folders: one entry for each
 //! skill and one for each of its files, read from the skill's header.
 
-use std::path::PathBuf;
-
 use yaml_rust2::Yaml;
 use yaml_rust2::yaml::Hash;
 
@@ -11,9 +9,7 @@ use super::index::{
 };
 use super::request::Facts;
 use super::response::SearchError;
-use crate::library::{
-    Header, Libraries, Library, Metadata, Parts, ReadError, SKILL_FILE, one_line,
-};
+use crate::library::{Header, Libraries, Metadata, Parts, ReadError, SKILL_FILE, one_line};
 
 /// The most words of the one line a card shows.
 const CARD_WORDS: usize = 30;
@@ -36,21 +32,15 @@ impl Index {
     /// The index of the skills in `folders`, in priority order, with no
     /// embedded library: the loader that a test runs over a fixture folder.
     #[cfg(test)]
-    pub(super) fn from_folders(folders: &[PathBuf]) -> Result<Index, SearchError> {
+    pub(super) fn from_folders(folders: &[std::path::PathBuf]) -> Result<Index, SearchError> {
         let libraries = Libraries::open(folders, crate::library::Embedded::Left)?;
         Index::load(&libraries)
     }
 
     pub(crate) fn load(libraries: &Libraries) -> Result<Index, SearchError> {
-        // SMELL: `skill_places` does not say which library folder it could
-        // not list, so the error names the first one. It needs to carry the
-        // folder in its error.
         let places = libraries
             .skill_places()
-            .map_err(|source| SearchError::ReadFolder {
-                path: folder_of(libraries.library(0), ""),
-                source,
-            })?;
+            .map_err(|source| SearchError::ReadFolder { source })?;
         let mut skills = Vec::with_capacity(places.len());
         for place in places {
             let library = libraries.library(place.library);
@@ -59,10 +49,7 @@ impl Index {
                 .map_err(|error| unreadable(&place.skill, error))?;
             let files = library
                 .files(&place.skill)
-                .map_err(|source| SearchError::ReadFolder {
-                    path: folder_of(library, &place.skill),
-                    source,
-                })?;
+                .map_err(|source| SearchError::ReadFolder { source })?;
             skills.push(SkillEntry::read(SkillSource {
                 name: place.skill,
                 library: library.name(),
@@ -75,15 +62,6 @@ impl Index {
             }));
         }
         Ok(Index { skills })
-    }
-}
-
-fn folder_of(library: &Library, skill: &str) -> PathBuf {
-    match library {
-        Library::Folder { root } => library
-            .skill_folder(skill)
-            .unwrap_or_else(|| root.join(skill)),
-        Library::Embedded => PathBuf::from(library.name()).join(skill),
     }
 }
 
@@ -338,7 +316,7 @@ fn listed_files(raw: &Metadata) -> Vec<FileEntry> {
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
 
     use super::*;
 

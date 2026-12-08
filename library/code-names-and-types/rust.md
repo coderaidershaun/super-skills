@@ -20,7 +20,7 @@ IF you want bad + good code for a section, THEN read `code-names-and-types/examp
 | Borrow, read-only | `&str` |
 | Owned, mutable | `String` |
 | Read-only, sometimes owned | `Cow<'_, str>` |
-| Owned, immutable, cheap clone | `Arc<str>` or `Box<str>` |
+| Owned, immutable, cheap clone | `Arc<str>` |
 
 - **Public fn args: `&str` not `&String`.** Caller pass either.
 - **IF you create it, THEN return `String`.** Do not fight lifetimes for fun.

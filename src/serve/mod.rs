@@ -69,8 +69,15 @@ impl ToolError {
 }
 
 impl From<SearchError> for ToolError {
+    /// The message is the error and each of its sources, joined by `: `, so the caller reads why.
     fn from(error: SearchError) -> ToolError {
-        ToolError::new(error.code(), error.to_string())
+        let mut message = error.to_string();
+        let mut source = std::error::Error::source(&error);
+        while let Some(cause) = source {
+            message.push_str(&format!(": {cause}"));
+            source = cause.source();
+        }
+        ToolError::new(error.code(), message)
     }
 }
 

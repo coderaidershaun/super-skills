@@ -162,6 +162,35 @@ fn a_changed_skill_folder_is_kept_until_force_replaces_it_whole() {
 }
 
 #[test]
+fn a_skill_named_twice_is_added_once() {
+    let project = Project::new();
+    let output = run(
+        &project,
+        &["add", "alpha", "beta", "alpha", "--for", "claude"],
+    );
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        "added .claude/skills/alpha\nadded .claude/skills/beta\n"
+    );
+}
+
+// `add alpha beta | head -1` closes stdout after the first line; the second skill must still arrive.
+#[test]
+fn add_writes_every_skill_when_no_one_reads_its_stdout() {
+    let project = Project::new();
+    let args = with_libraries(&["add", "alpha", "beta", "--for", "claude"]);
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+
+    let code = project.run_with_closed_stdout(&args);
+
+    assert_eq!(code, Some(0));
+    let written = project.snapshot();
+    assert!(written.contains_key(".claude/skills/alpha/SKILL.md"));
+    assert!(written.contains_key(".claude/skills/beta/SKILL.md"));
+}
+
+#[test]
 fn an_unknown_skill_is_refused_by_name_and_writes_nothing() {
     let project = Project::new();
     let output = run(&project, &["add", "beta", "nope"]);

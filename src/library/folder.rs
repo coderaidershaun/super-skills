@@ -6,6 +6,13 @@ use std::path::Path;
 
 use super::SKILL_FILE;
 
+/// Puts `path` into an error of the file system, which names no path of its own, so that a
+/// refusal says which file or folder could not be read.
+pub(super) fn at(path: &Path) -> impl FnOnce(io::Error) -> io::Error {
+    let path = path.to_path_buf();
+    move |error| io::Error::new(error.kind(), format!("{}: {error}", path.display()))
+}
+
 /// A skill folder name: lower-case letters, digits and hyphens.
 pub(super) fn is_skill_name(name: &str) -> bool {
     !name.is_empty()
@@ -17,8 +24,12 @@ pub(super) fn is_skill_name(name: &str) -> bool {
 /// The name of each skill folder directly in `folder`.
 pub(super) fn skill_folder_names(folder: &Path) -> io::Result<Vec<String>> {
     let mut names = Vec::new();
-    for entry in fs::read_dir(folder)? {
-        let name = entry?.file_name().to_string_lossy().into_owned();
+    for entry in fs::read_dir(folder).map_err(at(folder))? {
+        let name = entry
+            .map_err(at(folder))?
+            .file_name()
+            .to_string_lossy()
+            .into_owned();
         if is_skill_name(&name) && is_skill_folder(&folder.join(&name)) {
             names.push(name);
         }
@@ -49,13 +60,13 @@ pub(super) fn served_paths(folder: &Path) -> io::Result<Vec<String>> {
 }
 
 fn walk(folder: &Path, prefix: &str, paths: &mut Vec<String>) -> io::Result<()> {
-    for entry in fs::read_dir(folder)? {
-        let entry = entry?;
+    for entry in fs::read_dir(folder).map_err(at(folder))? {
+        let entry = entry.map_err(at(folder))?;
         let name = entry.file_name().to_string_lossy().into_owned();
         if name.starts_with('.') {
             continue;
         }
-        let kind = entry.file_type()?;
+        let kind = entry.file_type().map_err(at(&entry.path()))?;
         let relative = format!("{prefix}{name}");
         if kind.is_dir() {
             walk(&entry.path(), &format!("{relative}/"), paths)?;

@@ -317,6 +317,26 @@ fn each_run_prints_the_steps_it_does_not_take() {
     }
 }
 
+// `init | head -1` closes stdout after the first line; every file must still be written.
+#[test]
+fn a_run_writes_every_file_when_no_one_reads_its_stdout() {
+    let project = Project::new();
+
+    let code = project.run_with_closed_stdout(&["init"]);
+
+    assert_eq!(code, Some(0));
+    let written = project.snapshot();
+    for file in [
+        ".mcp.json",
+        ".codex/config.toml",
+        ".agents/mcp_config.json",
+        ".cursor/mcp.json",
+        ".cursor/super-skills/.gitignore",
+    ] {
+        assert!(written.contains_key(file), "{file} is missing");
+    }
+}
+
 #[test]
 fn an_unknown_harness_is_wrong_use() {
     let project = Project::new();

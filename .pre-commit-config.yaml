@@ -1,4 +1,6 @@
-# Run by pre-commit before each commit. Needs pre-commit, gitleaks and trivy on PATH.
+# Run by pre-commit before each commit and each push. Needs pre-commit, gitleaks and trivy on PATH.
+# `pre-commit install` then installs both hooks; without the second, no hook of stage pre-push ever runs.
+default_install_hook_types: [pre-commit, pre-push]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -35,12 +37,20 @@ repos:
         name: cargo clippy
         entry: cargo clippy --workspace --all-targets -- -D warnings
         language: system
-        types: [rust]
+        files: '(\.rs|(^|/)Cargo\.(toml|lock))$'
         pass_filenames: false
+      # The binary embeds library/ and vocab/, and the recorded answers hold the crate version, so a
+      # change of a skill, of the vocabulary or of Cargo.toml can fail a test with no Rust file changed.
       - id: cargo-test
         name: cargo test
         entry: cargo test --workspace
         language: system
-        types: [rust]
+        files: '(\.rs|(^|/)Cargo\.(toml|lock))$|^(library|vocab|tests|scripts)/'
         pass_filenames: false
         stages: [pre-push]
+      - id: check-spans
+        name: spans of library/ name a file
+        entry: bash scripts/check-spans.sh
+        language: system
+        files: '^(library/|docs/library-map\.md$|scripts/check-spans\.sh$)'
+        pass_filenames: false

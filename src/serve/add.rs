@@ -1,6 +1,7 @@
 //! Provides the `add` command, which copies whole skills, and on request every skill they link to, into the skills folder
 //! of each harness, to support a person who knows the skill they want so that their harness lists it as its own.
 
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -51,7 +52,7 @@ pub(crate) fn run(
             let skills = if with_links {
                 scan.layers.with_links(skills)
             } else {
-                skills.to_vec()
+                each_once(skills)
             };
             plan(&scan, &skills, folders, force)
         }) {
@@ -70,9 +71,22 @@ pub(crate) fn run(
             let message = format!("cannot write {}: {error}", skill.folder.display());
             return fail(&message, REFUSED);
         }
-        println!("{verb} {}", skill.folder.display());
+        // A reader such as `head` that closes the pipe early must not stop the copies that are
+        // left, so a line that stdout does not take is dropped.
+        let _ = writeln!(io::stdout(), "{verb} {}", skill.folder.display());
     }
     ExitCode::from(ADDED)
+}
+
+/// `names` in their order, each once, so a skill named twice is planned and written once.
+fn each_once(names: &[String]) -> Vec<String> {
+    let mut once: Vec<String> = Vec::new();
+    for name in names {
+        if !once.contains(name) {
+            once.push(name.clone());
+        }
+    }
+    once
 }
 
 /// Reads every file of each skill and decides the action of each skill folder.
@@ -89,12 +103,12 @@ fn plan(
         let paths =
             std::iter::once(SKILL_FILE).chain(entry.files.iter().map(|file| file.path.as_str()));
         for path in paths {
-            let bytes = scan.read(entry, path).map_err(|error| {
-                let reason = match error {
-                    ReadError::NotFound => "the file is not there".to_owned(),
-                    ReadError::Unreadable(message) => message,
-                };
-                format!("cannot read {}/{path}: {reason}", entry.name)
+            let bytes = scan.read(entry, path).map_err(|error| match error {
+                ReadError::NotFound => {
+                    format!("cannot read {}/{path}: the file is not there", entry.name)
+                }
+                // The message already names the file.
+                ReadError::Unreadable(message) => message,
             })?;
             files.push((path.to_owned(), bytes));
         }

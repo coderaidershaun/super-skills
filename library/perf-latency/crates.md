@@ -23,7 +23,7 @@ Key: off = `default-features = false`. none = no feature list given. Topic = fil
 | `dhat` | 0.3.3 | off, dev | Allocation call stacks | zero-alloc |
 | `enum_dispatch`, `subtle` | 0.3.13, 2.6.1 | none | `match` dispatch. Constant-time select | branching |
 | `hashbrown` | 0.17.1 | off, `allocator-api2`, `default-hasher` | Map on pool | zero-alloc |
-| `hdrhistogram` | 7.6.0 | off | Percentiles | jitter, logging |
+| `hdrhistogram` | 7.6.0 | off | Percentiles | measure, logging |
 | `heapless`, `arrayvec` | 0.9.3, 0.7.8 | off | Fixed-capacity `Vec` | zero-alloc, kernel-bypass |
 | `inqjet` | 1.2.0 | none | Text logger, warm path | logging |
 | `loom` | 0.7.3 | off, under `cfg(loom)` | Model checker | atomics, reclamation, ring-buffers |

@@ -26,7 +26,7 @@ Rules, hidden allocations. None on the hotpath:
 Rules, startup:
 
 - [ ] Fixed size: `Box<[T]>`, which cannot grow.
-- [ ] Pre-fault: fill a `Vec` once then `clear()`, or `nix::sys::mman::mlockall(MlockAllFlags::MCL_CURRENT | MlockAllFlags::MCL_FUTURE)`.
+- [ ] Pre-fault: fill a `Vec` once with a non-zero value then `clear()`, or `nix::sys::mman::mlockall(MlockAllFlags::MCL_CURRENT | MlockAllFlags::MCL_FUTURE)`.
 - [ ] Scratch `Vec` built at startup, `clear()` per tick = arena for one type.
 
 | IF | THEN |

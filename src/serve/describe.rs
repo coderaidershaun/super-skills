@@ -177,14 +177,15 @@ impl<'a> FileDetail<'a> {
         keep_hashes: bool,
     ) -> Result<FileDetail<'a>, ToolError> {
         let bytes = scan.read(entry, &file.path).map_err(|error| {
-            let reason = match error {
-                ReadError::NotFound => "the file is not there".to_owned(),
+            let message = match error {
+                ReadError::NotFound => format!(
+                    "cannot read {}/{}: the file is not there",
+                    entry.name, file.path
+                ),
+                // The message already names the file.
                 ReadError::Unreadable(message) => message,
             };
-            ToolError::new(
-                "unreadable",
-                format!("cannot read {}/{}: {reason}", entry.name, file.path),
-            )
+            ToolError::new("unreadable", message)
         })?;
         Ok(FileDetail {
             path: &file.path,

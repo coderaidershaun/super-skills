@@ -36,7 +36,7 @@ Every real-funds test MUST have a runbook section. Template:
 ### Dry-run first
 ```sh
 PROD_API=true \
-  <integration test command> <exact-match flag> places_real_buy_then_cancels_dryrun
+  <integration test command> <exact-match flag> <full name of the dry-run test>
 ```
 Expect: order constructed but not submitted. Logs show "would submit: ...".
 
@@ -44,7 +44,7 @@ Expect: order constructed but not submitted. Logs show "would submit: ...".
 ```sh
 REAL_FUNDS=yes-i-acknowledge-the-risk \
   PROD_API=true \
-  <integration test command> <flag that runs ignored tests> <exact-match flag> places_real_buy_then_cancels
+  <integration test command> <flag that runs ignored tests> <exact-match flag> <full name of the test>
 ```
 
 ### Expected outcome

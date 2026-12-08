@@ -140,7 +140,7 @@ These calls go to a server started with `--only --library tests/fixtures/skills-
 
    ```json
    → head {}
-   ← {"protocol":"skills/2","library":"skills-search","version":"sha256:ba6c16e6a0129635766369bc384975a50c767bf1b74b01018281a98e27834074","skills":15,"vocabulary":"3","engine":"super-skills/0.1.0 sqlite/3.54.1"}
+   ← {"protocol":"skills/2","library":"skills-search","version":"sha256:ba6c16e6a0129635766369bc384975a50c767bf1b74b01018281a98e27834074","skills":15,"vocabulary":"3","engine":"super-skills/0.3.0 sqlite/3.54.1"}
    ```
 
 2. Search with one form for the task. `facts` holds what is true of the task, `activity` is a term of the vocabulary, and `needs` holds the task's own words for a keyword search.

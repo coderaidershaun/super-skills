@@ -52,6 +52,22 @@ impl Project {
         output
     }
 
+    /// Runs the binary in the project with a stdout that no one reads, as `| head -0` leaves it,
+    /// so every line it prints fails with a broken pipe. Returns the exit code.
+    pub fn run_with_closed_stdout(&self, args: &[&str]) -> Option<i32> {
+        let (reader, writer) = std::io::pipe().expect("make a pipe");
+        drop(reader);
+        let status = std::process::Command::new(env!("CARGO_BIN_EXE_super-skills"))
+            .args(args)
+            .current_dir(self.path())
+            .env("HOME", self.home.path())
+            .stdout(writer)
+            .stderr(std::process::Stdio::null())
+            .status()
+            .expect("run binary");
+        status.code()
+    }
+
     /// Every path below the project, folders with a trailing `/`, each with the bytes of its file.
     pub fn snapshot(&self) -> BTreeMap<String, Vec<u8>> {
         let mut paths = BTreeMap::new();

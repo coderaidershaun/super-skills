@@ -61,7 +61,7 @@ fn strategy_receives_snapshot_then_updates_in_order() {
 // bad — mocked OrderBook. Tests the mock, not the seam.
 #[test]
 fn strategy_handles_mocked_book() {
-    let mock = MockOrderBook::new();
+    let mut mock = MockOrderBook::new();
     mock.expect_subscribe().times(1);
     Strategy::new().connect(&mock);  // proves nothing about real seam
 }

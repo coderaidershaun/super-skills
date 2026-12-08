@@ -56,7 +56,7 @@ IF nothing is unknown, THEN no spike.
 - [ ] Skills for quality do not apply: no tests, no error types, no comments, crash on error OK.
 - [ ] Spike reads repo. Spike never edits repo.
 - [ ] Use sandbox or test endpoint for outside service.
-- [ ] Dependency rules still apply: pin exact latest stable version, add fewest dependencies.
+- [ ] Dependency rules still apply: latest stable version, fewest dependencies.
 - [ ] Measure, do not estimate. IF question is about speed or size, THEN print number from optimized build, median of 3 or more runs.
 - [ ] Read keys and tokens from environment. Never write them in scratch files, output, or report.
 
