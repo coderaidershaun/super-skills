@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-08
 
 - The library holds 26 skills, 20 atoms and 6 molecules, renamed to `<domain>-<subject>[-<language or tool>]`, where the prefix names the category and a molecule ends in `-kit` (for example `code-tdd` is `test-tdd`, `code-essentials` is `code-essentials-kit`, `gap-ts` is `code-safety-ts`). Old names no longer resolve. Merges: `agent-prompting` into `agent-orchestration-kit`, `simplify` into `write-clearly`, the four `code-tests-*` skills into `test-kinds`, `code-validation-plan` into `test-bdd-kit`. Sister lists, rex roles and reply codes, and the module-comment form (the harness writes that comment) are gone from the skills.
 - Six reviewers challenged every skill: 75 major fixes, among them a read-only gap in round 2 of `review-adversarial`, macOS `grep` sweeps that always found nothing, a real-funds test filter that could start a second test, a scheduler setting in `perf-latency` that could hang a host, a check that a dependency name is a real package, and Mermaid syntax that did not render.
