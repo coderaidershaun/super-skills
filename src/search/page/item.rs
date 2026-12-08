@@ -1,10 +1,12 @@
-//! The item of one found skill on a page: its card with every optional field filled, the language
-//! files of each skill it names, and its `confirm`, where an earlier item's question is not asked again.
+//! Provides the item of one found skill on a page: its card, path, layer and links, the language files of each skill it
+//! names, and its `confirm`, to support a caller of `search` so that it can ingest a hit and its links with no other call.
 
 use std::collections::BTreeSet;
 
+use crate::library::SKILL_FILE;
 use crate::search::files::choose_files;
 use crate::search::index::{FileEntry, FileRole, Index, OpenWhen, SkillEntry};
+use crate::search::layer::Layers;
 use crate::search::request::{FormTerms, Need, TermField};
 use crate::search::response::{Candidate, Item, Question, SearchError, Slot};
 
@@ -47,15 +49,8 @@ fn questions_text(questions: &[&Question]) -> String {
             Question::Scope { fact, values } => {
                 scope.push(format!("{fact} {}", values.join(" or ")));
             }
-            Question::Keyword { skill, need } => {
-                let need = match need {
-                    Need::Text(position) => format!("need {}", position + 1),
-                    Need::Word(word) => word.clone(),
-                    other => {
-                        unreachable!("a keyword question names a need or a word, not {other:?}")
-                    }
-                };
-                keyword.push(format!("Is {skill} right for {need}?"));
+            Question::Keyword { skill, asked, .. } => {
+                keyword.push(format!("Is {skill} right for {asked}?"));
             }
         }
     }
@@ -67,11 +62,14 @@ fn questions_text(questions: &[&Question]) -> String {
     sentences.join(" ")
 }
 
-/// The item of one candidate of a page, with every optional field filled.
+/// The item of one candidate of a page, with every optional field filled; the sha256 of the
+/// skill and of each file only when `keep_hashes` asks for them.
 pub(crate) fn item(
     index: &Index,
+    layers: &Layers,
     terms: &FormTerms,
     candidate: &Candidate,
+    keep_hashes: bool,
 ) -> Result<Item, SearchError> {
     let entry = &index.skills[candidate.skill];
     let metadata = entry.metadata.as_ref();
@@ -80,6 +78,9 @@ pub(crate) fn item(
     if let Some(metadata) = metadata {
         let choice = choose_files(entry, terms)?;
         files = choice.files;
+        if !keep_hashes {
+            files.iter_mut().for_each(|file| file.sha256 = None);
+        }
         // A topic file's `when` and a declared item can name the same file
         // and case; the item lists it once.
         for declared in metadata.open_when.iter().cloned().chain(choice.open_when) {
@@ -94,7 +95,9 @@ pub(crate) fn item(
     Ok(Item {
         skill: entry.name.clone(),
         library: entry.library.clone(),
-        url: None,
+        path: format!("{}/{SKILL_FILE}", entry.name),
+        layer: layers.layer(&entry.name),
+        links: layers.links(&entry.name).to_vec(),
         kind: metadata.map(|metadata| metadata.kind),
         category: metadata.map(|metadata| metadata.category.clone()),
         slot: slot(entry, &candidate.needs[0]),
@@ -104,7 +107,7 @@ pub(crate) fn item(
         not_when: metadata.and_then(|metadata| metadata.not_when.clone()),
         confirm: None,
         placement: metadata.map(|metadata| metadata.placement),
-        sha256: Some(entry.sha256.clone()),
+        sha256: keep_hashes.then(|| entry.sha256.clone()),
         words: Some(entry.words),
         files,
         open_when,

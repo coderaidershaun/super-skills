@@ -1,5 +1,5 @@
-//! The second step of a choice: which files of one found skill match the request, topic files by
-//! the skill's own router cases, and a language file or code twin only on a language match.
+//! Provides the second step of a choice, which files of one found skill match the request: topic files by the skill's
+//! router cases, and language files and code twins, one per language, to support tasks in any language so that each gets only its own.
 
 use rusqlite::Connection;
 
@@ -47,7 +47,7 @@ pub(crate) fn choose_files(
     let mut choice = FileChoice::default();
     for topic in &chosen {
         choice.files.push(file_item(topic));
-        if let Some(twin) = code_twin(entry, topic).filter(|twin| speaks(twin)) {
+        for twin in code_twins(entry, topic).filter(|twin| speaks(twin)) {
             choice.files.push(file_item(twin));
         }
     }
@@ -62,7 +62,7 @@ pub(crate) fn choose_files(
         for topic in &topics {
             let when = router_case(topic);
             choice.open_when.push(open_file(&topic.path, &when));
-            if let Some(twin) = code_twin(entry, topic).filter(|twin| speaks(twin)) {
+            for twin in code_twins(entry, topic).filter(|twin| speaks(twin)) {
                 choice.open_when.push(open_file(&twin.path, &when));
             }
         }
@@ -131,24 +131,34 @@ fn ranked_topics<'a>(
         .collect())
 }
 
-/// The code file `x-code.md` of the topic `x.md`.
-fn code_twin<'a>(entry: &'a SkillEntry, topic: &FileEntry) -> Option<&'a FileEntry> {
-    let stem = topic.path.strip_suffix(".md")?;
-    let twin_path = format!("{stem}-code.md");
-    entry
-        .files
-        .iter()
-        .find(|file| file.role == Some(FileRole::Code) && file.path == twin_path)
+/// Each code file of the topic `x.md`, in path order: one for each language, so that Rust, Go,
+/// Python and TypeScript text of one topic sit side by side.
+fn code_twins<'a>(
+    entry: &'a SkillEntry,
+    topic: &'a FileEntry,
+) -> impl Iterator<Item = &'a FileEntry> {
+    entry.files.iter().filter(move |file| is_twin(topic, file))
 }
 
-/// The topic file `x.md` of the code file `x-code.md`.
+/// The topic file of a code file, when it is the twin of one.
 fn twin_topic<'a>(entry: &'a SkillEntry, code: &FileEntry) -> Option<&'a FileEntry> {
-    let stem = code.path.strip_suffix("-code.md")?;
-    let topic_path = format!("{stem}.md");
-    entry
-        .files
-        .iter()
-        .find(|file| file.role == Some(FileRole::Topic) && file.path == topic_path)
+    entry.files.iter().find(|topic| is_twin(topic, code))
+}
+
+/// True when `code` is a code file that holds the topic `x.md` in its own language `<lang>`:
+/// `x-<lang>.md`, `<lang>/x.md`, or `x-code.md`, the name of a topic with one language only.
+fn is_twin(topic: &FileEntry, code: &FileEntry) -> bool {
+    let is_pair = topic.role == Some(FileRole::Topic) && code.role == Some(FileRole::Code);
+    let Some(stem) = topic.path.strip_suffix(".md").filter(|_| is_pair) else {
+        return false;
+    };
+    if code.path == format!("{stem}-code.md") {
+        return true;
+    }
+    code.language.as_ref().is_some_and(|language| {
+        code.path == format!("{stem}-{language}.md")
+            || code.path == format!("{language}/{}", topic.path)
+    })
 }
 
 /// The case in which to open a topic file: its `when`, else its first
@@ -244,6 +254,49 @@ mod tests {
 
     fn paths(choice: &FileChoice) -> Vec<&str> {
         choice.files.iter().map(|file| file.path.as_str()).collect()
+    }
+
+    /// One topic with a code twin in each of four languages, each named in one of the three ways.
+    fn measure_in_four_languages() -> SkillEntry {
+        let mut entry = SkillEntry::new("fx-measure", "skills-search");
+        entry.metadata = Some(SkillMetadata::new(Kind::Reference, "performance"));
+        let mut measure = file("measure.md", FileRole::Topic, None, Some("you measure"));
+        measure.intents = vec!["measure a hot path".to_owned()];
+        entry.files = vec![
+            file("go/measure.md", FileRole::Code, Some("go"), None),
+            measure,
+            file("measure-code.md", FileRole::Code, Some("rust"), None),
+            file("measure-python.md", FileRole::Code, Some("python"), None),
+            file("measure-ts.md", FileRole::Code, Some("ts"), None),
+            file("ts.md", FileRole::Language, Some("ts"), None),
+        ];
+        entry
+    }
+
+    #[test]
+    fn a_topic_gives_the_code_twin_of_each_language_of_the_form_and_no_other() {
+        let entry = measure_in_four_languages();
+
+        let go_and_python = choose_files(&entry, &form(&["measure a hot path"], &["go", "python"]))
+            .expect("choose files");
+        let ts = choose_files(&entry, &form(&["measure a hot path"], &["ts"])).expect("choose");
+        let rust_unasked = choose_files(&entry, &form(&[], &["rust"])).expect("choose files");
+
+        assert_eq!(
+            paths(&go_and_python),
+            ["measure.md", "go/measure.md", "measure-python.md"]
+        );
+        assert_eq!(paths(&ts), ["measure.md", "measure-ts.md", "ts.md"]);
+        assert!(
+            paths(&rust_unasked).is_empty(),
+            "a twin comes only with its topic"
+        );
+        let opened: Vec<Option<&str>> = rust_unasked
+            .open_when
+            .iter()
+            .map(|open| open.file.as_deref())
+            .collect();
+        assert_eq!(opened, [Some("measure.md"), Some("measure-code.md")]);
     }
 
     #[test]

@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::served::{Scan, Served};
 use super::{MAX_ANSWER_BYTES, ToolError};
-use crate::library::ReadError;
+use crate::library::{ReadError, SKILL_FILE};
 use crate::search::{
     Claims, FileEntry, FileRole, Kind, Layer, OpenWhen, Placement, Scope, SkillEntry,
 };
@@ -16,6 +16,9 @@ use crate::search::{
 #[serde(deny_unknown_fields)]
 struct DescribeArguments {
     skills: Vec<String>,
+    /// Add the sha256 of each skill and file; left out by default.
+    #[serde(default)]
+    keep_hashes: bool,
 }
 
 /// The answer: the library version the detail belongs to, the detail of each skill reached, and
@@ -31,7 +34,8 @@ struct Described<'a> {
 struct SkillDetail<'a> {
     skill: &'a str,
     library: &'a str,
-    url: String,
+    /// `<skill>/SKILL.md`, under the `dir` that `ingest` answers.
+    path: String,
     description: &'a str,
     when_to_use: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -52,7 +56,8 @@ struct SkillDetail<'a> {
     relations: Option<Relations<'a>>,
     layer: Layer,
     links: &'a [String],
-    sha256: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sha256: Option<&'a str>,
     words: usize,
     files: Vec<FileDetail<'a>>,
 }
@@ -77,7 +82,8 @@ struct FileDetail<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     when: Option<&'a str>,
     words: usize,
-    sha256: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sha256: Option<&'a str>,
 }
 
 /// The detail of each skill of `skills`, in the order asked, from one scan of the served libraries.
@@ -101,7 +107,9 @@ pub(super) fn describe(served: &Served, arguments: &Value) -> Result<Value, Tool
         more: Vec::new(),
     };
     for (position, entry) in entries.into_iter().enumerate() {
-        answer.skills.push(SkillDetail::of(&scan, entry)?);
+        answer
+            .skills
+            .push(SkillDetail::of(&scan, entry, arguments.keep_hashes)?);
         answer.more = names[position + 1..].to_vec();
         // The first skill stays even when it alone is over the limit, so every call goes on.
         if answer.skills.len() > 1 && answer_bytes(&answer) > MAX_ANSWER_BYTES {
@@ -120,18 +128,22 @@ fn answer_bytes(answer: &Described) -> usize {
 }
 
 impl<'a> SkillDetail<'a> {
-    fn of(scan: &'a Scan, entry: &'a SkillEntry) -> Result<SkillDetail<'a>, ToolError> {
+    fn of(
+        scan: &'a Scan,
+        entry: &'a SkillEntry,
+        keep_hashes: bool,
+    ) -> Result<SkillDetail<'a>, ToolError> {
         let metadata = entry.metadata.as_ref();
         let category = metadata.map(|metadata| metadata.category.as_str());
         let files = entry
             .files
             .iter()
-            .map(|file| FileDetail::of(scan, entry, file))
+            .map(|file| FileDetail::of(scan, entry, file, keep_hashes))
             .collect::<Result<Vec<_>, _>>()?;
         Ok(SkillDetail {
             skill: &entry.name,
             library: &entry.library,
-            url: entry.url(),
+            path: format!("{}/{SKILL_FILE}", entry.name),
             description: &entry.description,
             when_to_use: &entry.when_to_use,
             kind: metadata.map(|metadata| metadata.kind),
@@ -148,7 +160,7 @@ impl<'a> SkillDetail<'a> {
             }),
             layer: scan.layers.layer(&entry.name),
             links: scan.layers.links(&entry.name),
-            sha256: &entry.sha256,
+            sha256: keep_hashes.then_some(entry.sha256.as_str()),
             words: entry.words,
             files,
         })
@@ -162,6 +174,7 @@ impl<'a> FileDetail<'a> {
         scan: &Scan,
         entry: &SkillEntry,
         file: &'a FileEntry,
+        keep_hashes: bool,
     ) -> Result<FileDetail<'a>, ToolError> {
         let bytes = scan.read(entry, &file.path).map_err(|error| {
             let reason = match error {
@@ -179,7 +192,7 @@ impl<'a> FileDetail<'a> {
             language: file.language.as_deref(),
             when: file.when.as_deref(),
             words: String::from_utf8_lossy(&bytes).split_whitespace().count(),
-            sha256: &file.sha256,
+            sha256: keep_hashes.then_some(file.sha256.as_str()),
         })
     }
 }

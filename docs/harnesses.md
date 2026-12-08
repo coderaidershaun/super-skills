@@ -2,7 +2,7 @@
 
 This page tells you how to set up `super-skills` in a project for Claude Code, Codex, Antigravity or Cursor. `super-skills init` does most of the work. Then you must take one step by hand in your harness: approve, trust or allow the server. This page gives that step for each harness.
 
-`super-skills` is an MCP server that serves a library of skills. It has four tools: `head` describes the library, `search` finds skills for a task, `describe` gives the detail of a skill, and `ingest` copies chosen skill files into a folder of the project, the store. The callers of these tools are orchestrators, programs such as super-rex that plan a job and start other agents, their workers. An orchestrator passes each worker the paths of the files that `ingest` wrote. The store is on purpose a folder that the harness does not scan. So the harness never lists these files as skills of its own, and an agent reads one only when it is given the path.
+`super-skills` is an MCP server that serves a library of skills. It has four tools: `head` describes the library, `search` finds skills for a task, `describe` gives the detail of a skill, and `ingest` copies chosen skill files into a folder of the project, the store. The callers of these tools are orchestrators, programs that plan a job and start other agents, their workers. An orchestrator passes each worker the paths of the files that `ingest` wrote. The store is on purpose a folder that the harness does not scan. So the harness never lists these files as skills of its own, and an agent reads one only when it is given the path.
 
 ## What `init` does
 

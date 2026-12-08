@@ -1,5 +1,5 @@
-//! The tool `ingest`: copies files of the served skills into the store under a project root, a
-//! folder that no harness scans, so an orchestrator can hand a worker the paths of its skills.
+//! Provides the tool `ingest`: copies files of the served skills into the store under a project root, a folder no harness
+//! scans, and answers the absolute path of each, to support an orchestrator so that it hands a worker the paths to read.
 
 use std::path::{Component, Path, PathBuf};
 
@@ -10,11 +10,8 @@ use super::served::{Scan, Served};
 use super::store::{FileCopy, store_copies};
 use super::{MAX_ANSWER_BYTES, ToolError};
 use crate::library::{ReadError, SKILL_FILE, sha256_hex};
-use crate::search::SkillEntry;
+use crate::search::{FileEntry, SkillEntry};
 
-/// The most files of one call. With names of usual length, 50 entries of `{skill, file, sha256}`
-/// stay under `MAX_ANSWER_BYTES`; the size check of the answer covers long names.
-pub(super) const MAX_FILES: usize = 50;
 /// The hex digits of the library version that name its folder in the store.
 const VERSION_DIGITS: usize = 12;
 
@@ -25,15 +22,21 @@ struct IngestArguments {
     items: Vec<IngestItem>,
     #[serde(default)]
     version: Option<String>,
+    /// Add the sha256 of each file; left out by default.
+    #[serde(default)]
+    keep_hashes: bool,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct IngestItem {
     skill: String,
-    /// Left out: every file of the skill.
+    /// One file. Left out: every file of the skill, or of `languages`.
     #[serde(default)]
     file: Option<String>,
+    /// Copy only the language and code files of these languages, with every other file.
+    #[serde(default)]
+    languages: Option<Vec<String>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -47,7 +50,10 @@ struct Ingested<'a> {
 struct IngestedFile<'a> {
     skill: &'a str,
     file: &'a str,
-    sha256: &'a str,
+    /// The absolute path of the copy: `dir`, `skill` and `file` joined.
+    path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sha256: Option<&'a str>,
 }
 
 /// Copies each chosen file to `<root>/<store>/<12 digits of version>/<skill>/<file>`. The checks
@@ -85,17 +91,6 @@ pub(super) fn ingest(served: &Served, arguments: &Value) -> Result<Value, ToolEr
         ));
     }
     let chosen = chosen_files(&scan, &arguments.items)?;
-    if chosen.len() > MAX_FILES {
-        return Err(ToolError::new(
-            "bad_arguments",
-            format!(
-                "the items name {} files, more than {MAX_FILES} in one call; split them into \
-                 calls of at most {MAX_FILES} files, naming single files with `file` where a \
-                 skill has many",
-                chosen.len()
-            ),
-        ));
-    }
     let copies = chosen
         .into_iter()
         .map(|(entry, file)| read_copy(&scan, entry, file))
@@ -106,28 +101,38 @@ pub(super) fn ingest(served: &Served, arguments: &Value) -> Result<Value, ToolEr
         .and_then(|hex| hex.get(..VERSION_DIGITS))
         .expect("a library version is sha256: and 64 hex digits");
     let version_folder = store.join(digits);
+    let dir = root.join(&version_folder);
     let answer = Ingested {
         version,
-        dir: root.join(&version_folder).to_string_lossy().into_owned(),
+        dir: dir.to_string_lossy().into_owned(),
         files: copies
             .iter()
             .map(|copy| IngestedFile {
                 skill: copy.skill,
                 file: copy.file,
-                sha256: &copy.sha256,
+                path: dir
+                    .join(copy.skill)
+                    .join(copy.file)
+                    .to_string_lossy()
+                    .into_owned(),
+                sha256: arguments.keep_hashes.then_some(copy.sha256.as_str()),
             })
             .collect(),
     };
     let answer = serde_json::to_value(&answer).expect("an answer of strings is JSON");
-    // Long names from an outside library can pass the limit below 50 files; the answer is known
-    // before the first write, so such a call is refused whole.
+    // The size of the answer is the one limit of a call, so a skill of many files and long names
+    // is split by its caller; the answer is known before the first write, so such a call is
+    // refused whole.
     let bytes = answer.to_string().len();
     if bytes > MAX_ANSWER_BYTES {
+        let files = copies.len();
+        let fit = (files * MAX_ANSWER_BYTES / bytes).max(1);
         return Err(ToolError::new(
             "bad_arguments",
             format!(
-                "the answer would be {bytes} bytes, more than {MAX_ANSWER_BYTES}; split the \
-                 items into calls of fewer files"
+                "the answer would be {bytes} bytes for {files} files, more than \
+                 {MAX_ANSWER_BYTES}; split the items into calls of at most {fit} files, or \
+                 give an item `languages` to copy only the language files you need"
             ),
         ));
     }
@@ -167,11 +172,30 @@ fn chosen_files<'a>(
             ));
         }
         let entry = scan.entry(&item.skill)?;
-        let files: Vec<&str> = match &item.file {
-            Some(file) => vec![served_file(entry, file)?],
-            None => std::iter::once(SKILL_FILE)
-                .chain(entry.files.iter().map(|file| file.path.as_str()))
-                .collect(),
+        let files: Vec<&str> = match (&item.file, &item.languages) {
+            (Some(_), Some(_)) => {
+                return Err(ToolError::new(
+                    "bad_arguments",
+                    format!(
+                        "the item of {} names both `file` and `languages`; give one",
+                        item.skill
+                    ),
+                ));
+            }
+            (Some(file), None) => vec![served_file(entry, file)?],
+            (None, languages) => {
+                let languages = languages.as_deref();
+                let kept = |file: &&FileEntry| is_for(file, languages);
+                std::iter::once(SKILL_FILE)
+                    .chain(
+                        entry
+                            .files
+                            .iter()
+                            .filter(kept)
+                            .map(|file| file.path.as_str()),
+                    )
+                    .collect()
+            }
         };
         for file in files {
             let is_new = !chosen
@@ -183,6 +207,15 @@ fn chosen_files<'a>(
         }
     }
     Ok(chosen)
+}
+
+/// True when `file` goes with a copy for `languages`: a file of no language always does, and a
+/// language or code file when `languages` is left out or names its language.
+fn is_for(file: &FileEntry, languages: Option<&[String]>) -> bool {
+    match (&file.language, languages) {
+        (Some(language), Some(languages)) => languages.contains(language),
+        _ => true,
+    }
 }
 
 /// `file` as the index names it, when it is a path inside the skill that the skill serves.

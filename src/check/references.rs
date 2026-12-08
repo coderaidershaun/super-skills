@@ -1,7 +1,7 @@
-//! The rules about the files a skill's text points to: each Markdown link must name a file of the
-//! same skill, and each file of a known skill named as `<skill>/<file>.md` must exist (B3, B4).
+//! Provides the rules about what a skill's text points to (B3, B4, B6) and the skills a check knows with their links,
+//! to support the check of skills so that a link, a span and a skill name in the text each lead somewhere declared.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 
 use crate::library::SKILL_FILE;
@@ -19,6 +19,8 @@ pub(super) struct KnownSkills {
     /// Each file of each skill, Markdown or not, written the same way. An
     /// `open_when` item of a skill header may name any of them.
     files: BTreeSet<PathBuf>,
+    /// The skills that each known skill's header links to (rule M15).
+    links: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl KnownSkills {
@@ -37,6 +39,22 @@ impl KnownSkills {
     /// True when `file` is a file of the skill `name`.
     pub(super) fn has_file(&self, name: &str, file: &str) -> bool {
         self.files.contains(&Path::new(name).join(file))
+    }
+
+    /// Sets the skills that the header of `name` links to; a later call for the same name, such
+    /// as a checked skill that hides an embedded one, wins.
+    pub(super) fn set_links(&mut self, name: &str, links: BTreeSet<String>) {
+        self.links.insert(name.to_owned(), links);
+    }
+
+    /// The skills that the header of `name` links to, other than itself; none for a skill the
+    /// check does not know.
+    pub(super) fn links_of(&self, name: &str) -> Vec<&str> {
+        let links = self.links.get(name).into_iter().flatten();
+        links
+            .map(String::as_str)
+            .filter(|link| *link != name)
+            .collect()
     }
 }
 
@@ -92,6 +110,42 @@ pub(super) fn unknown_skill_paths(text: &str, known: &KnownSkills) -> Vec<String
         .collect()
 }
 
+/// A message for each known skill other than `own` that a code span of `text` names, as
+/// `<skill>` or `<skill>/<file>`, and that `linked` leaves out; each name once, in the order
+/// the names first appear.
+pub(super) fn undeclared_skill_names(
+    text: &str,
+    own: &str,
+    linked: &BTreeSet<String>,
+    known: &KnownSkills,
+) -> Vec<String> {
+    let mut named: Vec<&str> = Vec::new();
+    for span in code_spans(text) {
+        let name = span.split_once('/').map_or(span, |(first, _)| first);
+        let is_other_skill = name != own && is_name(name) && known.has_skill(name);
+        if is_other_skill && !linked.contains(name) && !named.contains(&name) {
+            named.push(name);
+        }
+    }
+    named
+        .into_iter()
+        .map(|name| {
+            format!(
+                "the text names the skill `{name}`, which the header does not link; add it to \
+                 `requires` or `open_when`, or write what the reader needs instead of the name"
+            )
+        })
+        .collect()
+}
+
+/// True for text that has the form of a skill name: lowercase letters, digits and `-`.
+fn is_name(text: &str) -> bool {
+    !text.is_empty()
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+}
+
 /// The text of each code span on one line, such as `code-tdd/mocking.md`
 /// for `` `code-tdd/mocking.md` ``. A fence of three backticks makes no
 /// span, because the span between its first two backticks is empty.
@@ -128,13 +182,9 @@ fn span_problem(span: &str, known: &KnownSkills) -> Option<String> {
 /// a skill name, then a path of letters, digits and `._/-` that ends in `.md`.
 fn skill_file_name(span: &str) -> Option<(&str, &str)> {
     let (name, file) = span.split_once('/')?;
-    let is_name = !name.is_empty()
-        && name
-            .bytes()
-            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-');
     let is_file = file.ends_with(".md")
         && file
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || b"-_./".contains(&byte));
-    (is_name && is_file).then_some((name, file))
+    (is_name(name) && is_file).then_some((name, file))
 }

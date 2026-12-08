@@ -1,12 +1,12 @@
-//! The rules a skill must pass, run over the text of its files and the paths of the rest, so that
-//! no rule reads the disk.
+//! Provides the rules a skill must pass, run over the text of its files and the paths of the rest,
+//! to support the check of skills so that no rule reads the disk.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use super::finding::{Finding, Rule};
 use super::metadata::{self, SkillFolder};
-use super::references::{KnownSkills, broken_links, unknown_skill_paths};
+use super::references::{KnownSkills, broken_links, undeclared_skill_names, unknown_skill_paths};
 use crate::library::{Header, HeaderError, Parts, SKILL_FILE};
 
 const MAX_NAME_LENGTH: usize = 64;
@@ -87,6 +87,13 @@ pub(super) fn check_skill(skill: &Skill, known: &KnownSkills) -> Vec<Finding> {
         }
         None => finding(skill_md, Rule::H1, "SKILL.md is missing".to_owned()),
     }
+    let linked = skill
+        .files
+        .iter()
+        .find(|file| file.path == skill_md)
+        .and_then(|file| Header::of_skill_file(&file.text))
+        .and_then(|header| header.metadata().map(|metadata| metadata.linked_skills()))
+        .unwrap_or_default();
     let own_files: BTreeSet<PathBuf> = skill
         .files
         .iter()
@@ -100,13 +107,29 @@ pub(super) fn check_skill(skill: &Skill, known: &KnownSkills) -> Vec<Finding> {
         for message in unknown_skill_paths(&file.text, known) {
             finding(&file.path, Rule::B4, message);
         }
+        let text = body_text(&file.path, &file.text);
+        for message in undeclared_skill_names(text, &skill.folder, &linked, known) {
+            finding(&file.path, Rule::B6, message);
+        }
     }
 
     findings.sort_by_key(|finding| finding.rule);
     findings
 }
 
-/// The findings of rules M1 to M13, which read the `metadata` map of the
+/// The text of `file` that a reader acts on: for `SKILL.md`, the text after the header, whose
+/// `open_when` items name skills on purpose.
+fn body_text<'a>(file: &Path, text: &'a str) -> &'a str {
+    if file != Path::new(SKILL_FILE) {
+        return text;
+    }
+    let after_open = text.strip_prefix("---\n").unwrap_or(text);
+    after_open
+        .split_once("\n---\n")
+        .map_or(text, |(_, body)| body)
+}
+
+/// The findings of rules M1 to M13 and M15, which read the `metadata` map of the
 /// header of `skill_md`. None when the header cannot be read, which H1 or H2
 /// reports.
 fn metadata_findings(skill: &Skill, skill_md: &str, known: &KnownSkills) -> Vec<(Rule, String)> {
@@ -115,6 +138,7 @@ fn metadata_findings(skill: &Skill, skill_md: &str, known: &KnownSkills) -> Vec<
     };
     let markdown_files = skill.files.iter().map(|file| file.path.clone());
     let folder = SkillFolder {
+        name: &skill.folder,
         files: markdown_files
             .chain(skill.other_files.iter().cloned())
             .collect(),

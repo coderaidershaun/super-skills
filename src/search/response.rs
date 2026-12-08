@@ -1,5 +1,5 @@
-//! What search gives back: the candidates of each lookup, the answer built
-//! from them, and the errors a call can answer with.
+//! Provides what search gives back: the candidates of each lookup, the answer built from them, and the errors a call
+//! can answer with, to support the `search` tool so that every item says where its file is and what it links to.
 
 use std::fmt;
 use std::io;
@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use serde::{Serialize, Serializer};
 
 use super::index::{FileRole, IndexVersion, Kind, OpenWhen, Placement};
+use super::layer::Layer;
 use super::request::Need;
 use crate::library::LibraryError;
 
@@ -38,16 +39,18 @@ pub(crate) struct RequestResult {
 }
 
 /// The card of one found skill. Never the skill's text. The size limit may
-/// leave out `placement`, `sha256` and `words`, never `files` or `open_when`.
+/// leave out `placement` and `words`, never `files` or `open_when`; `sha256`
+/// is there only when the request keeps hashes.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub(crate) struct Item {
     pub(crate) skill: String,
     pub(crate) library: String,
-    /// `skill://<library>/<category>/<skill>/SKILL.md`, or with no category
-    /// segment for a skill with none. Added after the size limit, so that it
-    /// never changes which items a page holds.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) url: Option<String>,
+    /// `<skill>/SKILL.md`: the path of the entry file under the `dir` that
+    /// `ingest` answers, the form the text of a skill names files in.
+    pub(crate) path: String,
+    pub(crate) layer: Layer,
+    /// The served skills that the skill links to, sorted, each once.
+    pub(crate) links: Vec<String>,
     /// `None` for a skill with no `metadata`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) kind: Option<Kind>,
@@ -166,8 +169,13 @@ pub(crate) enum Question {
     /// The form leaves out a fact that the skill's scope names: does the
     /// task have one of these values?
     Scope { fact: String, values: Vec<String> },
-    /// Lookup C proposed the skill for one need: is it right for that need?
-    Keyword { skill: String, need: Need },
+    /// Lookup C proposed the skill for one need, `asked` as the form wrote it:
+    /// is it right for that need?
+    Keyword {
+        skill: String,
+        need: Need,
+        asked: String,
+    },
 }
 
 /// What one lookup gives.

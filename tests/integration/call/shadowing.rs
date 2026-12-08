@@ -1,4 +1,5 @@
-//! Two libraries in priority order: a skill name in the first hides the whole skill in the second.
+//! Provides a test of two libraries in priority order, to support a person's library beside the embedded one
+//! so that a skill name in the first hides the whole skill in the second.
 
 use std::fs;
 
@@ -17,7 +18,7 @@ fn the_first_library_hides_every_file_of_a_skill_with_the_same_name() {
         let bytes = fs::read(fixture(library).join(path)).unwrap();
         preimage += &format!("{path}\t{}\n", sha256_hex(&bytes));
     }
-    preimage += "vocabulary\t2\n";
+    preimage += "vocabulary\t3\n";
 
     assert_eq!(
         door.head()["version"],

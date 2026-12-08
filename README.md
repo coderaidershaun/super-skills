@@ -1,12 +1,12 @@
 # super-skills
 
-`super-skills` serves a library of 32 skills for coding agents over MCP, and finds the skills for a task with a deterministic search. You install one binary with `cargo`, run `super-skills init` in a project, and an agent in Claude Code or Antigravity can then search the library, choose skills, and copy their files into the project. `init` also sets up Codex and Cursor. On the test machine, a Codex session called the tools only with a workaround for a fault of Codex itself (see [Codex](#codex)).
+`super-skills` serves a library of 26 skills for coding agents over MCP, and finds the skills for a task with a deterministic search. You install one binary with `cargo`, run `super-skills init` in a project, and an agent in Claude Code or Antigravity can then search the library, choose skills, and copy their files into the project. `init` also sets up Codex and Cursor. On the test machine, a Codex session called the tools only with a workaround for a fault of Codex itself (see [Codex](#codex)).
 
 A skill is a folder of plain Markdown files: a `SKILL.md`, and often files on one topic or for one programming language. The library is embedded in the binary, so the install needs no other file.
 
 ## Who calls it
 
-The caller is an orchestrator: a program or an agent that plans a job, searches the library once for each task, chooses skills, and gives each worker agent the paths of the files it needs. super-rex, the agent orchestrator that this library comes from, is one such program; you do not need it to use `super-skills`.
+The caller is an orchestrator: a program or an agent that plans a job, searches the library once for each task, chooses skills, and gives each worker agent the paths of the files it needs.
 
 A skill reaches an agent only that way. The server offers MCP tools and nothing else, and it copies files into a folder that no harness scans. So no harness lists these skills as its own, and an agent reads a skill file only when an orchestrator gives it the path.
 
@@ -27,7 +27,7 @@ The binary has six commands:
 | `super-skills mcp` | Serves the four tools over MCP on stdio. The harness starts it. |
 | `super-skills call <tool>` | Runs one tool from a shell: JSON arguments on stdin, one JSON line on stdout. It prints the same text that the server answers. |
 | `super-skills init [claude\|codex\|agy\|cursor]` | Registers the server in one project for one harness, or for all four when no harness is named. |
-| `super-skills list [--layer <layer>]...` | Prints the name, layer and short description of every skill, one line each. `--layer atom`, `molecule` or `organism` prints only the skills of that layer, and may be repeated. |
+| `super-skills list [--layer <layer>]...` | Prints the name, layer and short description of every skill, one line each. `--layer atom` or `molecule` prints only the skills of that layer, and may be repeated. |
 | `super-skills add <skill>... [--for <harness>]... [--with-links]` | Copies whole skills into the project's skills folder of each harness, so the harness lists them as skills of its own. `--with-links` also copies every skill that they link to. |
 | `super-skills check <folder>` | Checks a folder of skills. |
 
@@ -39,39 +39,40 @@ The binary has six commands:
 
 ```console
 $ super-skills list
-agent-orchestration                 organism  How to orchestrate agent work from evidence: pick pattern, venue, …
-agent-prompting                     organism  How to write brief for sub-agent by its model + effort level. …
-code-commenting                     atom      Hard rules for code comments. Best comment is no comment. …
-code-design-sketch                  organism  Design sketch before code: boxes, arrows, one named pattern, …
+agent-orchestration-kit             molecule  How to orchestrate agent work from evidence: pick pattern, venue, …
+agent-prompt-validation             atom      …
+code-comments                       atom      Hard rules for code comments. Best comment is no comment. …
 …
 ```
 
-The layer says if a skill is built from other skills. A skill links to another skill when its header names that skill in `metadata.requires`, or in the `skill` of an `metadata.open_when` item. A name in `replaces` or in the text of the skill is not a link.
+The layer says if a skill is built from other skills. A skill links to another skill when its header names that skill in `metadata.requires`, or in the `skill` of an `metadata.open_when` item. A name in `replaces` is not a link, and the text of a skill names only skills that its header links to (rule B6 of `check`).
 
-- An **atom** links to no skill, such as `code-tdd`.
-- A **molecule** links only to atoms, such as `code-tests-unit-testing`, which links to `code-tdd`.
-- An **organism** links to at least one skill that is not an atom, such as `code-essentials`. Two skills that link to each other, such as `simplify` and `communicate-clearly`, are both organisms.
+- An **atom** links to no skill, such as `test-tdd`.
+- A **molecule** links to at most 3 skills, each an atom, such as `test-bdd-kit`. The name of a molecule ends in `-kit`.
+
+`check` (rule M15) keeps every skill an atom or a molecule. In a folder of skills that fails it, `list` shows a third layer, `organism`: a skill that links to a skill that is not an atom.
 
 `list --layer atom` prints only the atoms; `--layer` may be repeated.
 
 `add` copies every file of each named skill into `<folder>/<skill>/`, relative to the current folder:
 
 ```console
-$ super-skills add code-tdd code-commenting
-added .claude/skills/code-tdd
-added .agents/skills/code-tdd
-added .claude/skills/code-commenting
-added .agents/skills/code-commenting
+$ super-skills add test-tdd code-comments
+added .claude/skills/test-tdd
+added .agents/skills/test-tdd
+added .claude/skills/code-comments
+added .agents/skills/code-comments
 ```
 
 With no `--for`, it writes `.claude/skills`, which Claude Code reads, and `.agents/skills`, which Codex, Antigravity and Cursor read. `--for <harness>` picks the folder of one harness and may be repeated: `claude` is `.claude/skills`, `codex` and `agy` are `.agents/skills`, and `cursor` is `.cursor/skills`. Cursor also reads `.claude/skills`, so with no `--for` it may list a skill twice; `--for cursor` alone avoids that. Not proven in a live Cursor session.
 
-`add` copies only the skills that you name. With `--with-links`, it also copies each skill that they link to, and each skill that those link to, so a molecule or an organism arrives with all its parts:
+`add` copies only the skills that you name. With `--with-links`, it also copies each skill that they link to, so a molecule arrives with all its parts:
 
 ```console
-$ super-skills add code-tests-unit-testing --for claude --with-links
-added .claude/skills/code-tests-unit-testing
-added .claude/skills/code-tdd
+$ super-skills add test-bdd-kit --for claude --with-links
+added .claude/skills/test-bdd-kit
+added .claude/skills/test-tdd
+…
 ```
 
 A second run prints `unchanged` and writes nothing. If a skill folder is already there with other files, such as your own edits, `add` refuses, names the folder and writes nothing; `--force` replaces that folder whole. An unknown name also writes nothing.
@@ -182,86 +183,88 @@ That command needs the allow rule `Mcp(super-skills:*)` that the step above name
 
 | Tool | What it does |
 | --- | --- |
-| `head` | Answers the library's `version`, its number of skills and its `engine`. With `include`, it adds the vocabulary, the skill names, the folders left out, and the tree of categories. |
-| `search` | Takes one request form for each task and answers the skills that fit, in ranked order. |
-| `describe` | Answers the detail of the named skills and their files, and no text of a skill. |
-| `ingest` | Copies the chosen files into the store and answers the folder `dir` that holds them. |
+| `head` | Answers the library's `version`, its number of skills and its `engine`. With `include`, it adds the vocabulary, the skill names, the folders left out, and the tree of categories with the layer and card of each skill. |
+| `search` | Takes one request form for each task and answers the skills that fit, in ranked order, each with its `path`, `layer`, `links` and the files that fit the task. |
+| `describe` | Optional. Answers the full detail of the named skills and their files, and no text of a skill. |
+| `ingest` | Copies the chosen files into the store and answers the absolute `path` of each. |
 
-An orchestrator calls `search`, then `describe`, then `ingest`, then reads the files. The examples below run each tool with `super-skills call`. Each answer is real; `…` marks each cut.
+An orchestrator calls `search`, then `ingest`, then reads the files; `describe` is there when a search item does not say enough. The smallest search is `{"requests":[{"id":"t","needs":["error messages"]}]}`. The examples below run each tool with `super-skills call`. Each answer is real; `…` marks each cut.
 
 **1. Search** with one request form for the task. `facts` holds what is true of the task. `activity` takes one term of the vocabulary, the fixed set of terms that the search knows (see [below](#the-hierarchy-and-the-vocabulary)).
 
 ```console
 $ echo '{"requests":[{"id":"t1","facts":{"writes_code":true,"languages":["rust"]},"activity":"build"}]}' \
     | super-skills call search
-{"index_version":"sha256:6482e1c2f2fac9fab1d4ac038f0515a6fb64d1d29da957b98ee9c8fe794f5d3a","results":[{"request":"t1","items":[
-  {"skill":"code-essentials",…,"tier":"A","why":"rule: writes_code=true",…,"files":[{"path":"rust.md","role":"language","language":"rust",…}],"open_when":[…]},
-  {"skill":"code-tdd",…,"tier":"B","why":"declared: activity build; scope met",…,"files":[{"path":"rust.md","role":"language","language":"rust",…}],"open_when":[{"file":"deep-modules.md","when":"you look for deep modules while you plan"},…]}],
+{"index_version":"sha256:…","results":[{"request":"t1","items":[
+  {"skill":"code-essentials-kit","library":"super-skills","path":"code-essentials-kit/SKILL.md","layer":"molecule","links":[…],…,"tier":"A","why":"rule: writes_code=true",…,"files":[{"path":"rust.md","role":"language","language":"rust",…}],"open_when":[…]},
+  {"skill":"test-tdd","library":"super-skills","path":"test-tdd/SKILL.md","layer":"atom","links":[],…,"tier":"B","why":"declared: activity build; scope met",…,"files":[{"path":"rust.md","role":"language","language":"rust",…}],"open_when":[{"file":"deep-modules.md","when":"you look for deep modules while you plan"},…]}],
   "more":0,"cursor":null,"gaps":[],"unrecognised":[],"dropped":[]}]}
 ```
 
-The tier says which lookup found the skill. Tier A matched the facts that the skill claims (`code-essentials` claims `writes_code`). Tier B matched a term that the skill claims (`code-tdd` claims the activity `build`). Tier C is a keyword match on `needs`, an optional field of the form that holds up to 3 phrases in the task's own words. Each tier C item carries a `confirm` question, which the caller answers yes or no before it uses the skill. `index_version` is the same value as the `version` of the other tools. `open_when` lists the files and skills that a worker opens only in the case that `when` names.
+The tier says which lookup found the skill. Tier A matched the facts that the skill claims (`code-essentials-kit` claims `writes_code`). Tier B matched a term that the skill claims (`test-tdd` claims the activity `build`). Tier C is a keyword match on `needs`, an optional field of the form that holds up to 3 phrases in the task's own words. Each tier C item carries a `confirm` question, which the caller answers yes or no before it uses the skill. `index_version` is the same value as the `version` of the other tools. `open_when` lists the files and skills that a worker opens only in the case that `when` names.
 
-**2. Describe** a candidate to decide which of its files the worker needs.
+**2. Describe**, if you need to, a candidate to see every file it has.
 
 ```console
-$ echo '{"skills":["code-tdd"]}' | super-skills call describe
-{"version":"sha256:6482e1c2…","skills":[{"skill":"code-tdd","library":"super-skills","url":"skill://super-skills/testing/code-tdd/SKILL.md",
-  "description":"This skill gives test-driven development with a red-green-refactor loop.",…,"words":751,"files":[
+$ echo '{"skills":["test-tdd"]}' | super-skills call describe
+{"version":"sha256:…","skills":[{"skill":"test-tdd","library":"super-skills","path":"test-tdd/SKILL.md",
+  "description":"This skill gives test-driven development with a red-green-refactor loop.",…,"layer":"atom","links":[],"words":751,"files":[
   {"path":"deep-modules.md","role":"topic","when":"you look for deep modules while you plan","words":102,…},…,
   {"path":"rust.md","role":"language","language":"rust","words":34,…},…]}],"more":[]}
 ```
 
-**3. Ingest** the chosen files. `root` is the absolute path of the project. `version` binds the call to the search: if the library changed since, `ingest` refuses with `changed`.
+**3. Ingest** the chosen files. `root` is the absolute path of the project. An item names one `file`, or no file for every file of the skill, or `languages` for every file but those of other languages. `version` binds the call to the search: if the library changed since, `ingest` refuses with `changed`.
 
 ```console
-$ echo '{"root":"/path/to/project","version":"sha256:6482e1c2f2fac9fab1d4ac038f0515a6fb64d1d29da957b98ee9c8fe794f5d3a","items":[{"skill":"code-tdd","file":"SKILL.md"},{"skill":"code-tdd","file":"rust.md"}]}' \
+$ echo '{"root":"/path/to/project","version":"sha256:<the index_version of the search>","items":[{"skill":"test-tdd","file":"SKILL.md"},{"skill":"test-tdd","file":"rust.md"}]}' \
     | super-skills call ingest
-{"version":"sha256:6482e1c2…","dir":"/path/to/project/.super-skills/6482e1c2f2fa","files":[
-  {"skill":"code-tdd","file":"SKILL.md","sha256":"ef5c4297…"},
-  {"skill":"code-tdd","file":"rust.md","sha256":"3fbd5cf0…"}]}
+{"version":"sha256:…","dir":"/path/to/project/.super-skills/<12 hex digits>","files":[
+  {"skill":"test-tdd","file":"SKILL.md","path":"/path/to/project/.super-skills/<12 hex digits>/test-tdd/SKILL.md"},
+  {"skill":"test-tdd","file":"rust.md","path":"/path/to/project/.super-skills/<12 hex digits>/test-tdd/rust.md"}]}
 ```
 
-`call` uses the default store `.super-skills`; under a harness, the server uses the store that `init` set. One call copies at most 50 files. `ingest` only adds: a file that is there with other bytes refuses the whole call with `store_changed`.
+`call` uses the default store `.super-skills`; under a harness, the server uses the store that `init` set. One answer is at most 10,000 bytes, about 50 files; a call over it is refused, and the message says how many files fit. `ingest` only adds: a file that is there with other bytes refuses the whole call with `store_changed`. No answer holds a sha256 unless the call sets `keep_hashes: true`.
 
-**4. Read** a file under `dir`, or give its path to the worker.
+**4. Read** each `path`, or give it to the worker.
 
 ```console
-$ head -3 /path/to/project/.super-skills/6482e1c2f2fa/code-tdd/rust.md
+$ head -3 /path/to/project/.super-skills/<12 hex digits>/test-tdd/rust.md
 # Test-Driven Development: Rust
 
-Rust form of rules in `code-tdd/SKILL.md` and its topic files.
+Rust form of rules in `test-tdd/SKILL.md` and its topic files.
 ```
 
 A skill file names another file as `<skill>/<file>.md`, which is a path from `dir`.
 
-A refusal is the JSON `{"code": "...", "message": "..."}`: `call` prints it and exits 1, and the server marks the result `isError`. [docs/mcp.md](docs/mcp.md) lists each code and what the caller does.
+A refusal is the JSON `{"code": "...", "message": "..."}`: `call` prints it and exits 1, and the server marks the result `isError`. A skill name that no library holds is refused with the nearest served names. `super-skills call --help` lists the tools with an example of each. [docs/mcp.md](docs/mcp.md) lists each code and what the caller does.
 
 ## The hierarchy and the vocabulary
 
-The hierarchy has four levels: library, category, skill, file. The embedded library is named `super-skills`. `head` with `include: ["tree"]` lists its 8 categories and their skills:
+The hierarchy has four levels: library, category, skill, file. The embedded library is named `super-skills`. `head` with `include: ["tree"]` lists its 9 categories and their skills, each with its layer and card:
 
 ```console
 $ echo '{"include":["tree"]}' | super-skills call head
-{…,"skills":32,…,"tree":{"agent-instructions":["agent-orchestration","agent-prompting","communicate-clearly","simplify","skill-language"],"code-health":[…],"coding-standards":[…],"design":[…],"diagrams":["mermaid-diagrams"],"performance":["code-latency"],"review":["codex-adversarial-review","pr-review"],"testing":["code-bdd","code-tdd",…]}}
+{…,"skills":26,…,"tree":{"agent-instructions":[{"skill":"agent-orchestration-kit","layer":"molecule","card":"…"},…],"code-health":[…],"coding-standards":[…],"design":[…],"diagrams":[…],"performance":[…],"review":[…],"testing":[…],"writing":[{"skill":"write-clearly","layer":"atom","card":"…"}]}}
 ```
 
-A file other than `SKILL.md` has one of three roles: `topic` (one subject), `language` (the text for one programming language) or `code` (the code examples of a topic file, in one language). Each skill and file has a `url` label such as `skill://super-skills/testing/code-tdd/SKILL.md`; no tool takes it as input.
+The name of a skill starts with the prefix of its category: `agent-`, `audit-` (code-health), `code-` (coding-standards), `design-`, `diagram-`, `perf-`, `review-`, `test-` and `write-`.
 
-The vocabulary is the fixed set of terms that a skill header and a request form may use. Version 2 holds 4 kinds, 8 categories, 6 facts (such as `writes_code` and `languages`), 3 scope keys, 8 activities (such as `build` and `fix`), 13 touches (parts of the work, such as `retry` and `dependencies`), 2 qualities (`latency` and `readability`), 8 artefacts (such as `unit-test` and `plan`) and 24 languages. `head` with `include: ["vocabulary"]` lists every term with its meaning. [docs/search.md](docs/search.md) explains the header, the request form and the three lookups.
+A file other than `SKILL.md` has one of three roles: `topic` (one subject), `language` (the text for one programming language) or `code` (the code examples of a topic file in one language). A topic may have code in many languages side by side, such as `measure-rust.md`, `measure-go.md` and `python/measure.md` beside `measure.md`. A search item names its skill by `path`, such as `test-tdd/SKILL.md`, the path of its entry file under the store folder that `ingest` answers.
+
+The vocabulary is the fixed set of terms that a skill header and a request form may use. Version 3 holds 4 kinds, 9 categories, 6 facts (such as `writes_code` and `languages`), 3 scope keys, 8 activities (such as `build` and `fix`), 13 touches (parts of the work, such as `retry` and `dependencies`), 2 qualities (`latency` and `readability`), 8 artefacts (such as `unit-test` and `plan`) and 24 languages. `head` with `include: ["vocabulary"]` lists every term with its meaning. [docs/search.md](docs/search.md) explains the header, the request form and the three lookups.
 
 ## The language rule
 
-A file with a language goes only to a task in that language. A skill's `SKILL.md` holds the rules that are true in every language, and the text for one language sits beside it in a language file, such as `code-tdd/rust.md`.
+A file with a language goes only to a task in that language. A skill's `SKILL.md` holds the rules that are true in every language, and the text for one language sits beside it in a language file, such as `test-tdd/rust.md`.
 
-The search above named `rust`, so each item carries its `rust.md`. When an `open_when` item names a skill and no file, the search follows it with one item for each language file of that skill in the form's languages: `code-essentials` lists `code-ergonomics`, then its two Rust files `examples.md` and `rust.md`.
+The search above named `rust`, so each item carries its `rust.md`. When an `open_when` item names a skill and no file, the search follows it with one item for each language file of that skill in the form's languages: `code-essentials-kit` lists each atom it links to, then that atom's Rust files.
 
 The library holds language text for Rust and TypeScript only. A form with another language gets no language file and, when `writes_code` is true, one gap line for that language:
 
 ```console
 $ echo '{"requests":[{"id":"t2","facts":{"writes_code":true,"languages":["python"]},"activity":"build"}]}' \
     | super-skills call search
-{…,"items":[{"skill":"code-essentials",…},{"skill":"code-tdd",…}],…,"gaps":[{"need":"languages:python","reason":"no skill claims the language python"}],…}
+{…,"items":[{"skill":"code-essentials-kit",…},{"skill":"test-tdd",…}],…,"gaps":[{"need":"languages:python","reason":"no skill claims the language python"}],…}
 ```
 
 ## Serve your own skills
@@ -285,7 +288,7 @@ Then serve the folder with `--library`. Both `mcp` and `call` take the same thre
 
 ```console
 $ echo '{}' | super-skills call head --library my-skills
-{"protocol":"skills/2","library":"my-skills","version":"sha256:85448d31…","skills":30,"vocabulary":"2","engine":"super-skills/0.1.0 sqlite/3.54.1"}
+{"protocol":"skills/2","library":"my-skills","version":"sha256:85448d31…","skills":27,"vocabulary":"3","engine":"super-skills/0.1.0 sqlite/3.54.1"}
 ```
 
 The `library` of a skill is the base name of its folder. To serve the folder in a harness, add `"--library"` and the folder's absolute path to the `args` of the `super-skills` entry in the file that `init` wrote. Running `init` again replaces that entry whole and drops the option.
@@ -305,26 +308,24 @@ The same `version`, the same `engine` and the same request give the same bytes o
 - A `get` tool that answers the text of a skill: `ingest` covers it, and keeps the text out of the orchestrator's context.
 - Facts that the server reads from the repo: no shipped skill claims one. A form still takes `repo_has` and `repo_dependencies` from the caller.
 - A user-scope registration written by `init`: each harness has its own command for it, and `init` prints that command.
-- A keyword scorer that uses no statistics of the library: it must first be measured on the gate fixtures of super-rex, the labelled tasks with which super-rex measures its search.
+- A keyword scorer that uses no statistics of the library: it must first be measured on a set of labelled tasks.
 - Rules for Python, Go, C# and other languages: the owner of this project directs that text.
 - A placement function with a cap: it stays with each orchestrator. Every item carries `tier`, `placement` and `confirm` for it. `placement` is `full` (the whole `SKILL.md` goes into the worker's prompt) or `open-when` (the worker reads it only in its case).
-- Hosted libraries, follow and pin, `--listed`, `--name`, `last-version` and the rule table of super-rex: they are the work of an orchestrator, and `super-skills` serves the embedded library and local folders (`--library`). Rule D13 of [docs/design.md](docs/design.md) gives the same reason.
+- Hosted libraries, follow and pin, and a rule table: they are the work of an orchestrator, and `super-skills` serves the embedded library and local folders (`--library`). Rule D13 of [docs/design.md](docs/design.md) gives the same reason.
 - Publishing the crate: the owner publishes.
 
 ## For the library's maintainer
 
-These scripts are tools of the library's maintainer, who keeps the library true to its source in super-rex. A user of `super-skills` never needs them.
+This script is a tool of the library's maintainer. A user of `super-skills` never needs it.
 
-- `scripts/check-library-map.sh <super-rex path>` needs a checkout of super-rex on disk. It fails when a heading of an original skill file has no row in [docs/library-map.md](docs/library-map.md).
-- `scripts/check-spans.sh` needs only `bash`. It fails when a span `<skill>/<file>.md` in `library/` names no file and the map does not keep it.
-- `tests/fixtures/rex-0.18.0/record.sh` needs `rex` 0.18.0, the command of super-rex, and `jq` 1.7 on `PATH`. It records the answers of rex over a frozen copy of its library, which a test of this repo compares with the answers of `super-skills`.
+- `scripts/check-spans.sh` needs only `bash`. It fails when a span `<skill>/<file>.md` in `library/` names no file and [docs/library-map.md](docs/library-map.md) does not keep it.
 
 ## Documents
 
 - [docs/harnesses.md](docs/harnesses.md): the setup of each harness, with sources.
 - [docs/mcp.md](docs/mcp.md): the server, the four tools, the refusal codes and the store.
 - [docs/search.md](docs/search.md): the skill header, `check`, the request form and the order of an answer.
-- [docs/library-map.md](docs/library-map.md): how the skills of super-rex became this library.
+- [docs/library-map.md](docs/library-map.md): the skills of the library, by category and layer.
 - [docs/design.md](docs/design.md): the design contract.
 - [CHANGELOG.md](CHANGELOG.md): the changes of each version.
 

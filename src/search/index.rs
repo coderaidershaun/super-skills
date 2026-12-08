@@ -1,5 +1,5 @@
-//! What one search knows about each served skill and each of its files. The
-//! loader fills it from the library folders; the lookups only read it.
+//! Provides what one search knows about each served skill and each of its files, to support the lookups and the tools
+//! so that the loader fills it once from the library folders and every reader only reads it.
 
 use serde::Serialize;
 
@@ -201,24 +201,6 @@ impl SkillEntry {
             ..SkillEntry::default()
         }
     }
-
-    /// The `url` of the skill, with the category of its `metadata` when it has one.
-    #[must_use]
-    pub(crate) fn url(&self) -> String {
-        let category = self
-            .metadata
-            .as_ref()
-            .map(|metadata| metadata.category.as_str());
-        skill_url(&self.library, category, &self.name)
-    }
-}
-
-/// `skill://<library>/<category>/<skill>/SKILL.md`, or with no category
-/// segment for a skill with none. It is a label of the hierarchy that no tool
-/// takes as input.
-pub(super) fn skill_url(library: &str, category: Option<&str>, skill: &str) -> String {
-    let category = category.map_or_else(String::new, |category| format!("{category}/"));
-    format!("skill://{library}/{category}{skill}/{SKILL_FILE}")
 }
 
 impl SkillMetadata {

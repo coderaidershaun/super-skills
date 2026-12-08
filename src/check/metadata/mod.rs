@@ -1,5 +1,5 @@
-//! The rules for the `metadata` map of a skill header, which a skill library
-//! fills so that a search can find the skill (rules M1 to M13).
+//! Provides the rules for the `metadata` map of a skill header (M1 to M13 and M15), to support a skill library
+//! that fills the map so that a search can find each skill and every skill stays an atom or a molecule.
 
 mod fields;
 mod files;
@@ -16,6 +16,8 @@ use crate::library::Header;
 
 /// The skill that the rules read the map of.
 pub(super) struct SkillFolder<'a> {
+    /// The name of the skill folder.
+    pub(super) name: &'a str,
     /// Every file of the skill folder, relative to it, `SKILL.md` too.
     pub(super) files: Vec<PathBuf>,
     pub(super) known: &'a KnownSkills,

@@ -1,5 +1,5 @@
-//! The size limit that keeps an answer small: the token estimate of a page, and the steps that
-//! shorten a page over its budget before items move to the next page.
+//! Provides the size limit that keeps an answer small: the token estimate of a page and the steps that shorten a page
+//! over its budget, to support callers whose context is short so that items move to the next page before the budget breaks.
 
 use super::cursor::CursorKey;
 use crate::search::request::SearchRequest;
@@ -37,9 +37,9 @@ pub(crate) fn estimated_tokens(text: &str) -> usize {
 
 /// Shrink a page whose estimate is over the request's budget, one step at a
 /// time, until it fits: cut each `why` and gap reason to its head, then leave
-/// out hashes (unless the request keeps them), word counts and `placement`.
-/// `files` and `open_when` always stay. Then move the last items to the next
-/// page, down to one item, and mark a page still over as `over_budget`.
+/// out word counts and `placement`. Hashes, there only when the request keeps
+/// them, `files` and `open_when` always stay. Then move the last items to the
+/// next page, down to one item, and mark a page still over as `over_budget`.
 pub(crate) fn fit(
     result: &mut RequestResult,
     key: &CursorKey,
@@ -47,12 +47,7 @@ pub(crate) fn fit(
     request: &SearchRequest,
 ) {
     let budget = request.token_budget();
-    let mut steps: Vec<fn(&mut RequestResult)> = vec![cut_reasons];
-    if !request.keep_hashes {
-        steps.push(leave_out_hashes);
-    }
-    steps.push(leave_out_words);
-    steps.push(leave_out_placement);
+    let steps: [fn(&mut RequestResult); 3] = [cut_reasons, leave_out_words, leave_out_placement];
     set_cursor(result, key, offset);
     for step in steps {
         if fits(result, budget) {
@@ -88,15 +83,6 @@ fn cut_reasons(result: &mut RequestResult) {
     };
     result.items.iter_mut().for_each(|item| cut(&mut item.why));
     result.gaps.iter_mut().for_each(|gap| cut(&mut gap.reason));
-}
-
-fn leave_out_hashes(result: &mut RequestResult) {
-    for item in &mut result.items {
-        item.sha256 = None;
-        for file in &mut item.files {
-            file.sha256 = None;
-        }
-    }
 }
 
 fn leave_out_words(result: &mut RequestResult) {

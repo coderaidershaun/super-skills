@@ -1,5 +1,5 @@
-//! The tool `head`: the library's name, version and size, and on request its vocabulary, the
-//! name of each served skill, the folders left out and the skills of each category.
+//! Provides the tool `head`: the library's name, version and size, and on request its vocabulary, the names, the folders
+//! left out and a catalogue of each category, to support a caller that browses so that it can pick skills with no search.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -68,19 +68,25 @@ fn engine() -> String {
     )
 }
 
-/// Each category in name order with the name of each served skill that
-/// claims it, in name order. A skill with no `metadata` has no category, so
-/// only `names` lists it.
-fn tree<'a>(scan: &'a Scan) -> BTreeMap<&'a str, BTreeSet<&'a str>> {
-    let mut tree: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+/// Each category in name order with each served skill that claims it, in name order: its name,
+/// its layer and its card. A skill with no `metadata` has no category, so only `names` lists it.
+fn tree<'a>(scan: &'a Scan) -> BTreeMap<&'a str, Vec<Value>> {
+    let mut tree: BTreeMap<&'a str, BTreeMap<&'a str, Value>> = BTreeMap::new();
     for entry in scan.served() {
         if let Some(metadata) = &entry.metadata {
+            let card = json!({
+                "skill": entry.name,
+                "layer": scan.layers.layer(&entry.name),
+                "card": entry.card,
+            });
             tree.entry(metadata.category.as_str())
                 .or_default()
-                .insert(entry.name.as_str());
+                .insert(entry.name.as_str(), card);
         }
     }
-    tree
+    tree.into_iter()
+        .map(|(category, skills)| (category, skills.into_values().collect()))
+        .collect()
 }
 
 /// The name of each folder, sorted, each once: two served folders may both

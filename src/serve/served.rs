@@ -1,5 +1,5 @@
-//! The libraries that a door opens once and every tool reads again on each call: each tool gets
-//! its version, the entry of a name and the bytes of a file here, so no two tools can disagree.
+//! Provides the libraries that a door opens once and every tool reads again on each call, with the version, the entry of a
+//! name, near names for a wrong one and the bytes of a file, to support every tool so that no two tools can disagree.
 
 use std::collections::BTreeSet;
 use std::io;
@@ -133,7 +133,7 @@ impl Scan<'_> {
     /// # Errors
     /// The refusal `not_found` for a name that no served library holds.
     pub(super) fn entry(&self, name: &str) -> Result<&SkillEntry, ToolError> {
-        self.find(name).ok_or_else(|| not_found(&[name]))
+        self.find(name).ok_or_else(|| self.not_found(&[name]))
     }
 
     /// The same for each name, in the order asked; one refusal names every unknown name.
@@ -150,7 +150,7 @@ impl Scan<'_> {
             }
         }
         if !unknown.is_empty() {
-            return Err(not_found(&unknown));
+            return Err(self.not_found(&unknown));
         }
         Ok(entries)
     }
@@ -182,6 +182,26 @@ impl Scan<'_> {
         }
     }
 
+    /// The refusal `not_found` for `names`, each with the served names nearest to it.
+    fn not_found(&self, names: &[&str]) -> ToolError {
+        let served: Vec<&str> = self.served().map(|entry| entry.name.as_str()).collect();
+        let named: Vec<String> = names
+            .iter()
+            .map(|name| match near_names(name, &served).as_slice() {
+                [] => (*name).to_owned(),
+                near => format!("{name} (did you mean {}?)", near.join(" or ")),
+            })
+            .collect();
+        ToolError::new(
+            "not_found",
+            format!(
+                "no served library holds a skill named {}; `head` with include [\"names\"] lists \
+                 every skill",
+                named.join(", ")
+            ),
+        )
+    }
+
     fn find(&self, name: &str) -> Option<&SkillEntry> {
         self.served().find(|entry| entry.name == name)
     }
@@ -209,16 +229,65 @@ fn unreadable(error: &io::Error) -> ToolError {
     ToolError::new("unreadable", error.to_string())
 }
 
-fn not_found(names: &[&str]) -> ToolError {
-    ToolError::new(
-        "not_found",
-        format!("no served library holds a skill named {}", names.join(", ")),
-    )
+/// The most near names that a `not_found` refusal gives for one name.
+const MAX_NEAR_NAMES: usize = 3;
+
+/// The served names nearest to `name`, at most [`MAX_NEAR_NAMES`], sorted: those that hold it or
+/// that it holds, such as `code-tdd` for `tdd`; else those a few letters away, such as
+/// `code-tdd` for `code-tddd`.
+fn near_names<'a>(name: &str, served: &[&'a str]) -> Vec<&'a str> {
+    let mut near: Vec<&str> = served
+        .iter()
+        .copied()
+        .filter(|other| other.contains(name) || name.contains(*other))
+        .collect();
+    if near.is_empty() {
+        let most = name.chars().count() / 3 + 1;
+        let mut scored: Vec<(usize, &str)> = served
+            .iter()
+            .map(|other| (edit_distance(name, other), *other))
+            .filter(|(distance, _)| *distance <= most)
+            .collect();
+        scored.sort_unstable();
+        near = scored.into_iter().map(|(_, other)| other).collect();
+    } else {
+        near.sort_unstable();
+    }
+    near.truncate(MAX_NEAR_NAMES);
+    near
+}
+
+/// The fewest one-letter inserts, deletes and changes that turn `from` into `to`.
+fn edit_distance(from: &str, to: &str) -> usize {
+    let to: Vec<char> = to.chars().collect();
+    let mut row: Vec<usize> = (0..=to.len()).collect();
+    for (at, letter) in from.chars().enumerate() {
+        let mut diagonal = row[0];
+        row[0] = at + 1;
+        for (column, other) in to.iter().enumerate() {
+            let above = row[column + 1];
+            let change = diagonal + usize::from(letter != *other);
+            row[column + 1] = change.min(above + 1).min(row[column] + 1);
+            diagonal = above;
+        }
+    }
+    row[to.len()]
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn near_names_are_names_that_hold_the_name_or_a_few_letters_away() {
+        let served = ["code-tdd", "test-tdd", "code-errors", "diagram-mermaid"];
+
+        assert_eq!(near_names("tdd", &served), ["code-tdd", "test-tdd"]);
+        assert_eq!(near_names("code-errrors", &served), ["code-errors"]);
+        assert_eq!(near_names("mermaid", &served), ["diagram-mermaid"]);
+        assert!(near_names("spreadsheets", &served).is_empty());
+        assert_eq!(edit_distance("kitten", "sitting"), 3);
+    }
 
     #[test]
     fn a_scan_and_a_listing_name_the_same_version_and_the_same_skills() {

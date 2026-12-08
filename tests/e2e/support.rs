@@ -1,5 +1,5 @@
-//! What every end-to-end test shares: the built binary served with its embedded library, started
-//! through `super-skills-client` or the `call` door, always with a temp home folder.
+//! Provides what every end-to-end test shares, the built binary served with its embedded library through
+//! `super-skills-client` or the `call` door, to support the e2e tests so that each runs with a temp home folder.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -8,7 +8,6 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use super_skills_client::Server;
 use tempfile::TempDir;
 
@@ -16,9 +15,6 @@ pub const BINARY: &str = env!("CARGO_BIN_EXE_super-skills");
 
 /// The number of skills that the embedded library holds (D11).
 pub const SKILL_COUNT: usize = 32;
-
-/// The most files that one `ingest` call copies (D4).
-pub const MAX_INGEST_FILES: usize = 50;
 
 /// The library folder of this repo, which the binary embeds.
 pub fn library_folder() -> PathBuf {
@@ -76,13 +72,6 @@ pub fn call_door(home: &Path, tool: &str, arguments: &Value) -> Output {
         .expect("write the arguments");
     drop(stdin);
     child.wait_with_output().expect("run super-skills call")
-}
-
-pub fn sha256_hex(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
 }
 
 /// Every file below `folder` as a path from it with `/`, sorted. Hidden files, such as a
@@ -160,35 +149,18 @@ pub fn file_paths(detail: &Value) -> Vec<String> {
         .collect()
 }
 
-/// Copies every skill into a store under `root` in calls of at most 50 files, and answers `dir`.
+/// Copies every skill into a store under `root`, one call for each skill so that each answer of
+/// paths stays under the size limit, and answers `dir`.
 pub async fn ingest_every_skill(server: &Server, root: &Path) -> PathBuf {
     let names = skill_names(server).await;
     let details = describe_all(server, &names).await;
-    let mut batches: Vec<Vec<Value>> = vec![Vec::new()];
-    let mut batch_files = 0;
-    for (name, detail) in &details {
-        let file_count = file_paths(detail).len() + 1;
-        assert!(
-            file_count <= MAX_INGEST_FILES,
-            "{name} has {file_count} files"
-        );
-        if batch_files + file_count > MAX_INGEST_FILES {
-            batches.push(Vec::new());
-            batch_files = 0;
-        }
-        batches
-            .last_mut()
-            .expect("a batch")
-            .push(json!({ "skill": name }));
-        batch_files += file_count;
-    }
     let root = root.to_str().expect("a UTF-8 temp path");
     let mut dirs = BTreeSet::new();
     let mut answered = 0;
-    for items in batches {
+    for name in details.keys() {
+        let items = json!([{ "skill": name }]);
         let ingested = answer(server, "ingest", json!({ "root": root, "items": items })).await;
         let files = ingested["files"].as_array().expect("files");
-        assert!(files.len() <= MAX_INGEST_FILES);
         answered += files.len();
         dirs.insert(ingested["dir"].as_str().expect("a dir").to_owned());
     }

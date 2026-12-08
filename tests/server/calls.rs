@@ -1,5 +1,5 @@
-//! Tool calls through the `mcp` door: the bytes of the `call` door for each of the four tools, a
-//! refusal as one `{code, message}` text block marked as an error, and answers within size limits.
+//! Provides tests of tool calls through the `mcp` door, to support harnesses and scripts alike so that both doors give the
+//! same bytes, a refusal is one `{code, message}` text block marked as an error, and answers keep their size limits.
 
 use serde_json::{Value, json};
 use super_skills_client::ClientError;
@@ -8,11 +8,12 @@ use tempfile::TempDir;
 use crate::{call_door, start_server};
 
 const MAX_HEAD_BYTES: usize = 10_000;
-/// A budget that the page of `rust_build_form` is over, and 2.5 bytes for each of its tokens.
-const SMALL_BUDGET: usize = 2_000;
-const MAX_SMALL_BUDGET_FORM_BYTES: usize = 5_000;
+/// A budget that the page of `rust_build_form` is over, and 2.5 bytes for each of its tokens
+/// plus 100 for the `index_version` around the result, which the budget does not count.
+const SMALL_BUDGET: usize = 600;
+const MAX_SMALL_BUDGET_FORM_BYTES: usize = 1_600;
 
-/// One form that finds more skills of the frozen library than `SMALL_BUDGET` lets one page hold,
+/// One form that finds more skills of the fixture library than `SMALL_BUDGET` lets one page hold,
 /// so the size limit, not `limit`, ends its first page.
 fn rust_build_form() -> Value {
     json!({
@@ -44,10 +45,10 @@ async fn both_doors_give_the_same_bytes_for_the_same_arguments() {
             "search",
             json!({ "requests": [{ "id": "x", "colour": "red" }] }),
         ),
-        ("describe", json!({ "skills": ["rex-code-tdd"] })),
+        ("describe", json!({ "skills": ["srv-tdd"] })),
         (
             "ingest",
-            json!({ "root": project.path(), "items": [{ "skill": "rex-code-tdd" }] }),
+            json!({ "root": project.path(), "items": [{ "skill": "srv-tdd" }] }),
         ),
     ];
     let server = start_server().await;
