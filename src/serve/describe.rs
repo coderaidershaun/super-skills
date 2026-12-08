@@ -1,5 +1,5 @@
-//! The tool `describe`: the detail of named skills, read from the index of the served libraries,
-//! so a caller can weigh candidates before it ingests them. It never answers the text of a skill.
+//! Provides the tool `describe`, the detail, layer and links of named skills from the index of the served libraries,
+//! to support a caller that weighs candidates so that it can choose before it ingests them; it never answers a skill's text.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -7,7 +7,9 @@ use serde_json::Value;
 use super::served::{Scan, Served};
 use super::{MAX_ANSWER_BYTES, ToolError};
 use crate::library::ReadError;
-use crate::search::{Claims, FileEntry, FileRole, Kind, OpenWhen, Placement, Scope, SkillEntry};
+use crate::search::{
+    Claims, FileEntry, FileRole, Kind, Layer, OpenWhen, Placement, Scope, SkillEntry,
+};
 
 /// The arguments of a call, as they arrive.
 #[derive(Debug, Deserialize)]
@@ -48,6 +50,8 @@ struct SkillDetail<'a> {
     placement: Option<Placement>,
     #[serde(skip_serializing_if = "Option::is_none")]
     relations: Option<Relations<'a>>,
+    layer: Layer,
+    links: &'a [String],
     sha256: &'a str,
     words: usize,
     files: Vec<FileDetail<'a>>,
@@ -116,7 +120,7 @@ fn answer_bytes(answer: &Described) -> usize {
 }
 
 impl<'a> SkillDetail<'a> {
-    fn of(scan: &Scan, entry: &'a SkillEntry) -> Result<SkillDetail<'a>, ToolError> {
+    fn of(scan: &'a Scan, entry: &'a SkillEntry) -> Result<SkillDetail<'a>, ToolError> {
         let metadata = entry.metadata.as_ref();
         let category = metadata.map(|metadata| metadata.category.as_str());
         let files = entry
@@ -142,6 +146,8 @@ impl<'a> SkillDetail<'a> {
                 replaces: &metadata.replaces,
                 open_when: &metadata.open_when,
             }),
+            layer: scan.layers.layer(&entry.name),
+            links: scan.layers.links(&entry.name),
             sha256: &entry.sha256,
             words: entry.words,
             files,

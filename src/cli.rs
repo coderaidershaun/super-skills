@@ -1,4 +1,4 @@
-//! Provides the command line of four commands, parsed by clap, to support the one public function of the crate
+//! Provides the command line of six commands, parsed by clap, to support the one public function of the crate
 //! so that each command reaches the entry function of its job.
 
 use std::ffi::OsString;
@@ -37,6 +37,34 @@ enum Command {
         #[arg(long)]
         dry_run: bool,
     },
+    /// List every served skill: its name, its layer and a short description
+    List {
+        /// Layer of the skills to list: atom, molecule or organism; may be repeated. Left out: every layer
+        #[arg(long = "layer", value_name = "LAYER", value_parser = PossibleValuesParser::new(crate::serve::layer_names()))]
+        layers: Vec<String>,
+        #[command(flatten)]
+        libraries: LibraryArgs,
+    },
+    /// Copy whole skills into the skills folder of each harness, so the harness lists them as its own
+    Add {
+        /// Names of the skills, as `list` prints them
+        #[arg(required = true, value_name = "SKILL")]
+        skills: Vec<String>,
+        /// Harness whose skills folder gets the skills; may be repeated. Left out: .claude/skills and .agents/skills
+        #[arg(long = "for", value_name = "HARNESS", value_parser = PossibleValuesParser::new(crate::init::harness_names()))]
+        harnesses: Vec<String>,
+        /// Replace a skill folder that holds other files
+        #[arg(long)]
+        force: bool,
+        /// Write nothing; name each skill folder
+        #[arg(long)]
+        dry_run: bool,
+        /// Add too each skill that the named skills link to, and each skill that those link to
+        #[arg(long)]
+        with_links: bool,
+        #[command(flatten)]
+        libraries: LibraryArgs,
+    },
     /// Check a folder of skills
     Check {
         /// Folder of skill folders
@@ -45,24 +73,39 @@ enum Command {
 }
 
 #[derive(Args)]
-struct ServeArgs {
+struct LibraryArgs {
     /// Folder of skill folders; may be repeated, the earlier one wins
     #[arg(long = "library", value_name = "FOLDER")]
     libraries: Vec<PathBuf>,
     /// Leave the embedded library out
     #[arg(long)]
     only: bool,
+}
+
+#[derive(Args)]
+struct ServeArgs {
+    #[command(flatten)]
+    libraries: LibraryArgs,
     /// Where `ingest` writes, relative to the root of each call
     #[arg(long, value_name = "DIR")]
     store: Option<PathBuf>,
 }
 
-impl From<ServeArgs> for ServeOptions {
-    fn from(args: ServeArgs) -> Self {
+impl From<LibraryArgs> for ServeOptions {
+    fn from(args: LibraryArgs) -> Self {
         ServeOptions {
             libraries: args.libraries,
             only_given_libraries: args.only,
+            store: None,
+        }
+    }
+}
+
+impl From<ServeArgs> for ServeOptions {
+    fn from(args: ServeArgs) -> Self {
+        ServeOptions {
             store: args.store,
+            ..args.libraries.into()
         }
     }
 }
@@ -81,6 +124,19 @@ pub fn run(args: impl IntoIterator<Item = OsString>) -> ExitCode {
                 InitMode::Write
             };
             crate::init::run(harness.as_deref(), mode)
+        }
+        Command::List { layers, libraries } => crate::serve::list(&layers, &libraries.into()),
+        Command::Add {
+            skills,
+            harnesses,
+            force,
+            dry_run,
+            with_links,
+            libraries,
+        } => {
+            let folders = crate::init::skills_folders(&harnesses);
+            let options = libraries.into();
+            crate::serve::add(&skills, &folders, force, dry_run, with_links, &options)
         }
         Command::Check { folder } => crate::check::run(&folder),
     }

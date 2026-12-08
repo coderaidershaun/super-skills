@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use super::{ServeOptions, ToolError};
 use crate::library::{Embedded, Libraries, LibraryError, ReadError, library_version};
-use crate::search::{self, Index, IndexVersion, SearchError, SearchRequest, SkillEntry};
+use crate::search::{self, Index, IndexVersion, Layers, SearchError, SearchRequest, SkillEntry};
 use crate::vocabulary::embedded_version;
 
 /// The libraries that every tool reads, opened once from the options of a door.
@@ -34,6 +34,8 @@ pub(super) enum OpenError {
 pub(super) struct Scan<'a> {
     index: Index,
     pub(super) version: IndexVersion,
+    /// The links and the layer of each served skill of `index`.
+    pub(super) layers: Layers,
     libraries: &'a Libraries,
 }
 
@@ -79,9 +81,11 @@ impl Served {
     pub(super) fn scan(&self) -> Result<Scan<'_>, ToolError> {
         let index = Index::load(&self.libraries)?;
         let version = IndexVersion::of(&index, Some(&embedded_version()));
+        let layers = Layers::of(&index);
         Ok(Scan {
             index,
             version,
+            layers,
             libraries: &self.libraries,
         })
     }
