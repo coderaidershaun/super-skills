@@ -1,5 +1,5 @@
-//! Tests of the server through `super-skills-client`: each starts the built binary over a fixture
-//! library with `--only`, as an end user's harness does; a few also run the `call` door or raw stdio.
+//! Provides the tests of the server through `super-skills-client` over a fixture library with `--only`, as a harness starts it,
+//! to support every tool so that a few tests also run the `call` door or raw stdio.
 
 mod calls;
 mod describe;
@@ -164,16 +164,21 @@ fn sha256_of(path: &Path) -> String {
         .collect()
 }
 
-/// Each `{skill, file, sha256}` of an `ingest` answer holds the bytes of `library` and is on
-/// disk under `dir` with that sha256.
+/// Each `{skill, file, path}` of an `ingest` answer names by `path`, which is `dir`, `skill` and
+/// `file` joined, a file on disk with the bytes of `library`; and its `sha256`, when the call
+/// asked for hashes, is the hash of those bytes.
 fn assert_files_match(answer: &Value, library: &Path) {
     let dir = PathBuf::from(answer["dir"].as_str().expect("a dir"));
     for file in answer["files"].as_array().expect("`files` is a list") {
         let skill = file["skill"].as_str().expect("a skill");
-        let path = file["file"].as_str().expect("a file");
-        let sha256 = file["sha256"].as_str().expect("a sha256");
-        assert_eq!(sha256_of(&dir.join(skill).join(path)), sha256, "{file}");
-        let source = library.join(skill).join(path);
-        assert_eq!(sha256_of(&source), sha256, "{file}");
+        let name = file["file"].as_str().expect("a file");
+        let path = PathBuf::from(file["path"].as_str().expect("a path"));
+        assert!(path.is_absolute(), "{file}");
+        assert_eq!(path, dir.join(skill).join(name), "{file}");
+        let source = library.join(skill).join(name);
+        assert_eq!(sha256_of(&path), sha256_of(&source), "{file}");
+        if let Some(sha256) = file.get("sha256") {
+            assert_eq!(sha256, &json!(sha256_of(&source)), "{file}");
+        }
     }
 }

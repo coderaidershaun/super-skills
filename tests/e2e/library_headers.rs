@@ -1,5 +1,5 @@
-//! The library's own headers: `check` finds nothing in `library/`, every skill has a `metadata`
-//! map that a search reads, and every instruction to open another skill is declared in `open_when`.
+//! Provides tests of the library's own headers, to support a search that reads only headers so that `check` finds nothing in
+//! `library/`, every skill has a `metadata` map, and every instruction to open another skill is declared in `open_when`.
 
 use std::collections::BTreeMap;
 use std::fs;

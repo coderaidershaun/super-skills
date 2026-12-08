@@ -33,8 +33,10 @@ async fn head_answers_every_skill_and_the_tree_lists_each_under_its_category() {
     );
     let mut placed: BTreeMap<String, String> = BTreeMap::new();
     for (category, skills) in head["tree"].as_object().expect("`tree` is an object") {
-        for skill in skills.as_array().expect("a list of skills") {
-            let skill = skill.as_str().expect("a skill name").to_owned();
+        for entry in skills.as_array().expect("a list of skills") {
+            let skill = entry["skill"].as_str().expect("a skill name").to_owned();
+            assert_eq!(entry["layer"], details[&skill]["layer"], "{skill}");
+            assert!(entry["card"].is_string(), "{entry}");
             let earlier = placed.insert(skill.clone(), category.clone());
             assert_eq!(earlier, None, "{skill} is in the tree twice");
         }

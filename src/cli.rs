@@ -18,13 +18,23 @@ struct Cli {
     command: Command,
 }
 
+/// The end of `call --help`: the tools, and where their arguments go.
+const CALL_EXAMPLES: &str = "\
+Tools: head, search, describe, ingest. The JSON arguments go on stdin, never on the command line:
+  echo '{\"include\":[\"tree\"]}' | super-skills call head
+  echo '{\"requests\":[{\"id\":\"t\",\"needs\":[\"error messages\"]}]}' | super-skills call search
+  echo '{\"skills\":[\"<skill>\"]}' | super-skills call describe
+  echo '{\"root\":\"/abs/project\",\"items\":[{\"skill\":\"<skill>\"}]}' | super-skills call ingest
+The `tools/list` of `super-skills mcp` gives the schema of each tool.";
+
 #[derive(Subcommand)]
 enum Command {
     /// Serve the tools over MCP on stdio
     Mcp(ServeArgs),
     /// Run one tool: JSON arguments on stdin, one JSON line on stdout
+    #[command(after_help = CALL_EXAMPLES)]
     Call {
-        /// Name of the tool
+        /// Name of the tool: head, search, describe or ingest
         tool: String,
         #[command(flatten)]
         serve: ServeArgs,

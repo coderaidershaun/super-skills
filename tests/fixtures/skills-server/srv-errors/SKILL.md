@@ -16,9 +16,11 @@ metadata:
   files:
     - { path: rust.md, role: language, language: rust }
     - { path: go.md, role: language, language: go }
+    - { path: python.md, role: language, language: python }
+    - { path: ts.md, role: language, language: ts }
 ---
 # Errors
 
 Each error says what failed, why, and what to do next. Retry only what can pass on a retry.
 
-Rust: read `rust.md`. Go: read `go.md`.
+Rust: read `rust.md`. Go: read `go.md`. Python: read `python.md`. TypeScript: read `ts.md`.

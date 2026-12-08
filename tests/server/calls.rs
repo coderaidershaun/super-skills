@@ -1,5 +1,5 @@
-//! Tool calls through the `mcp` door: the bytes of the `call` door for each of the four tools, a
-//! refusal as one `{code, message}` text block marked as an error, and answers within size limits.
+//! Provides tests of tool calls through the `mcp` door, to support harnesses and scripts alike so that both doors give the
+//! same bytes, a refusal is one `{code, message}` text block marked as an error, and answers keep their size limits.
 
 use serde_json::{Value, json};
 use super_skills_client::ClientError;

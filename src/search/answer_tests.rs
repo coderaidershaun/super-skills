@@ -1,5 +1,5 @@
-//! The answer of a search on hand-built indexes and on the fixture library: keyword results never
-//! reorder what rules and claims found, and a page keeps to its token budget.
+//! Provides tests of the answer of a search on hand-built indexes and on the fixture library, to support the order of trust
+//! so that keyword results never reorder what rules and claims found and a page keeps to its token budget.
 
 use std::path::{Path, PathBuf};
 
@@ -179,7 +179,7 @@ fn a_skill_that_lookup_c_finds_never_pulls_a_declared_skill_forward() {
 }
 
 /// A budget that the full page of ten items is over, so the page must be shortened to fit.
-const BUDGET_OF_TEN: usize = 2000;
+const BUDGET_OF_TEN: usize = 1650;
 /// The fields that the size limit may leave out. `files` and `open_when` are
 /// never among them.
 const OPTIONAL_FIELDS: [&str; 3] = ["placement", "sha256", "words"];

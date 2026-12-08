@@ -1,5 +1,5 @@
-//! The size of a search result: the token budget of a page, the steps that shorten a page over
-//! it, the items that move to the next page, and the field that says a page is still over it.
+//! Provides tests of the size of a search result, the token budget of a page and the steps that shorten a page over it,
+//! to support callers with short context so that items move to the next page and an over page says so.
 
 use serde_json::{Value, json};
 
@@ -50,14 +50,9 @@ fn items(result: &Value) -> &[Value] {
     result["items"].as_array().expect("items")
 }
 
-/// The estimate of a result as the size limit counts it: the `url` of each
-/// item is added after the limit, so it is left out of the count.
+/// The estimate of a result as the size limit counts it: every field of every item.
 fn tokens(result: &Value) -> usize {
-    let mut counted = result.clone();
-    for item in counted["items"].as_array_mut().into_iter().flatten() {
-        item.as_object_mut().expect("an item").remove("url");
-    }
-    estimated_tokens(&counted.to_string())
+    estimated_tokens(&result.to_string())
 }
 
 /// Every item of every page at `budget`, walking the cursor.
@@ -172,24 +167,17 @@ fn a_page_over_budget_cuts_each_reason_to_its_head() {
 }
 
 #[test]
-fn keep_hashes_holds_every_hash_whatever_the_size() {
+fn a_hash_is_there_only_when_asked_and_then_whatever_the_size() {
     let form = json!({ "id": "H", "facts": { "writes_code": true, "languages": ["rust"],
                        "latency_scale": "ns_us" }, "must_have": ["latency"],
                        "needs": ["measure a hot path first"] });
-    let shortened = result(
-        &[main_library()],
-        &json!({ "requests": [form], "token_budget": 700 }),
-    );
+    let plain = result(&[main_library()], &json!({ "requests": [form] }));
     let kept = result(
         &[main_library()],
         &json!({ "requests": [form], "token_budget": 700, "keep_hashes": true }),
     );
 
-    assert!(
-        items(&shortened)
-            .iter()
-            .all(|item| item["sha256"].is_null())
-    );
+    assert!(!plain.to_string().contains("sha256"), "{plain}");
     assert!(!items(&kept).is_empty());
     for item in items(&kept) {
         assert!(item["sha256"].is_string(), "{item}");
@@ -197,57 +185,32 @@ fn keep_hashes_holds_every_hash_whatever_the_size() {
             assert!(file["sha256"].is_string(), "{file}");
         }
     }
-    let latency = items(&kept)
-        .iter()
-        .find(|item| item["skill"] == "fx-latency")
-        .expect("fx-latency is on the page");
-    assert!(!latency["files"].as_array().expect("files").is_empty());
 }
 
-/// The `url` of each item is added after the size limit, so a page holds the
-/// same items, cut in the same steps, as it did before items had a `url`.
+/// Each item says where its entry file is under the `dir` of `ingest`, its layer and the skills
+/// it links to, at any budget, so a caller can ingest a hit and its links with no other call.
 #[test]
-fn each_item_has_a_url_that_changes_no_page() {
+fn each_item_has_its_path_layer_and_links_at_any_budget() {
     let release_notes = json!({ "id": "T2", "needs": ["write release notes for a new version"] });
-    // Budget, then the skills of the page of `rust_loop`, and whether they keep their hashes.
-    let pages: [(u64, &[&str], bool); 4] = [
-        (300, &["fx-coding-rules"], false),
-        (500, &["fx-coding-rules"], false),
-        (
-            600,
-            &["fx-coding-rules", "fx-latency", "fx-test-first"],
-            false,
-        ),
-        (
-            1000,
-            &["fx-coding-rules", "fx-latency", "fx-test-first"],
-            true,
-        ),
-    ];
-    for (budget, page, has_hashes) in pages {
+    for budget in [300, 600, 1000] {
         let arguments = json!({ "requests": [rust_loop(), release_notes], "token_budget": budget });
         let output = run_search(&[main_library()], &arguments.to_string());
         assert_eq!(output.status.code(), Some(0), "{budget}");
         let answer: Value = serde_json::from_slice(&output.stdout).expect("JSON");
-        let first = &answer["results"][0];
 
-        assert_eq!(skills(first), page, "{budget}");
-        assert_eq!(first["more"], 3 - page.len(), "{budget}");
-        for item in first["items"].as_array().expect("items") {
-            let skill = item["skill"].as_str().expect("skill");
-            let category = item["category"].as_str().expect("category");
-            assert_eq!(item["sha256"].is_string(), has_hashes, "{budget} {skill}");
-            assert_eq!(
-                item["url"],
-                format!("skill://skills-search/{category}/{skill}/SKILL.md")
-            );
+        for result in answer["results"].as_array().expect("results") {
+            for item in items(result) {
+                let skill = item["skill"].as_str().expect("skill");
+                assert_eq!(item["path"], format!("{skill}/SKILL.md"), "{budget}");
+                assert!(item["links"].is_array(), "{item}");
+                let layer = item["layer"].as_str().expect("a layer");
+                let expected = if skill == "fx-coding-rules" || skill == "fx-design-sketch" {
+                    "molecule"
+                } else {
+                    "atom"
+                };
+                assert_eq!(layer, expected, "{skill}");
+            }
         }
-        let notes = &answer["results"][1]["items"][0];
-        assert_eq!(notes["skill"], "fx-release-notes");
-        assert!(notes.get("category").is_none());
-        assert_eq!(
-            notes["url"],
-            "skill://skills-search/fx-release-notes/SKILL.md"
-        );
     }
 }

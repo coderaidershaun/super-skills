@@ -98,7 +98,7 @@ async fn a_link_in_the_store_that_points_out_of_it_is_not_followed() {
 }
 
 #[tokio::test]
-async fn two_servers_at_once_copy_fifty_files_within_the_size_limit_each_with_its_sha256() {
+async fn two_servers_at_once_copy_fifty_files_within_the_size_limit() {
     let libraries = TempDir::new().expect("a temp library folder");
     let library = many_files_library(libraries.path(), 50);
     let (first, second) = tokio::join!(start_server_over(&library), start_server_over(&library));

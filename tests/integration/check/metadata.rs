@@ -1,5 +1,5 @@
-//! `super-skills check` on the `metadata` map of a skill header: a correct map passes, and each
-//! broken field gives the finding of its own rule.
+//! Provides tests of `super-skills check` on the `metadata` map of a skill header, to support authors of skills
+//! so that a correct map passes and each broken field gives the finding of its own rule.
 
 use std::fs;
 use std::path::PathBuf;

@@ -80,13 +80,22 @@ fn head_answers_protocol_skills_2_and_the_engine_that_answers() {
 }
 
 #[test]
-fn head_with_tree_names_the_skills_of_each_category_and_leaves_out_a_skill_with_none() {
+fn head_with_tree_lists_the_skills_of_each_category_and_leaves_out_a_skill_with_none() {
     let library = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/skills-search");
     let (is_error, head) = Door::over(&[&library]).call("head", &json!({ "include": ["tree"] }));
 
     assert!(!is_error, "{head}");
+    let tree = head["tree"].as_object().expect("the tree is a map");
+    let names: serde_json::Map<String, Value> = tree
+        .iter()
+        .map(|(category, skills)| {
+            let skills = skills.as_array().expect("a list of skills");
+            let names = skills.iter().map(|skill| skill["skill"].clone()).collect();
+            (category.clone(), Value::Array(names))
+        })
+        .collect();
     assert_eq!(
-        head["tree"],
+        Value::Object(names),
         json!({
             "coding-standards": ["fx-coding-rules", "fx-failure-policy", "fx-gap-ts", "fx-ts-errors"],
             "design": ["fx-design-sketch", "fx-validation-plan"],
@@ -96,6 +105,11 @@ fn head_with_tree_names_the_skills_of_each_category_and_leaves_out_a_skill_with_
         })
     );
     assert_eq!(head["skills"], 15, "fx-release-notes has no category");
+    assert_eq!(
+        tree["design"][0],
+        json!({ "skill": "fx-design-sketch", "layer": "molecule",
+                "card": "Design sketch before code, with boxes, arrows and one named pattern." })
+    );
 }
 
 #[test]

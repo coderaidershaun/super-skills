@@ -1,4 +1,5 @@
-//! Two libraries in priority order: a skill name in the first hides the whole skill in the second.
+//! Provides a test of two libraries in priority order, to support a person's library beside the embedded one
+//! so that a skill name in the first hides the whole skill in the second.
 
 use std::fs;
 

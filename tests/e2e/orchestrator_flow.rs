@@ -1,5 +1,5 @@
-//! The flow of an orchestrator over the embedded library: `search`, `describe` of the names found,
-//! `ingest` of the chosen files into a temp project, then each file read from `dir`.
+//! Provides the flow of an orchestrator over the embedded library, `search`, `describe` of the names found, `ingest` of the
+//! chosen files, then each file read at its answered `path`, to support orchestrators so that the paths they hand on hold the library's bytes.
 
 use std::collections::HashSet;
 use std::fs;
@@ -7,10 +7,10 @@ use std::path::PathBuf;
 
 use serde_json::{Value, json};
 
-use crate::support::{answer, library_folder, sha256_hex, start_server, temp_home};
+use crate::support::{answer, library_folder, start_server, temp_home};
 
 #[tokio::test]
-async fn search_describe_ingest_then_read_gives_each_file_with_its_answered_sha256() {
+async fn search_describe_ingest_then_read_gives_each_file_at_its_answered_path() {
     let home = temp_home();
     let project = tempfile::tempdir().expect("make a temp project");
     let server = start_server(home.path(), &[]).await;
@@ -22,7 +22,12 @@ async fn search_describe_ingest_then_read_gives_each_file_with_its_answered_sha2
         "artefacts": ["integration-test"],
         "needs": ["retry a network call that times out"]
     });
-    let found = answer(&server, "search", json!({ "requests": [form] })).await;
+    let found = answer(
+        &server,
+        "search",
+        json!({ "requests": [form], "keep_hashes": true }),
+    )
+    .await;
     let version = found["index_version"].clone();
     let items = found["results"][0]["items"]
         .as_array()
@@ -31,7 +36,12 @@ async fn search_describe_ingest_then_read_gives_each_file_with_its_answered_sha2
     assert!(!items.is_empty(), "the search found nothing: {found}");
     let names: Vec<Value> = items.iter().map(|item| item["skill"].clone()).collect();
 
-    let described = answer(&server, "describe", json!({ "skills": names })).await;
+    let described = answer(
+        &server,
+        "describe",
+        json!({ "skills": names, "keep_hashes": true }),
+    )
+    .await;
     assert_eq!(described["version"], version);
     assert_eq!(described["more"], json!([]), "{described}");
     let details = described["skills"].as_array().expect("skills");
@@ -41,13 +51,13 @@ async fn search_describe_ingest_then_read_gives_each_file_with_its_answered_sha2
             item["skill"], detail["skill"],
             "describe answers in the order asked"
         );
-        assert_eq!(item["url"], detail["url"]);
-        if let Some(sha256) = item.get("sha256") {
-            assert_eq!(
-                sha256, &detail["sha256"],
-                "search and describe agree on SKILL.md"
-            );
+        for field in ["path", "layer", "links"] {
+            assert_eq!(item[field], detail[field], "{field}");
         }
+        assert_eq!(
+            item["sha256"], detail["sha256"],
+            "search and describe agree on SKILL.md"
+        );
         chosen.push(json!({ "skill": item["skill"], "file": "SKILL.md" }));
         for file in item["files"].as_array().into_iter().flatten() {
             chosen.push(json!({ "skill": item["skill"], "file": file["path"] }));
@@ -93,9 +103,10 @@ async fn search_describe_ingest_then_read_gives_each_file_with_its_answered_sha2
             file["skill"].as_str().unwrap(),
             file["file"].as_str().unwrap()
         );
-        let bytes = fs::read(dir.join(&relative))
-            .unwrap_or_else(|error| panic!("read {relative} from dir: {error}"));
-        assert_eq!(sha256_hex(&bytes), file["sha256"], "{relative}");
+        let path = PathBuf::from(file["path"].as_str().expect("a path"));
+        assert_eq!(path, dir.join(&relative), "{relative}");
+        let bytes =
+            fs::read(&path).unwrap_or_else(|error| panic!("read {relative} at its path: {error}"));
         let library_bytes = fs::read(library_folder().join(&relative)).expect("the library file");
         assert!(
             bytes == library_bytes,

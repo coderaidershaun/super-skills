@@ -13,9 +13,6 @@ use crate::{
     library_version, many_files_library, refused, start_server, start_server_over, version_folder,
 };
 
-/// The most files that one `ingest` call copies.
-const MAX_INGEST_FILES: usize = 50;
-
 /// `super-skills mcp` over the fixture library, writing to `store` under the root of each call.
 async fn start_server_with_store(store: &Path) -> Server {
     let mut arguments = door_arguments(&["mcp"]);
@@ -51,9 +48,30 @@ async fn one_whole_skill_lands_under_the_version_folder_with_a_gitignore() {
         Some(6),
         "{answer}"
     );
+    assert!(
+        !answer.to_string().contains("sha256\":"),
+        "a hash only when asked: {answer}"
+    );
     assert_files_match(&answer, &fixture_library());
     let gitignore = fs::read_to_string(root.join(STORE).join(".gitignore")).expect("a .gitignore");
     assert_eq!(gitignore, "*\n");
+}
+
+#[tokio::test]
+async fn keep_hashes_adds_the_sha256_of_each_file() {
+    let project = TempDir::new().expect("a temp project");
+    let server = start_server().await;
+    let hashed = ingested(
+        &server,
+        json!({ "root": project.path(), "items": [{ "skill": "srv-tdd" }], "keep_hashes": true }),
+    )
+    .await;
+    server.stop().await.expect("stop");
+
+    for file in hashed["files"].as_array().expect("files") {
+        assert!(file["sha256"].is_string(), "{file}");
+    }
+    assert_files_match(&hashed, &fixture_library());
 }
 
 #[tokio::test]
@@ -104,10 +122,10 @@ async fn bad_arguments_are_refused_and_write_nothing() {
 }
 
 #[tokio::test]
-async fn more_files_than_one_call_takes_are_refused_with_a_hint_to_split() {
+async fn more_files_than_one_answer_holds_are_refused_with_how_many_fit() {
     let project = TempDir::new().expect("a temp project");
     let libraries = TempDir::new().expect("a temp library folder");
-    let library = many_files_library(libraries.path(), MAX_INGEST_FILES + 1);
+    let library = many_files_library(libraries.path(), 100);
     let server = start_server_over(&library).await;
     let refusal = refused(
         &server,
@@ -117,13 +135,43 @@ async fn more_files_than_one_call_takes_are_refused_with_a_hint_to_split() {
     server.stop().await.expect("stop");
 
     assert_eq!(refusal["code"], "bad_arguments", "{refusal}");
+    let message = refusal["message"].as_str().expect("a message");
     assert!(
-        refusal["message"]
-            .as_str()
-            .is_some_and(|message| message.contains("split")),
-        "{refusal}"
+        message.contains("split the items into calls of at most"),
+        "{message}"
     );
+    assert!(message.contains("`languages`"), "{message}");
     assert_eq!(files_below(project.path()), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn languages_copies_the_files_of_those_languages_and_every_file_of_none() {
+    let project = TempDir::new().expect("a temp project");
+    let root = project.path();
+    let server = start_server().await;
+    let answer = ingested(
+        &server,
+        json!({ "root": root, "items": [{ "skill": "srv-errors", "languages": ["go", "ts"] }] }),
+    )
+    .await;
+    let refusal = refused(
+        &server,
+        json!({ "root": root, "items": [
+            { "skill": "srv-errors", "file": "go.md", "languages": ["go"] }
+        ] }),
+    )
+    .await;
+    server.stop().await.expect("stop");
+
+    let files: Vec<&str> = answer["files"]
+        .as_array()
+        .expect("files")
+        .iter()
+        .map(|file| file["file"].as_str().expect("a file"))
+        .collect();
+    assert_eq!(files, ["SKILL.md", "go.md", "ts.md"], "{answer}");
+    assert_files_match(&answer, &fixture_library());
+    assert_eq!(refusal["code"], "bad_arguments", "{refusal}");
 }
 
 #[tokio::test]
