@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 - 2026-12-08
+
+- `agent-orchestration-kit` no longer holds the pattern Planner-executor: no reason in `## Reasons to change from freehand` selected it, and the skill already forbids cheap implementers for hard code, so nothing could pick it. The patterns after it are numbered one lower. The library `version` changes.
+
 ## 0.3.0 - 2026-12-08
 
 - `add` and `init` no longer stop with a panic when the reader of their stdout has gone, as in `super-skills add a b c | head -1`: every skill and every file is still written, and the exit code is 0. Before, the run ended at the first line that stdout did not take and left the rest unwritten.

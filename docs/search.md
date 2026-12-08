@@ -246,7 +246,7 @@ The `library` of an item is `super-skills` for the embedded library and the base
 
 ```console
 $ echo '{}' | super-skills call head --only --library skills
-{"protocol":"skills/2","library":"skills","version":"sha256:2443dfa5d6cccb61bd2e62ccf8a5bd510957aafe5e2a1b42db9516dd3c47da14","skills":2,"vocabulary":"3","engine":"super-skills/0.3.0 sqlite/3.54.1"}
+{"protocol":"skills/2","library":"skills","version":"sha256:2443dfa5d6cccb61bd2e62ccf8a5bd510957aafe5e2a1b42db9516dd3c47da14","skills":2,"vocabulary":"3","engine":"super-skills/0.4.0 sqlite/3.54.1"}
 ```
 
 | Tool | Takes | Answers |
