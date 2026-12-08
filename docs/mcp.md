@@ -1,6 +1,6 @@
 # The super-skills MCP server
 
-`super-skills mcp` is one MCP server on stdio with four tools. An orchestrator uses them in this order. It calls `search` with one request form for each task: a JSON object that describes the task with facts, terms of the vocabulary and a few needs in its own words. The section on `search` below explains both. It calls `describe` for the detail of the candidates. It calls `ingest` to copy the chosen skills into a store folder of the project, and `ingest` answers that folder as `dir`. Then the orchestrator hands each worker the paths of its files under `dir`.
+`super-skills mcp` is one MCP server on stdio with four tools. An orchestrator uses them in this order. It calls `search` with one request form for each task: a JSON object that describes the task with facts, terms of the vocabulary and a few needs in its own words. The section on `search` below explains both. Each item of the answer already gives the skill's card, `layer`, `links` and `path`, so `describe`, which gives the full detail of named skills, is optional. It calls `ingest` to copy the chosen skills into a store folder of the project, and `ingest` answers the absolute `path` of each file. Then the orchestrator hands each worker the paths of its files.
 
 An agent harness is the program that runs a model with tools, such as Claude Code, Codex, Antigravity or Cursor. No harness scans the store, so no harness lists these files as its own skills. An agent reads a skill file only when an orchestrator gives it the path.
 
@@ -20,9 +20,13 @@ super-skills mcp [--library <folder>]... [--only] [--store <dir>]
 
 The server speaks MCP over stdin and stdout and exits 0 when its stdin closes. Wrong use of the command, such as `--only` with no `--library` or a library folder that does not exist, exits 2 with an `error:` line on stderr.
 
-`super-skills init [claude|codex|agy|cursor]` writes the project registration of one harness, with the right `--store`, or of all four when no harness is named. `super-skills call <tool>` runs one tool with no MCP client: it reads the JSON arguments on stdin and prints the same bytes that the server answers, as one line. It exits 0 with an answer and 1 with a refusal.
+`super-skills init [claude|codex|agy|cursor]` writes the project registration of one harness, with the right `--store`, or of all four when no harness is named. `super-skills call <tool>` runs one tool with no MCP client: it reads the JSON arguments on stdin, never on the command line, and prints the same bytes that the server answers, as one line. It exits 0 with an answer and 1 with a refusal. `super-skills call --help` names the four tools with an example of each:
 
-The server offers tools only. Its `instructions` tell a model the order above in a few sentences.
+```console
+echo '{"requests":[{"id":"t","needs":["error messages"]}]}' | super-skills call search
+```
+
+The server offers tools only. Its `instructions` tell a model the order above, the smallest `search`, what the tiers mean and how to follow a link.
 
 ## Rules for every tool
 
@@ -30,14 +34,15 @@ The server offers tools only. Its `instructions` tell a model the order above in
 - A refusal is a result with `isError: true` and the one text block `{"code": "...", "message": "..."}`. A program branches on `code`. The `message` is for a person. A bad argument is a refusal too, not an MCP error. Two calls get an MCP error before any tool runs: a tool name that `tools/list` does not hold (`-32602`), and `arguments` that is not a JSON object, which MCP does not allow.
 - The folders are read again on each call, so a changed file shows at once.
 - The annotations let a headless run call each tool with no approval. `head`, `search` and `describe` have `readOnlyHint: true`, `idempotentHint: true` and `openWorldHint: false` (closed world: they touch nothing outside the server). `ingest` has `readOnlyHint: false`, `destructiveHint: false`, `idempotentHint: true` and `openWorldHint: false`.
-- Sizes: `tools/list` is at most 6,000 bytes. `ingest` answers at most 10,000 bytes. `head` does not bound its answer; over the embedded library, with every part of `include`, it answers about 7,400 bytes. `describe` answers at most 10,000 bytes, except one skill whose detail alone is larger; see `describe` below. The result of one `search` form is at most 2.5 bytes for each token of its `token_budget`, which is 5,000 bytes at the default budget of 2,000 tokens for a page of 10. Two things are not counted in that bound: the `url` of each item, and a page marked `over_budget`, which is over it.
+- Sizes: `tools/list` is at most 6,000 bytes. `ingest` answers at most 10,000 bytes. `head` does not bound its answer; over the embedded library, with every part of `include`, it answers about 13,500 bytes, and `tree` alone about 7,000. `describe` answers at most 10,000 bytes, except one skill whose detail alone is larger; see `describe` below. The result of one `search` form is at most 2.5 bytes for each token of its `token_budget`, unless the page is marked `over_budget`.
+- Hashes: no answer holds a sha256 unless the call sets `keep_hashes: true`. The folder of the store is named for the library version, which already pins the bytes of every file.
 
-Some harnesses move a tool result over 10,240 bytes to a file and give the model only its path. One `search` form at the default budget can pass that size, because the bound above is 25,000 bytes for each form before the `url` of each of its items: the default budget, 1000 tokens for each item of `limit`, is set so that a page holds every item with all its fields. On such a harness, lower `limit` or `token_budget`, and send one form in each `search` call.
+Some harnesses move a tool result over 10,240 bytes to a file and give the model only its path. One `search` form at the default budget can pass that size, because the bound above is 25,000 bytes for each form: the default budget, 1000 tokens for each item of `limit`, is set so that a page holds every item with all its fields. On such a harness, lower `limit` or `token_budget`, and send one form in each `search` call.
 
 | Code | When | What the caller does |
 | --- | --- | --- |
-| `bad_arguments` | The arguments do not have the right form, such as an unknown field, a relative `root`, a path that leaves the store, more than 50 files, or an `ingest` answer over 10,000 bytes. A server whose `--store` leaves `root` also refuses each `ingest` with it. | Correct the call, or the `--store` of the server. |
-| `not_found` | No served library holds the skill, or the skill has no such file. | Search again. |
+| `bad_arguments` | The arguments do not have the right form, such as an unknown field, a relative `root`, a path that leaves the store, or an `ingest` answer over 10,000 bytes. A server whose `--store` leaves `root` also refuses each `ingest` with it. | Correct the call, or the `--store` of the server. |
+| `not_found` | No served library holds the skill, or the skill has no such file. The message names the served skills nearest to each unknown name, such as `tdd (did you mean code-tdd?)`. | Use a near name, or search again. |
 | `bad_cursor` | The `cursor` cannot be read, or belongs to another request. | Search again without it. |
 | `stale_cursor` | The library changed since the cursor was made. | Search again without it. |
 | `changed` | The `version` given to `ingest` is not the library's, or a file changed during the call. | Search again, then ingest. |
@@ -46,7 +51,7 @@ Some harnesses move a tool result over 10,240 bytes to a file and give the model
 | `unreadable` | A file or a folder of a library cannot be read. | Report it. |
 | `search_failed` | The keyword search failed. | Report it. |
 
-`super-skills call` has one more code, `unknown_tool`, for a name that is no tool.
+`super-skills call` has one more code, `unknown_tool`, for a name that is no tool. Its message names the four tools and says that the JSON arguments go on stdin.
 
 ## The four tools
 
@@ -54,33 +59,35 @@ Some harnesses move a tool result over 10,240 bytes to a file and give the model
 
 Takes nothing, or `include` with any of `"vocabulary"`, `"names"`, `"skipped"` and `"tree"`.
 
-Answers `protocol` (`skills/2`), `library` (the name of the first library), `version`, `skills` (how many are served), `vocabulary` (`"2"`) and `engine`. `include` adds the terms of the vocabulary, the name of each skill, the folders left out, and each category with its skills. `version` is `sha256:` and 64 hex digits; it changes when a served file changes. `head` refuses with `bad_arguments` or `unreadable`.
+Answers `protocol` (`skills/2`), `library` (the name of the first library), `version`, `skills` (how many are served), `vocabulary` (`"3"`) and `engine`. `include` adds the terms of the vocabulary, the name of each skill, the folders left out, and `tree`: each category with its skills, each as `{"skill", "layer", "card"}`, so a caller can browse the whole library with no search. `version` is `sha256:` and 64 hex digits; it changes when a served file changes. `head` refuses with `bad_arguments` or `unreadable`.
 
 ### `search`
 
 Takes `requests` (required: one request form for each task), `limit`, `cursor`, `kinds`, `categories`, `token_budget` and `keep_hashes`. The vocabulary is the fixed set of terms that a form may use, such as the activity `fix` or the touches term `retry`. `head` with `include: ["vocabulary"]` lists them, and `docs/search.md` explains them. The schema in `tools/list` declares every field of a form and names every term.
 
-Answers `index_version`, which is the same value as `version`, and one result for each form. A result holds ranked items, each with its `url`, `tier`, `placement` and, for a keyword match, a `confirm` question. It also holds `more`, the number of items left for later pages, a `cursor` that gives the next page, and `gaps`. `docs/search.md` gives every field. `search` refuses with `bad_arguments`, `bad_cursor`, `stale_cursor`, `unreadable` or `search_failed`.
+The smallest form is `{"requests":[{"id":"t","needs":["error messages"]}]}`: `needs` holds short keyword phrases in the task's own words. Facts and terms rank better. A word that is no term is searched as a keyword and listed under `unrecognised`.
+
+Answers `index_version`, which is the same value as `version`, and one result for each form. A result holds ranked items. Each item gives `path` (`<skill>/SKILL.md`, the path of its entry file under the `dir` of `ingest`), `layer` and `links` (the skills it links to, so a caller can ingest them with no other call), its card, `tier`, the files that fit the task, `open_when` and, for a keyword match, a `confirm` question that quotes the need. Tier A is a rule that the task's facts trigger, tier B a term of the form that the skill claims, tier C a keyword match. A result also holds `more`, the number of items left for later pages, a `cursor` that gives the next page, and `gaps`. `docs/search.md` gives every field. `search` refuses with `bad_arguments`, `bad_cursor`, `stale_cursor`, `unreadable` or `search_failed`.
 
 ### `describe`
 
-Takes `skills`, a list of 1 or more skill names.
+Optional: a search item already holds what most callers need. Takes `skills`, a list of 1 or more skill names, and `keep_hashes`.
 
 Answers `version`, `skills` and `more`. `skills` holds the detail of each skill in the order asked, and never the text of a skill. Each detail holds:
 
-- `skill`, `library` and `url`;
+- `skill`, `library` and `path` (`<skill>/SKILL.md`);
 - `description` and `when_to_use`;
 - `kind`, `category`, `claims`, `scope`, `not_when`, `intents` and `placement`;
 - `relations`, with any of `requires`, `replaces` and `open_when`;
-- `layer`, which is `atom`, `molecule` or `organism`, and `links`, the names of the served skills that the skill links to, in name order. A link is a name of `requires`, or the `skill` of an `open_when` item, that is not the skill itself. An atom has no links; a molecule links only to atoms; an organism links to at least one skill that is not an atom;
-- `sha256` and `words` of `SKILL.md`, where `words` counts the words after the header;
-- `files`: every other file, each with `path`, `role`, `language`, `when`, `words` and `sha256`.
+- `layer`, which is `atom`, `molecule` or `organism`, and `links`, the names of the served skills that the skill links to, in name order. A link is a name of `requires`, or the `skill` of an `open_when` item, that is not the skill itself. An atom has no links; a molecule links only to atoms; an organism links to at least one skill that is not an atom. `check` (rule M15) keeps a library to atoms and molecules, so `organism` shows only in a library that fails it;
+- `words` of `SKILL.md`, the words after the header, and its `sha256` with `keep_hashes`;
+- `files`: every other file, each with `path`, `role`, `language`, `when`, `words`, and `sha256` with `keep_hashes`.
 
 A skill with no `metadata` in its header has no `kind`, `category`, `claims`, `scope`, `not_when`, `intents`, `placement` or `relations`. A text or a list with no value is left out. A skill with `metadata` always has `claims` (with `facts`, `{}` when it claims no fact), `scope` and `relations`, each `{}` when it holds nothing, so a caller reads one shape.
 
 `describe` adds skills to the answer until the next one would take it over 10,000 bytes. `more` lists the names it did not reach, in the order asked. To go on, call `describe` again with the names under `more`. The first skill of a call is always answered, so each call makes progress. So one skill whose detail alone is over 10,000 bytes is answered whole, over the limit. `check` does not bound how many files a skill has, so a library from outside can hold such a skill; the largest skill of the embedded library is about 6,100 bytes.
 
-A name that no served library holds refuses the whole call with `not_found`, and the message names it. `describe` also refuses with `bad_arguments` or `unreadable`.
+A name that no served library holds refuses the whole call with `not_found`, and the message names it with the served names nearest to it. `describe` also refuses with `bad_arguments` or `unreadable`.
 
 ### `ingest`
 
@@ -89,22 +96,23 @@ Takes:
 | Field | What it takes |
 | --- | --- |
 | `root` | Required. The absolute path of the project or worktree. It must be a folder that exists. |
-| `items` | Required, with at least one item. A list of `{"skill": ..., "file": ...}`. `file` is a path inside the skill, as `describe` lists it, or `SKILL.md`. With no `file`, every file of the skill. |
+| `items` | Required, with at least one item. A list of `{"skill": ...}`, `{"skill": ..., "file": ...}` or `{"skill": ..., "languages": [...]}`. `file` is a path inside the skill, as a search item or `describe` lists it, or `SKILL.md`. With no `file`, every file of the skill; with `languages`, every file but the language and code files of other languages. An item with both `file` and `languages` refuses with `bad_arguments`. |
 | `version` | Optional. The `version` that you searched. Another version refuses with `changed`, so you never ingest files that the search did not see. |
+| `keep_hashes` | Optional. Add the `sha256` of each file. |
 
-It copies each file to `<root>/<store>/<first 12 hex digits of version>/<skill>/<file>`. Then it answers `version`, `dir` (the folder that holds the skill folders) and `files`: one `{skill, file, sha256}` for each file, in the order the items named them, each once.
+It copies each file to `<root>/<store>/<first 12 hex digits of version>/<skill>/<file>`. Then it answers `version`, `dir` (the folder that holds the skill folders) and `files`: one `{skill, file, path}` for each file, in the order the items named them, each once. `path` is the absolute path of the copy, ready to read or to hand to a worker.
 
 The rules of the store:
 
 - `ingest` only adds. A file that is there with the same bytes is left as it is. A file that is there with other bytes refuses the whole call with `store_changed`, and that call writes nothing.
 - The checks of the arguments and of the place of each file run before the first write, so a call that they refuse writes nothing. A temp file that the call did not make, or another writer that changes the store during the call, can make the call refuse with `store_changed` after the `.gitignore`, folders or some files are written. A write that fails part way, such as on a full disk or a folder with no write permission, refuses with `unwritable` and leaves the files already written. Each of them holds the bytes of its version, and a second call writes the rest.
-- Each file is written to a temp file beside it and then renamed. A reader never sees half a file. Two servers that ingest into one root at once write the same bytes to each path, so every file ends with the answered sha256.
+- Each file is written to a temp file beside it and then renamed. A reader never sees half a file. Two servers that ingest into one root at once write the same bytes to each path.
 - It never follows a link below `root`. Every folder between `root` and a file must be a real folder, and the file must be a real file. A link in either place refuses the call with `store_changed`.
 - A `skill` or `file` that would leave the store, such as `../x`, refuses with `bad_arguments`.
 - It removes nothing but its own temp file after a write that fails.
 - It makes the store and a `.gitignore` in it that holds the one line `*`, when they are missing. A `.gitignore` that is there is left as it is.
 
-One call copies at most 50 files. More refuses with `bad_arguments`, and the message says how to split the call: name single files with `file`, or send fewer skills in each call. A call whose answer would pass 10,000 bytes, because of long skill or file names, refuses with `bad_arguments` in the same way, before any write.
+The one limit of a call is its answer: a call whose answer would pass 10,000 bytes refuses with `bad_arguments` before any write, and the message says how many files fit in one call. Split the items, or give a skill of many languages `languages`, so that only the files of the task's languages are copied. With names of usual length, about 50 files fit.
 
 ## The store
 
@@ -112,7 +120,7 @@ One call copies at most 50 files. More refuses with `bad_arguments`, and the mes
 <root>/
   <store>/                    .super-skills by default, or --store
     .gitignore                the one line *
-    5fd1754111fd/             the first 12 hex digits of version: this is dir
+    ba6c16e6a012/             the first 12 hex digits of version: this is dir
       fx-coding-rules/
         SKILL.md
         rust.md
@@ -132,44 +140,44 @@ These calls go to a server started with `--only --library tests/fixtures/skills-
 
    ```json
    → head {}
-   ← {"protocol":"skills/2","library":"skills-search","version":"sha256:5fd1754111fdc79505c52648a65a3166e2f9c4ea774fb629d7d4c57eb71f1f8d","skills":15,"vocabulary":"2","engine":"super-skills/0.1.0 sqlite/3.54.1"}
+   ← {"protocol":"skills/2","library":"skills-search","version":"sha256:ba6c16e6a0129635766369bc384975a50c767bf1b74b01018281a98e27834074","skills":15,"vocabulary":"3","engine":"super-skills/0.1.0 sqlite/3.54.1"}
    ```
 
 2. Search with one form for the task. `facts` holds what is true of the task, `activity` is a term of the vocabulary, and `needs` holds the task's own words for a keyword search.
 
    ```json
    → search {"requests":[{"id":"t1","facts":{"writes_code":true},"activity":"fix","needs":["write the failing test first"]}],"limit":3}
-   ← {"index_version":"sha256:5fd17541…","results":[{"request":"t1","items":[
-       {"skill":"fx-coding-rules","library":"skills-search","url":"skill://skills-search/coding-standards/fx-coding-rules/SKILL.md","kind":"rule","category":"coding-standards","slot":"rule","tier":"A",…},
-       {"skill":"fx-debugging","library":"skills-search","url":"skill://skills-search/testing/fx-debugging/SKILL.md","kind":"method","category":"testing","slot":"method","tier":"B",…},
-       {"skill":"fx-test-first","library":"skills-search","url":"skill://skills-search/testing/fx-test-first/SKILL.md","kind":"method","category":"testing","slot":"method","tier":"B",…}],"more":1,…}]}
+   ← {"index_version":"sha256:ba6c16e6…","results":[{"request":"t1","items":[
+       {"skill":"fx-coding-rules","library":"skills-search","path":"fx-coding-rules/SKILL.md","layer":"molecule","links":["fx-test-first"],"kind":"rule","category":"coding-standards","slot":"rule","tier":"A",…},
+       {"skill":"fx-debugging","library":"skills-search","path":"fx-debugging/SKILL.md","layer":"atom","links":[],"kind":"method","category":"testing","slot":"method","tier":"B",…},
+       {"skill":"fx-test-first","library":"skills-search","path":"fx-test-first/SKILL.md","layer":"atom","links":[],"kind":"method","category":"testing","slot":"method","tier":"B",…}],"more":1,…}]}
    ```
 
-3. Describe a candidate to decide which of its files the worker needs.
+3. Optional: describe a candidate to see every file it has.
 
    ```json
    → describe {"skills":["fx-coding-rules"]}
-   ← {"version":"sha256:5fd17541…","skills":[{"skill":"fx-coding-rules","library":"skills-search",
-       "url":"skill://skills-search/coding-standards/fx-coding-rules/SKILL.md","description":"Rules for names, types and function signatures in any language.",…,
-       "kind":"rule","category":"coding-standards",…,"sha256":"4f1cae6d…","words":14,"files":[
-       {"path":"go.md","role":"language","language":"go","words":12,"sha256":"fc858c2e…"},
-       {"path":"rust.md","role":"language","language":"rust","words":9,"sha256":"123ebac7…"}]}],"more":[]}
+   ← {"version":"sha256:ba6c16e6…","skills":[{"skill":"fx-coding-rules","library":"skills-search",
+       "path":"fx-coding-rules/SKILL.md","description":"Rules for names, types and function signatures in any language.",…,
+       "kind":"rule","category":"coding-standards",…,"layer":"molecule","links":["fx-test-first"],"words":14,"files":[
+       {"path":"go.md","role":"language","language":"go","words":12},
+       {"path":"rust.md","role":"language","language":"rust","words":9}]}],"more":[]}
    ```
 
 4. Ingest the chosen files, bound to the version that you searched.
 
    ```json
-   → ingest {"root":"/work/app","version":"sha256:5fd1754111fdc79505c52648a65a3166e2f9c4ea774fb629d7d4c57eb71f1f8d",
-             "items":[{"skill":"fx-coding-rules","file":"SKILL.md"},{"skill":"fx-coding-rules","file":"rust.md"}]}
-   ← {"version":"sha256:5fd1754111fdc79505c52648a65a3166e2f9c4ea774fb629d7d4c57eb71f1f8d","dir":"/work/app/.super-skills/5fd1754111fd","files":[
-       {"skill":"fx-coding-rules","file":"SKILL.md","sha256":"4f1cae6d…"},
-       {"skill":"fx-coding-rules","file":"rust.md","sha256":"123ebac7…"}]}
+   → ingest {"root":"/work/app","version":"sha256:ba6c16e6a0129635766369bc384975a50c767bf1b74b01018281a98e27834074",
+             "items":[{"skill":"fx-coding-rules","languages":["rust"]}]}
+   ← {"version":"sha256:ba6c16e6a0129635766369bc384975a50c767bf1b74b01018281a98e27834074","dir":"/work/app/.super-skills/ba6c16e6a012","files":[
+       {"skill":"fx-coding-rules","file":"SKILL.md","path":"/work/app/.super-skills/ba6c16e6a012/fx-coding-rules/SKILL.md"},
+       {"skill":"fx-coding-rules","file":"rust.md","path":"/work/app/.super-skills/ba6c16e6a012/fx-coding-rules/rust.md"}]}
    ```
 
-5. Read a file under `dir`, or give its path to the worker.
+5. Read each `path`, or give it to the worker.
 
    ```console
-   $ head -3 /work/app/.super-skills/5fd1754111fd/fx-coding-rules/SKILL.md
+   $ head -3 /work/app/.super-skills/ba6c16e6a012/fx-coding-rules/SKILL.md
    ---
    name: fx-coding-rules
    description: Rules for names, types and function signatures in any language.

@@ -99,7 +99,7 @@ when_to_use: Use when you write release notes, or when the user says "release no
 | `scope` | Conditions that code checks. Each key is a scope key, and each value is a list of one or more allowed values, such as `{ languages: [python] }`. | M5 |
 | `not_when` | One line: when the skill does not apply. Required when `scope` has a key. A search never searches this text; it returns it beside the item. | M6 |
 | `intents` | 3 to 5 phrases, none empty. Each phrase is a request that the skill answers. | M7, M14 |
-| `files` | One item for each file of the folder except `SKILL.md`: `path` and `role`. The role is `topic` for a file on one subject, `language` for the text of one programming language, or `code` for the code examples of one topic file (its code twin, such as `measure-code.md` beside `measure.md`). A `language` or `code` item also has `language`, a language term. `when` (the case in which to open the file) and `intents` (1 to 5 phrases) are optional. | M8, M9 |
+| `files` | One item for each file of the folder except `SKILL.md`: `path` and `role`. The role is `topic` for a file on one subject, `language` for the text of one programming language, or `code` for the code examples of one topic file in one language (its code twin). A topic `measure.md` may have a twin in each language, side by side: `measure-<lang>.md` or `<lang>/measure.md`, such as `measure-go.md` and `python/measure.md`; `measure-code.md` names the twin of a topic with one language only. A `language` or `code` item also has `language`, a language term, and a file named for a language must declare that language. `when` (the case in which to open the file) and `intents` (1 to 5 phrases) are optional. | M8, M9 |
 | `open_when` | What an agent may open, and when. `{ skill, when }` names another skill, `{ file, when }` a file of this skill, and `{ skill, file, when }` a file of another skill. `when` is required, and the target must exist. | M10 |
 | `requires`, `replaces` | Lists of names of skills that exist. A search returns a required skill with the skill that requires it, and drops a replaced skill with the reason `replaced by <skill>`. | M11 |
 | `max_topics` | A positive whole number: the most topic files that one search returns for this skill. Left out, it is 5. | M12 |
@@ -111,11 +111,11 @@ Other keys under `metadata`, such as `author`, are ignored.
 
 **When the body sends an agent to another skill**, declare it as an `open_when` item with the same case.
 
-The skills that `requires` and the `skill` of `open_when` name are the links of the skill. A name in the text is not a link. The links give the skill its layer, which `list` and `describe` show: an atom links to no skill, a molecule only to atoms, and an organism to at least one skill that is not an atom. `add --with-links` copies a skill with each skill that it links to.
+The skills that `requires` and the `skill` of `open_when` name are the links of the skill. A skill named in a code span of the text, alone or as `<skill>/<file>`, must be one of them (rule B6). The links give the skill its layer, which `list`, `describe`, a search item and `head` `tree` show: an atom links to no skill, and a molecule links to at most 3 skills, each an atom (rule M15). A library that breaks M15 shows an organism: a skill that links to a skill that is not an atom. `add --with-links` copies a skill with each skill that it links to.
 
-The check cannot judge these two paragraphs. Make sure of them by eye.
+The check cannot judge the first two paragraphs. Make sure of them by eye.
 
-## 3. The vocabulary, version 2
+## 3. The vocabulary, version 3
 
 Every term of a `metadata` map comes from the vocabulary that the binary holds: `vocab/terms.json` (the terms) and `vocab/aliases.json` (free words that a search maps onto a term). `head` with `include: ["vocabulary"]` answers every group with its terms and what each one means.
 
@@ -124,7 +124,7 @@ A term belongs to one group. The group decides which field of a header and which
 | Group | Header field | Request field | Lookup | Terms |
 | --- | --- | --- | --- | --- |
 | `kinds` | `kind` | `kinds` (filter) | none | `rule`, `method`, `tool`, `reference` |
-| `categories` | `category` | `categories` (filter) | none | `coding-standards`, `testing`, `design`, `code-health`, `performance`, `review`, `diagrams`, `agent-instructions` |
+| `categories` | `category` | `categories` (filter) | none | `coding-standards`, `testing`, `design`, `code-health`, `performance`, `review`, `diagrams`, `agent-instructions`, `writing` |
 | `facts` | `claims.facts` | `facts` | A | `writes_code`, `languages`, `role`, `repo_has`, `repo_dependencies`, `latency_scale` |
 | `scope_keys` | `scope` | none: checked against `facts` | the scope check of B | `writes_code`, `languages`, `latency_scale` |
 | `activities` | `claims.activity` | `activity` | B | `build`, `fix`, `refactor`, `design`, `review`, `audit`, `test`, `document` |
@@ -207,6 +207,7 @@ error: 6 findings in 1 of 1 skills
 | B3 | Each link to a Markdown file points to a file of the same skill. A reader may be given one skill's folder alone. |
 | B4 | Each code span `<name>/<file>.md` whose `<name>` is a skill that the check knows names a file of that skill that exists. A span whose first folder is no skill that the check knows is not checked, so a path of the project that a skill works on, such as `tests/integration/README.md`, is no finding. A span with a placeholder, such as `<skill>/<file>.md`, names no file. |
 | B5 | The text after the header of `SKILL.md` has at most 1,500 words. Move the text for one step or one case into a sibling file. |
+| B6 | Each other skill that a code span of the skill's files names, as `<skill>` or `<skill>/<file>`, is a skill that the header links to in `requires` or `open_when`. A name that the header does not declare is a link that no search, layer or check sees. |
 
 There is no rule H7.
 
@@ -221,15 +222,16 @@ There is no rule H7.
 | M5 | Each key of `metadata.scope` is a scope key, with a list of at least one allowed value. |
 | M6 | `metadata.not_when` is one line, and is there when `scope` has a key. |
 | M7 | `metadata.intents` holds 3 to 5 pieces of text, none empty. |
-| M8 | Each `files` item has a `path` other than `SKILL.md`, a `role` of `topic`, `language` or `code`, and a language term when the role is `language` or `code`. Its own `intents`, if any, are 1 to 5 pieces of text. |
+| M8 | Each `files` item has a `path` other than `SKILL.md`, a `role` of `topic`, `language` or `code`, and a language term when the role is `language` or `code`. A `language` or `code` file whose path names a language (`<lang>.md`, `<lang>/…`, `…-<lang>.md`) declares that language. Its own `intents`, if any, are 1 to 5 pieces of text. |
 | M9 | `files` lists every file of the folder except `SKILL.md`, and every file that it lists is in the folder. Hidden files such as `.DS_Store` do not count. |
 | M10 | Each `open_when` item has `when`, and its skill or file exists. |
 | M11 | Each skill that `requires` or `replaces` names exists. |
 | M12 | `max_topics` is a positive whole number. |
 | M13 | The map holds at most 120 words, not counting keys or file paths. |
 | M14 | Each phrase of `intents` finds its own skill in the top five of a keyword search among the checked skills and the skills of the library embedded in the binary. A checked skill hides the embedded skill of the same name. |
+| M15 | The header links to at most 3 skills, and each skill it links to is an atom, which links to no skill. So every skill is an atom or a molecule. |
 
-Rules M1 to M13 run only on a map that holds at least one key of the table of section 2. A header with no `metadata` map gets no finding, and neither does a map that holds only other keys. A map with `category` and no `kind` gets `M1: kind is missing; give one of rule, method, tool, reference`.
+Rules M1 to M13 and M15 run only on a map that holds at least one key of the table of section 2. A header with no `metadata` map gets no finding, and neither does a map that holds only other keys. A map with `category` and no `kind` gets `M1: kind is missing; give one of rule, method, tool, reference`.
 
 ## 5. The tools and the door
 
@@ -244,12 +246,12 @@ The `library` of an item is `super-skills` for the embedded library and the base
 
 ```console
 $ echo '{}' | super-skills call head --only --library skills
-{"protocol":"skills/2","library":"skills","version":"sha256:2443dfa5d6cccb61bd2e62ccf8a5bd510957aafe5e2a1b42db9516dd3c47da14","skills":2,"vocabulary":"2","engine":"super-skills/0.1.0 sqlite/3.54.1"}
+{"protocol":"skills/2","library":"skills","version":"sha256:2443dfa5d6cccb61bd2e62ccf8a5bd510957aafe5e2a1b42db9516dd3c47da14","skills":2,"vocabulary":"3","engine":"super-skills/0.1.0 sqlite/3.54.1"}
 ```
 
 | Tool | Takes | Answers |
 | --- | --- | --- |
-| `head` | Nothing, or `include` with any of `"vocabulary"`, `"names"`, `"skipped"` and `"tree"`. | `protocol` (`skills/2`), `library` (the name of the first library), `version`, `skills` (how many are served), `vocabulary` (`"2"`) and `engine`. `include` adds, in this order: `terms` (each group of the vocabulary, with its terms and what each one means), `names` (the name of each served skill, sorted), `skipped` (the folders left out) and `tree` (each category in name order, with the names of its skills; a skill with no `metadata` is only in `names`). None of them changes `version` or `skills`. |
+| `head` | Nothing, or `include` with any of `"vocabulary"`, `"names"`, `"skipped"` and `"tree"`. | `protocol` (`skills/2`), `library` (the name of the first library), `version`, `skills` (how many are served), `vocabulary` (`"3"`) and `engine`. `include` adds, in this order: `terms` (each group of the vocabulary, with its terms and what each one means), `names` (the name of each served skill, sorted), `skipped` (the folders left out) and `tree` (each category in name order, with each of its skills as `{"skill", "layer", "card"}`; a skill with no `metadata` is only in `names`). None of them changes `version` or `skills`. |
 | `search` | `requests` (required), `limit`, `cursor`, `kinds`, `categories`, `token_budget`, `keep_hashes`. | `index_version` and one result for each request form. |
 
 `version` changes when a served file or the vocabulary version changes, and not otherwise. It is built from one line for each served file, `<skill>/<file>`, a tab and the file's SHA-256, sorted, then the line `vocabulary`, a tab and the vocabulary version. The whole text is hashed once: `version` is `sha256:` and that hash. Each search answer carries the same value as `index_version`. `engine` names the crate version and the SQLite version that the binary holds.
@@ -261,7 +263,7 @@ $ echo '{}' | super-skills call head --only --library skills
 | `stale_cursor` | The library changed since the cursor was made. | Search again without it. |
 | `unreadable` | A file or a folder cannot be read. | Report it. |
 | `search_failed` | The keyword search failed. | Report it. |
-| `unknown_tool` | The call names no tool. | Correct the call. |
+| `unknown_tool` | The call names no tool. The message names the four tools. | Correct the call. |
 
 ## 6. The request form
 
@@ -272,7 +274,7 @@ $ echo '{}' | super-skills call head --only --library skills
 | `cursor` | The `cursor` of an earlier result. `requests` must then hold that one request, as it was sent. |
 | `kinds`, `categories` | Lists of terms. Only skills of these kinds or categories are returned. |
 | `token_budget` | The most tokens that one result may cost, 1 or more. Left out, 1000 for each item of `limit`: 10,000 for a page of 10. |
-| `keep_hashes` | `true` to keep the `sha256` of every item and file, whatever the size. Left out, `false`. |
+| `keep_hashes` | `true` to add the `sha256` of every item and file, whatever the size. Left out, `false`: an answer holds no hash. |
 
 Each request form takes:
 
@@ -284,7 +286,7 @@ Each request form takes:
 | `touches` | A list of touches terms. | B |
 | `must_have` | A list of quality terms. | B |
 | `artefacts` | A list of artefact terms. | B |
-| `needs` | Free text, at most 3 items. | C |
+| `needs` | At most 3 short keyword phrases in the task's own words, such as `error messages`. The smallest form is `{"id": "t", "needs": ["error messages"]}`. | C |
 | `evidence` | A list of `{ "term": ..., "quote": ... }`: the words of the task that justify a term. The words of `needs` and of each quote are the task's own words, which lookup A reads for the name of a tool skill. | A |
 
 A field that the form does not know is refused with `bad_arguments`.
@@ -306,14 +308,15 @@ Each result holds `request`, `items`, `more`, `cursor`, `gaps`, `unrecognised` a
 | Field of an item | What it holds |
 | --- | --- |
 | `skill`, `library` | The skill and the library that serves it. |
-| `url` | `skill://<library>/<category>/<skill>/SKILL.md`, or `skill://<library>/<skill>/SKILL.md` for a skill with no category. A label of the hierarchy; no tool takes it as input. |
+| `path` | `<skill>/SKILL.md`: the path of the entry file under the `dir` of `ingest`, the form in which the text of a skill names files. |
+| `layer`, `links` | `atom` or `molecule` (`organism` in a library that breaks M15), and the served skills that the skill links to, so a caller can ingest them with no other call. |
 | `kind`, `category` | From the header. Left out for a skill with no `metadata`. |
 | `slot` | The need it fills: `rule`, `method`, `tool`, `reference`, `quality:<term>`, `artefact:<term>`, or `keyword` for a skill with no `metadata`. |
-| `tier`, `why` | Which lookup found it, and one line that a person can check. |
+| `tier`, `why` | Which lookup found it, and one line that a person can check. A keyword match quotes the need it matched, such as `keyword: "write the release notes"`. |
 | `card` | The first 30 words of `description`. Never the skill's text. |
 | `not_when`, `confirm` | The skill's limit, and a yes or no question when one is needed. |
-| `placement`, `sha256`, `words` | The header's placement, the SHA-256 of `SKILL.md`, and the number of words after its header. |
-| `files` | The files of the skill that match the request: topic files ranked by their `when` and `intents` against `needs`, at most `max_topics`, and a language file or code twin only when its language is in `facts.languages`. |
+| `placement`, `words`, `sha256` | The header's placement, the number of words after its header, and, with `keep_hashes`, the SHA-256 of `SKILL.md`. |
+| `files` | The files of the skill that match the request: topic files ranked by their `when` and `intents` against `needs`, at most `max_topics`, and a language file or code twin only when its language is in `facts.languages`: one twin of a topic for each such language. |
 | `open_when` | The skill's own `open_when` items, and its topic files when no `needs` item chose one. A topic file with no `when` gets its path as its case. An item that names a skill and no file is followed by one item for each language file of that skill whose language the form names, with the same `when`. |
 
 `more` is how many relevant skills come after this page, and `cursor` fetches them (`null` when `more` is 0). `dropped` lists the skills that another skill replaces or shadows. `gaps` lists each need that nothing matched, each skill that only its scope left out, and, when `writes_code` is true, each requested language that no served skill covers. A skill covers a language when it names it in `claims.facts.languages`, in `scope.languages`, or as the `language` of one of its files.
@@ -324,12 +327,12 @@ $ echo '{"requests":[{"id":"T2","facts":{"writes_code":true,"languages":["go"]},
 {"index_version":"sha256:2443dfa5d6cccb61bd2e62ccf8a5bd510957aafe5e2a1b42db9516dd3c47da14","results":[{"request":"T2","items":[],"more":0,"cursor":null,"gaps":[{"need":"artefacts:unit-test","reason":"scope: languages go not in python","skill":"py-unit-tests","library":"skills","not_when":"Tests in a language other than Python."},{"need":"languages:go","reason":"no skill claims the language go"}],"unrecognised":[],"dropped":[]}]}
 ```
 
-The scope is not met, so the skill is not returned, and the caller sees why with the skill's own `not_when` line. With `"languages":["python"]` and `"activity":"test"` the same skill is returned at tier B with `"why":"declared: artefact unit-test, activity test; scope met"`, its `url` `skill://skills/testing/py-unit-tests/SKILL.md`, and no gap, because its scope covers Python. With no `languages`, the scope is unknown, and the item carries `"confirm":"Does the task have languages python?"`.
+The scope is not met, so the skill is not returned, and the caller sees why with the skill's own `not_when` line. With `"languages":["python"]` and `"activity":"test"` the same skill is returned at tier B with `"why":"declared: artefact unit-test, activity test; scope met"`, its `path` `py-unit-tests/SKILL.md`, and no gap, because its scope covers Python. With no `languages`, the scope is unknown, and the item carries `"confirm":"Does the task have languages python?"`.
 
 ```console
 $ echo '{"requests":[{"id":"T3","needs":["write the release notes"],"touches":["flaky-ci"]}]}' \
     | super-skills call search --only --library skills
-{"index_version":"sha256:2443dfa5d6cccb61bd2e62ccf8a5bd510957aafe5e2a1b42db9516dd3c47da14","results":[{"request":"T3","items":[{"skill":"release-notes","library":"skills","url":"skill://skills/release-notes/SKILL.md","slot":"keyword","tier":"C","why":"keyword: need 1","card":"How this team writes release notes for a version.","confirm":"Is release-notes right for need 1?","sha256":"b8d0518298be684e28bfa06ec9dff7755fa1459dfeca607ed18a8023cec8e040","words":13}],"more":0,"cursor":null,"gaps":[{"need":"touches:flaky-ci","reason":"no keyword match"}],"unrecognised":["touches:flaky-ci"],"dropped":[]}]}
+{"index_version":"sha256:2443dfa5d6cccb61bd2e62ccf8a5bd510957aafe5e2a1b42db9516dd3c47da14","results":[{"request":"T3","items":[{"skill":"release-notes","library":"skills","path":"release-notes/SKILL.md","layer":"atom","links":[],"slot":"keyword","tier":"C","why":"keyword: \"write the release notes\"","card":"How this team writes release notes for a version.","confirm":"Is release-notes right for \"write the release notes\"?","words":13}],"more":0,"cursor":null,"gaps":[{"need":"touches:flaky-ci","reason":"no keyword match"}],"unrecognised":["touches:flaky-ci"],"dropped":[]}]}
 ```
 
 `release-notes` has no `metadata`, so only the keyword search finds it, and the caller must confirm it. `flaky-ci` is no term, so it is listed under `unrecognised`, and its keyword search found nothing.
@@ -352,11 +355,10 @@ $ echo '{"requests":[{"id":"T3"}],"cursor":"nonsense"}' | super-skills call sear
 Each result has a budget of tokens: `token_budget`, or 1000 for each item of `limit`. The estimate counts 2 tokens for each 5 bytes of the result's compact JSON, and 5 tokens for each 8 bytes of a hash of 64 hex digits. While a result is over its budget, the search takes these steps, one at a time:
 
 1. It cuts each `why` and each `reason` of a gap before its first `; `, so `declared: artefact unit-test; scope met` becomes `declared: artefact unit-test`.
-2. It leaves out the `sha256` of every item and every file. With `"keep_hashes": true`, it skips this step.
-3. It leaves out `words`, then `placement`, of every item.
-4. It moves the last item to the next page, one at a time, and counts it in `more` and `cursor`.
+2. It leaves out `words`, then `placement`, of every item.
+3. It moves the last item to the next page, one at a time, and counts it in `more` and `cursor`.
 
-`files` and `open_when` are never left out. A page always keeps its first item. If that item, with its files and open-when items, and the request's `gaps`, `unrecognised` and `dropped` are still over the budget, the result holds `"over_budget": true`. A result with no items holds it too when its `gaps`, `unrecognised` and `dropped` alone are over the budget. Every other result is within its budget and has no `over_budget` field. The `url` of each item is added after these steps, so it never changes which items a page holds, and the estimate does not count it. So a result costs at most 2.5 bytes for each token of its budget (25,000 bytes at the default), not counting the `url` of each item, except a page marked `over_budget`; with its urls, a page can be larger by their bytes.
+`files`, `open_when`, `path`, `layer`, `links` and a hash that `keep_hashes` asked for are never left out. A page always keeps its first item. If that item, with its files and open-when items, and the request's `gaps`, `unrecognised` and `dropped` are still over the budget, the result holds `"over_budget": true`. A result with no items holds it too when its `gaps`, `unrecognised` and `dropped` alone are over the budget. Every other result is within its budget and has no `over_budget` field. So a result costs at most 2.5 bytes for each token of its budget (25,000 bytes at the default), except a page marked `over_budget`.
 
 ## 9. Determinism
 
