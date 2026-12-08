@@ -42,7 +42,7 @@ Some harnesses move a tool result over 10,240 bytes to a file and give the model
 | Code | When | What the caller does |
 | --- | --- | --- |
 | `bad_arguments` | The arguments do not have the right form, such as an unknown field, a relative `root`, a path that leaves the store, or an `ingest` answer over 10,000 bytes. A server whose `--store` leaves `root` also refuses each `ingest` with it. | Correct the call, or the `--store` of the server. |
-| `not_found` | No served library holds the skill, or the skill has no such file. The message names the served skills nearest to each unknown name, such as `tdd (did you mean code-tdd?)`. | Use a near name, or search again. |
+| `not_found` | No served library holds the skill, or the skill has no such file. The message names the served skills nearest to each unknown name, such as `tdd (did you mean test-tdd?)`. | Use a near name, or search again. |
 | `bad_cursor` | The `cursor` cannot be read, or belongs to another request. | Search again without it. |
 | `stale_cursor` | The library changed since the cursor was made. | Search again without it. |
 | `changed` | The `version` given to `ingest` is not the library's, or a file changed during the call. | Search again, then ingest. |
@@ -209,7 +209,7 @@ async fn skills_for_one_task(root: &str) -> Result<(), Box<dyn std::error::Error
 
     // Copy the files of one skill of the embedded library.
     let copied = server
-        .call("ingest", json!({ "root": root, "items": [{ "skill": "code-tdd" }] }))
+        .call("ingest", json!({ "root": root, "items": [{ "skill": "test-tdd" }] }))
         .await?;
     println!("{}", copied.text);
 

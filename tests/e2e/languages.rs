@@ -190,12 +190,12 @@ async fn a_rust_task_gets_rust_md_of_code_essentials_and_the_rust_files_after_ea
         if form["id"] == "build" {
             let essentials = items(&result)
                 .iter()
-                .find(|item| item["skill"] == "code-essentials")
-                .expect("a code task gets code-essentials");
+                .find(|item| item["skill"] == "code-essentials-kit")
+                .expect("a code task gets code-essentials-kit");
             let rust_file = json!({ "path": "rust.md", "role": "language", "language": "rust" });
             let files = essentials["files"]
                 .as_array()
-                .expect("code-essentials lists files");
+                .expect("code-essentials-kit lists files");
             let paths: Vec<Value> = files
                 .iter()
                 .map(|file| json!({ "path": file["path"], "role": file["role"], "language": file["language"] }))

@@ -104,7 +104,7 @@ Steps that init does not take:
 
 For an interactive session, start `claude` in the project folder and approve the server. Until you do, Claude Code does not connect to it.
 
-A headless `claude -p` run needs no approval. This run, with Claude Code 2.1.337, printed `code-essentials` and `code-tdd`:
+A headless `claude -p` run needs no approval. This run, with Claude Code 2.1.337, printed `code-essentials-kit` and `test-tdd`:
 
 ```console
 claude -p "Search the super-skills MCP server for a Rust build task and print the names of the skills found." \
@@ -125,7 +125,7 @@ Steps that init does not take:
   To register the server for your user instead, in every project: agy mcp add super-skills -- super-skills mcp --store .agents/super-skills
 ```
 
-This run, with agy 1.5.16, called `search` twice and printed `code-essentials` and `code-tdd`:
+This run, with agy 1.5.16, called `search` twice and printed `code-essentials-kit` and `test-tdd`:
 
 ```console
 agy -p "Search the super-skills MCP server for a Rust build task and print the names of the skills found." \
@@ -153,7 +153,7 @@ In place of `<project>`, `init` prints the absolute path of the project. Take th
 
 What is proven with codex-cli 0.171.0: after the trust step, `codex mcp list` shows `super-skills` as `enabled`. That a session then calls the tools is not proven.
 
-On the test machine, the Mac on which these runs were made, a `codex exec` session called `search` and named `code-essentials`, a skill of the library, but only with a workaround. With its default settings, Codex runs every tool call through a helper program, `codex-code-mode-host`. On that machine macOS never let the helper start, so no tool ran, not even Codex's own shell, and Codex logged `gRPC code-mode host timed out waiting for session opening response`. The workaround makes Codex call tools without the helper. Codex picks the mode from its model catalog, the list of models and their settings, where the key `tool_mode` asks for the helper. The workaround gives Codex a catalog file whose model has no `tool_mode`. You need it only if your own Codex prints that error on the stderr of `codex exec`, and its tools time out. The paragraph "A session that calls the tools" of [docs/harnesses.md](docs/harnesses.md#codex) gives the command line.
+On the test machine, the Mac on which these runs were made, a `codex exec` session called `search` and named `code-essentials-kit`, a skill of the library, but only with a workaround. With its default settings, Codex runs every tool call through a helper program, `codex-code-mode-host`. On that machine macOS never let the helper start, so no tool ran, not even Codex's own shell, and Codex logged `gRPC code-mode host timed out waiting for session opening response`. The workaround makes Codex call tools without the helper. Codex picks the mode from its model catalog, the list of models and their settings, where the key `tool_mode` asks for the helper. The workaround gives Codex a catalog file whose model has no `tool_mode`. You need it only if your own Codex prints that error on the stderr of `codex exec`, and its tools time out. The paragraph "A session that calls the tools" of [docs/harnesses.md](docs/harnesses.md#codex) gives the command line.
 
 Not proven: a session with Codex's default settings on a machine where the helper starts.
 

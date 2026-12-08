@@ -14,7 +14,7 @@ use tempfile::TempDir;
 pub const BINARY: &str = env!("CARGO_BIN_EXE_super-skills");
 
 /// The number of skills that the embedded library holds (D11).
-pub const SKILL_COUNT: usize = 32;
+pub const SKILL_COUNT: usize = 26;
 
 /// The library folder of this repo, which the binary embeds.
 pub fn library_folder() -> PathBuf {

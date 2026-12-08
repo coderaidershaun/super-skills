@@ -13,7 +13,7 @@ pub(super) const KNOWN_SKILLS_TEXT: &str = "beside this one or in the embedded l
 #[derive(Debug, Clone, Default)]
 pub(super) struct KnownSkills {
     /// Each Markdown file of each skill, as text names it: `<skill>/<file>`,
-    /// such as `code-tdd/mocking.md`. A skill is known when its
+    /// such as `test-tdd/mocking.md`. A skill is known when its
     /// `SKILL.md` is here (rule B4).
     paths: BTreeSet<PathBuf>,
     /// Each file of each skill, Markdown or not, written the same way. An
@@ -146,8 +146,8 @@ fn is_name(text: &str) -> bool {
             .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
 }
 
-/// The text of each code span on one line, such as `code-tdd/mocking.md`
-/// for `` `code-tdd/mocking.md` ``. A fence of three backticks makes no
+/// The text of each code span on one line, such as `test-tdd/mocking.md`
+/// for `` `test-tdd/mocking.md` ``. A fence of three backticks makes no
 /// span, because the span between its first two backticks is empty.
 fn code_spans(text: &str) -> impl Iterator<Item = &str> {
     text.lines().flat_map(|line| {

@@ -36,15 +36,21 @@ async fn search_describe_ingest_then_read_gives_each_file_at_its_answered_path()
     assert!(!items.is_empty(), "the search found nothing: {found}");
     let names: Vec<Value> = items.iter().map(|item| item["skill"].clone()).collect();
 
-    let described = answer(
-        &server,
-        "describe",
-        json!({ "skills": names, "keep_hashes": true }),
-    )
-    .await;
-    assert_eq!(described["version"], version);
-    assert_eq!(described["more"], json!([]), "{described}");
-    let details = described["skills"].as_array().expect("skills");
+    // An agent asks again for the skills that one answer could not hold, as `more` names them.
+    let mut details = Vec::new();
+    let mut asked = names.clone();
+    while !asked.is_empty() {
+        let described = answer(
+            &server,
+            "describe",
+            json!({ "skills": asked, "keep_hashes": true }),
+        )
+        .await;
+        assert_eq!(described["version"], version);
+        details.extend(described["skills"].as_array().expect("skills").clone());
+        asked = described["more"].as_array().expect("more").clone();
+    }
+    let details = &details;
     let mut chosen = Vec::new();
     for (item, detail) in items.iter().zip(details) {
         assert_eq!(

@@ -192,7 +192,7 @@ fn file_name(path: &Path) -> String {
 }
 
 /// Each file of each skill in `skills_folder`, relative to it, such as
-/// `code-tdd/SKILL.md`.
+/// `test-tdd/SKILL.md`.
 fn skill_paths(skills_folder: &Path) -> Result<BTreeSet<PathBuf>, SkillsError> {
     let mut paths = BTreeSet::new();
     for folder in skill_folders(skills_folder)? {
