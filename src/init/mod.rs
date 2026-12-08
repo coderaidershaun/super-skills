@@ -4,7 +4,7 @@
 mod registration;
 mod steps;
 
-use std::io::ErrorKind;
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -171,7 +171,9 @@ pub(crate) fn run(name: Option<&str>, mode: InitMode) -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             // The person gets exactly one line, whatever the parser put in its message.
-            eprintln!(
+            // The exit code says what happened; a closed stderr cannot change it.
+            let _ = writeln!(
+                std::io::stderr(),
                 "super-skills init: {}",
                 error.to_string().replace('\n', " ")
             );
@@ -195,18 +197,22 @@ fn init(harnesses: &[&Harness], mode: InitMode) -> Result<(), InitError> {
             planned.push((gitignore, planned_gitignore(harness)?));
         }
     }
+    // A reader such as `head` that closes the pipe early must not stop the writes that are left,
+    // so a line that stdout does not take is dropped.
+    let mut stdout = std::io::stdout().lock();
     for (path, file) in planned {
-        match (file, mode) {
-            (None, _) => println!("unchanged {}", path.display()),
-            (Some(_), InitMode::DryRun) => println!("would write {}", path.display()),
+        let verb = match (file, mode) {
+            (None, _) => "unchanged",
+            (Some(_), InitMode::DryRun) => "would write",
             (Some(file), InitMode::Write) => {
                 write_through_temp_file(&file)?;
-                println!("wrote {}", file.path.display());
+                "wrote"
             }
-        }
+        };
+        let _ = writeln!(stdout, "{verb} {}", path.display());
     }
     for line in steps::lines(harnesses, &project) {
-        println!("{line}");
+        let _ = writeln!(stdout, "{line}");
     }
     Ok(())
 }

@@ -36,7 +36,7 @@ Startup:
 
 - [ ] Allocate all memory at startup, after the thread pins (local NUMA node).
 - [ ] Reserve every container to peak size. Fixed size: a boxed array, which cannot grow.
-- [ ] Pre-fault on purpose: write one byte per 4096-byte page, or fill an array once then clear it, or `mlockall(MCL_CURRENT | MCL_FUTURE)`.
+- [ ] Pre-fault on purpose: write one byte per 4096-byte page, or fill an array once with a non-zero value then clear it, or `mlockall(MCL_CURRENT | MCL_FUTURE)`.
 - [ ] Scratch array built at startup, cleared per tick = arena for one type.
 
 | IF | THEN |
@@ -77,7 +77,7 @@ Typical figures. Measure on your own hardware.
 
 ## Traps
 
-- [ ] A zeroed allocation gets lazy zero pages. A fill with a default value can compile to the same. Never count on a fill to pre-fault.
+- [ ] A zeroed allocation gets lazy zero pages. A fill with a default value can compile to the same. Never count on a zero or default-value fill to pre-fault.
 - [ ] `mimalloc` or jemalloc lowers the average. Its slow path still locks, searches and calls `mmap`.
 - [ ] An array with inline storage for small sizes spills to the heap with no error.
 - [ ] Optimizer can delete a `malloc`/`free` pair: debug and release counts differ.

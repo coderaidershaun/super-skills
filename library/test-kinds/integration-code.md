@@ -23,7 +23,7 @@ mod postgres_roundtrip;
 
 Run: `cargo test --test integration`.
 
-## In scope — what you MUST test
+## In scope — what to anticipate
 
 - Number precision (f64 vs Decimal across wire)
 
@@ -40,7 +40,7 @@ Run: `cargo test --test integration`.
 ```rust
 // tests/integration/coinbase_ws_feed.rs
 
-use tradebot::feeds::coinbase::CoinbaseFeed;
+use tradebot::feeds::coinbase::{CoinbaseFeed, CoinbaseMsg};
 use std::time::Duration;
 use tokio::time::timeout;
 

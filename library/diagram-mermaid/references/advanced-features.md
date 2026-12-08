@@ -75,7 +75,7 @@ flowchart LR
     A --> B
 ```
 
-The third string is the tooltip. GitHub does not run click links in rendered Markdown.
+The second string is the tooltip. GitHub does not run click links in rendered Markdown.
 
 ## Subgraph Styling
 

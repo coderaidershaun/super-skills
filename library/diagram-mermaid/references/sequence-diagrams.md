@@ -69,7 +69,7 @@ sequenceDiagram
 ```
 
 - `+` after arrow activates
-- `-` before arrow deactivates
+- `-` after arrow deactivates
 
 ## Alt/Else (Conditional Logic)
 

@@ -19,7 +19,7 @@ metadata:
   files:
     - { path: rust.md, role: language, language: rust }
   open_when:
-    - { skill: code-comments, when: "you write a module comment, doc comment or flag, and this page is not enough" }
+    - { skill: code-comments, when: "you write a doc comment or flag, and this page is not enough" }
     - { skill: code-names-and-types, when: "you design a public API, names, types or signatures, and this page is not enough" }
     - { skill: code-errors, when: "you design error types or error messages, and this page is not enough" }
 ---

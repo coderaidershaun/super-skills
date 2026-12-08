@@ -226,7 +226,7 @@ fn skill_names(files: &[(String, String)]) -> Vec<String> {
 }
 
 fn unreadable(error: &io::Error) -> ToolError {
-    ToolError::new("unreadable", error.to_string())
+    ToolError::new("unreadable", format!("cannot read the library: {error}"))
 }
 
 /// The most near names that a `not_found` refusal gives for one name.

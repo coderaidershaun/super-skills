@@ -14,10 +14,10 @@ CAUTION: Test each boot line, sysctl, IRQ and NIC change on a host that is not i
 4. Clock source: `/sys/devices/system/clocksource/clocksource0/current_clocksource` must be `tsc` on bare metal. IF `hpet` or `acpi_pm`, THEN each OS clock read can be a syscall: `dmesg` says why kernel left TSC. Check on your host. `perf-latency/os/jitter.md`
 5. CPU frequency: governor `performance` in `/sys/devices/system/cpu/cpu*/cpufreq/scaling_governor`. Fix one turbo policy: `/sys/devices/system/cpu/intel_pstate/no_turbo` = 1 (AMD: `cpufreq/boost` = 0) gives a steady clock. Turbo: faster, but clock moves with heat and other cores' load. Measure both. Check on your host.
 6. IRQs: write housekeeping mask to `/proc/irq/*/smp_affinity` and `/proc/irq/default_smp_affinity`. Stop `irqbalance`, or ban isolated CPUs in it. NIC IRQs go to housekeeping cores on NUMA node of NIC. Kernel work queues: housekeeping mask in `/sys/devices/virtual/workqueue/cpumask`. Check on your host. `perf-latency/os/cpu-isolation.md`
-7. Sysctls: `kernel.numa_balancing=0`. Swap off: `swapoff -a`, and remove swap from `/etc/fstab`. IF used swap exceeds free RAM, THEN `swapoff` triggers the OOM killer: free memory first. `mlockall` protects only its own process. Check on your host. `perf-latency/os/cpu-isolation.md`
+7. Sysctls: `kernel.numa_balancing=0`. Swap off: `swapoff -a`, and remove swap from `/etc/fstab`. IF used swap exceeds free RAM, THEN `swapoff` triggers the OOM killer: free memory first. `mlockall` protects only its own process. Check on your host. `perf-latency/os/cpu-isolation.md`, `perf-latency/os/huge-pages.md`
 
    CAUTION: Keep `kernel.sched_rt_runtime_us` at its default unless a `SCHED_FIFO` thread must spin with no pause. At `-1`, a spinning `SCHED_FIFO` thread starves the kernel workers of its CPU, and kernel calls on other CPUs that wait for them can hang the whole host. Read `perf-latency/os/cpu-isolation.md` first.
-8. Permissions: `CAP_IPC_LOCK` or `RLIMIT_MEMLOCK` unlimited for `mlockall`. `CAP_SYS_NICE` or `RLIMIT_RTPRIO` for `SCHED_FIFO`. `perf-latency/os/huge-pages.md`
+8. Permissions: `CAP_IPC_LOCK` or `RLIMIT_MEMLOCK` unlimited for `mlockall`. `CAP_SYS_NICE` or `RLIMIT_RTPRIO` for `SCHED_FIFO`. `perf-latency/os/huge-pages.md`, `perf-latency/os/cpu-isolation.md`
 9. Counters: `kernel.perf_event_paranoid` ≤ 2 or `CAP_PERFMON`. Keep `/sys/bus/event_source/devices/cpu/rdpmc` at 1 (default). 2 lets every process read counters. `perf-latency/measurement/counters.md`
 10. Kernel sockets: `CAP_NET_ADMIN` IF `SO_BUSY_POLL` exceeds `net.core.busy_read`. `net.core.rmem_max` caps receive buffer. Test `ethtool -C <iface> rx-usecs 0`. `perf-latency/network/sockets.md`
 11. Kernel bypass: Flow Steering rule before XDP program. Never bind management NIC to DPDK. DPDK `vfio-pci`: bind NIC with `dpdk-devbind.py --bind=vfio-pci <PCI address>`. Check on your host. `perf-latency/network/kernel-bypass.md`
@@ -37,7 +37,7 @@ In this order, before first packet:
 
 1. Top of `main`: disable THP for the process. `perf-latency/os/huge-pages.md`
 2. IF DPDK: call `rte_eal_init` now, with `--main-lcore` on a housekeeping core. It pins its caller and each lcore thread, and maps its own huge pages. Check on your host. `perf-latency/network/kernel-bypass.md`
-3. Kernel audit: read isolation settings back. Compare `HugePages_Free` of `/proc/meminfo` with arena page count. IF mismatch, THEN exit. `perf-latency/os/cpu-isolation-code.md`
+3. Kernel audit: read isolation settings back. Compare `HugePages_Free` of `/proc/meminfo` with arena page count. IF mismatch, THEN exit. `perf-latency/os/cpu-isolation-code.md`, `perf-latency/os/huge-pages.md`
 4. Calibrate the TSC clock once. IF TSC is not invariant, THEN exit. `perf-latency/measurement/counters.md`
 5. Spawn and pin each hotpath thread: pin is first statement of its start function, core id from config or `/sys/devices/system/cpu/isolated`. Send the pin result to parent on a channel. IF pin failed, THEN exit. `perf-latency/os/cpu-isolation.md`
 6. On each pinned thread: map huge page arena, `mlockall(MCL_CURRENT | MCL_FUTURE)`, pre-fault, carve typed slices. `perf-latency/os/huge-pages.md`

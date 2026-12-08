@@ -34,7 +34,7 @@ IF you use `mockall`, an HTTP stub server, or hand-rolled fake, THEN you unit-te
 // bad — mocked DB in unit test. Wrong layer.
 #[test]
 fn updates_user_balance() {
-    let mock_db = MockDb::new();
+    let mut mock_db = MockDb::new();
     mock_db.expect_update().returning(|_| Ok(()));
     let svc = UserService::new(mock_db);
     svc.credit(UserId(1), 100).unwrap();
@@ -62,10 +62,12 @@ Canonical example: TDD for `orderbook::apply_update`.
 // during TDD: src/orderbook.rs
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
     fn applies_single_update() {
         let mut book = OrderBook::from_snapshot(&snap);
-        book.apply(&update);
+        book.apply_update(&update);
         assert_eq!(book.bid(0).price, expected);
     }
 }

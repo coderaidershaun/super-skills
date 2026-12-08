@@ -129,7 +129,7 @@ Library skill: skill that agents find by search in a library. Library check: `su
 - [ ] After each edit of header or of files of skill folder, run library check on skill folder. DO correct UNTIL it prints `ok` OR 3 rounds done.
 - [ ] Use terms of vocabulary file `vocab/terms.json` of library only. IF term is wrong, THEN library check prints the allowed terms. Use one of them. Do not invent a term.
 
-Header = `name`, `description`, `when_to_use`, and one `metadata` map. Other keys: only `license`, `compatibility` (H8).
+Header = `name`, `description`, `when_to_use`, and one `metadata` map. Other keys: only `license`, `compatibility`, `allowed-tools` (H8).
 
 | Field | Rule | Check |
 | --- | --- | --- |

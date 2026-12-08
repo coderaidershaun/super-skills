@@ -70,3 +70,31 @@ fn unreadable_skill_file_gives_unreadable() {
     let message = refusal["message"].as_str().expect("message");
     assert!(message.contains("fx-test-first"), "{message}");
 }
+
+// A refusal that names no path leaves the person to guess which of many files to look at.
+#[test]
+fn unreadable_folder_of_a_skill_is_named_with_the_reason_by_head_and_by_search() {
+    let temp = tempfile::tempdir().expect("temp folder");
+    let copy = temp.path().join("skills-search");
+    copy_tree(&main_library(), &copy);
+    let locked = copy.join("fx-test-first/locked");
+    fs::create_dir(&locked).expect("make folder");
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).expect("chmod 000");
+    if fs::read_dir(&locked).is_ok() {
+        eprintln!("this user can list a folder of mode 000, so the test asserts nothing");
+        return;
+    }
+    let door = Door::over(&[&copy]);
+
+    let head = door.call("head", &json!({}));
+    let search = door.call("search", &json!({ "requests": [rust_loop()] }));
+
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).expect("chmod back");
+    for (is_error, refusal) in [head, search] {
+        assert!(is_error, "{refusal}");
+        assert_eq!(refusal["code"], "unreadable");
+        let message = refusal["message"].as_str().expect("message");
+        assert!(message.contains("fx-test-first/locked"), "{message}");
+        assert!(message.contains("denied"), "{message}");
+    }
+}

@@ -42,7 +42,7 @@ Numbers:
 
 | Operation | Cost |
 | --- | --- |
-| `fence(Release)`, `fence(SeqCst)` | x86_64: none, `mfence`. aarch64: `dmb ish` |
+| `fence(Release)`, `fence(SeqCst)` | x86_64: none, `lock or`. aarch64: `dmb ish` |
 
 Traps:
 

@@ -59,7 +59,7 @@ What effort changes [44]. Model file gives brief text.
 | --- | --- | --- |
 | `low` | Agent can stop early. It can skip check of its work. | Finish text + check text, as model file says. |
 | `medium` | Haiku + Fable: same as `low`, less often. | As model file says. |
-| `high` | Agent finishes. Sonnet adds work that nobody asked for. | Scope text for Sonnet. |
+| `high` | Agent finishes. Sonnet adds work that nobody asked for. | Stop text for Sonnet. |
 | `xhigh`, `max` | Agent does extra review rounds. | Limit on rounds, as model file says. |
 
 - [ ] Effort changes thinking, not length of reply. IF you want short reply, THEN say length in brief.

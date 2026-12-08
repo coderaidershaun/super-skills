@@ -67,7 +67,7 @@ Compile-checked: cargo check and clippy, aarch64-apple-darwin, x86_64-unknown-li
 - [ ] CAUTION: Read the node only between `protect` and `release_hazard_protection`. After the release, the writer can recycle the slot under the reader.
 - [ ] Run `reclaim` in batches on a housekeeping core. Reserve `retired` at startup. The scan is O(retired × cores): for hundreds of retired indices, copy the slots into a fixed array and sort it first.
 - [ ] Reader is lock-free, not wait-free: the loop retries while a fast writer keeps swapping.
-- [ ] `fence(SeqCst)` = `mfence` on x86_64, `dmb ish` on aarch64.
+- [ ] `fence(SeqCst)` = `lock or` on x86_64, `dmb ish` on aarch64.
 
 ```toml
 [dependencies]

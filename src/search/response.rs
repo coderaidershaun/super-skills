@@ -3,7 +3,6 @@
 
 use std::fmt;
 use std::io;
-use std::path::PathBuf;
 
 use serde::{Serialize, Serializer};
 
@@ -206,9 +205,9 @@ pub(crate) enum SearchError {
     #[error("the library changed since the cursor was made; search again without it")]
     StaleCursor,
 
-    #[error("cannot read the library folder {}", path.display())]
+    /// The source names the file or folder that could not be read.
+    #[error("cannot read the library")]
     ReadFolder {
-        path: PathBuf,
         #[source]
         source: io::Error,
     },

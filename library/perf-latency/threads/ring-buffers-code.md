@@ -166,7 +166,7 @@ Notes:
 - [ ] Counter is `AtomicU64`. At one write each nanosecond it wraps after about 290 years.
 - [ ] Start state is the safe state (`is_trading_globally_halted: true`). A reader that runs before the first update does not trade.
 - [ ] Clone `RiskLimitReader` once per reader thread at startup. The clone is one atomic increment. `read_limits(&self)` writes nothing shared.
-- [ ] Each handle holds an `Arc` that is made at start and only dereferenced on the hotpath. IF the hotpath crate bans `Arc` with clippy `disallowed-types`, THEN allow it as `perf-latency/os/jitter.md` says: `#![expect(clippy::disallowed_types, reason = "...")]` on the module that holds this listing. Code that holds only `RiskLimitReader` needs no allow. The narrower form also passes: the same `#[expect]` on the `use std::sync::Arc` line, on both handle fields and on `fn risk_limits`.
+- [ ] Each handle holds an `Arc` that is made at start and only dereferenced on the hotpath. IF the hotpath crate bans `Arc` with clippy `disallowed-types`, THEN allow it as `perf-latency/os/jitter-code.md` says: `#![expect(clippy::disallowed_types, reason = "...")]` on the module that holds this listing. Code that holds only `RiskLimitReader` needs no allow. The narrower form also passes: the same `#[expect]` on the `use std::sync::Arc` line, on both handle fields and on `fn risk_limits`.
 - [ ] Generic payload: bound `T: bytemuck::Pod` and copy with `atomic-memcpy` 0.2.3 `atomic_load` / `atomic_store`. Their API is `unsafe` (raw pointers), but the copy is not a data race.
 - [ ] Two writer threads: make them hand updates to one writer thread. Do not share `RiskLimitWriter`.
 

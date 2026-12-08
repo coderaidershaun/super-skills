@@ -61,7 +61,7 @@ Typical figures. Measure on your own hardware.
 | --- | --- |
 | seq_cst store, contended read-modify-write, seq_cst fence | over 100 cycles |
 | Relaxed store, one-writer counter | about 1 ns |
-| Release fence, seq_cst fence | x86_64: none, `mfence`. aarch64: `dmb ish` |
+| Release fence, seq_cst fence | x86_64: none, `lock or`. aarch64: `dmb ish` |
 
 ## Traps
 

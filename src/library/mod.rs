@@ -15,7 +15,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use folder::{
-    has_real_skill_file, is_real_folder, is_skill_folder, is_skill_name, served_paths,
+    at, has_real_skill_file, is_real_folder, is_skill_folder, is_skill_name, served_paths,
     skill_folder_names,
 };
 
@@ -212,8 +212,9 @@ impl Library {
             return Ok(Vec::new());
         };
         let mut folders = Vec::new();
-        for entry in fs::read_dir(root)? {
-            let name = entry?.file_name().to_string_lossy().into_owned();
+        for entry in fs::read_dir(root).map_err(at(root))? {
+            let entry = entry.map_err(at(root))?;
+            let name = entry.file_name().to_string_lossy().into_owned();
             let folder = root.join(&name);
             if is_skill_name(&name) && is_real_folder(&folder) && !has_real_skill_file(&folder) {
                 folders.push(folder);
@@ -245,7 +246,8 @@ impl Library {
                 served_paths(&folder)?
                     .into_iter()
                     .map(|file| {
-                        let bytes = fs::read(folder.join(&file))?;
+                        let path = folder.join(&file);
+                        let bytes = fs::read(&path).map_err(at(&path))?;
                         Ok((file, sha256_hex(&bytes)))
                     })
                     .collect()
