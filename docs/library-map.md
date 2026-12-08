@@ -232,7 +232,7 @@ In 5 of the 11 skills of the testing, design and code-health group (`code-smells
 - Removed (harness or mod): none. It names vendor venues and models on purpose: choosing them is its job.
 - Kept for one harness or model family: `routing.md` holds one table for each venue (Claude Code, Codex, Antigravity).
 - Categorisation changes: metadata written new: kind `method`, category `agent-instructions`, claims `touches: [sub-agent, trade-offs]`, placement `full`, files `patterns.md`, `routing.md` and `sources.md` (topic), open_when `agent-prompting`, `prompt-validation` and `codex-adversarial-review`. Verbatim quotes of its sources 1-39 are in `docs/research/orchestration-evidence.md`.
-- Changes to other skills: `agent-prompting` maps its tiers to `frontier`, `mid` and `small`, and links to `agent-orchestration`. `codex-adversarial-review` uses Codex as challenger only when its model is of tier `frontier`, because a weak reviewer of another vendor finds no more than a fresh review by the same model (source 22).
+- Changes to other skills: `agent-prompting` maps its tiers to `frontier`, `mid` and `small`, and links to `agent-orchestration`. `codex-adversarial-review` uses Codex as challenger only when its model is of tier `frontier`, because a weak reviewer of another vendor finds no more than a fresh review by the same model (source 22). The last mod word of `codex-adversarial-review`, "plan job", is gone from its `when_to_use`, its intents and its Words.
 
 ### prompt-validation
 

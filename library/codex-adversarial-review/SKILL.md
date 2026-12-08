@@ -4,7 +4,7 @@ description: >
   Second model challenges plan or code change. Runner examines each finding,
   one rebuttal round, surviving verdicts reach caller.
 when_to_use: >
-  Use when plan of plan job is ready for review, before it is final, or user
+  Use when a plan is ready for review, before it is final, or user
   says "adversarial review", "codex review", "second opinion on this plan",
   "second opinion on this code", "challenge this design", "challenge this
   implementation". Challenger: Codex CLI, ELSE sub-agent.
@@ -15,7 +15,7 @@ metadata:
     facts: { role: plan-reviewer }
   placement: full
   intents:
-    - review the plan of a plan job
+    - review a plan before it is final
     - get a second opinion on a plan
     - challenge a code change
   open_when:
@@ -43,7 +43,7 @@ Second model challenges work. Runner examines each claim. One rebuttal round. On
 - Runner: Agent that obeys this skill. Never author.
 - Challenger: Second model that reviews target. Codex CLI, OR fallback agent.
 - Fallback agent: Sub-agent that is challenger when Codex is not available. Step 1 gives its tier + level.
-- Caller: Agent or person that asked for review. In plan job: orchestrator.
+- Caller: Agent or person that asked for review. Often: orchestrator.
 - Finding: One claim of challenger: severity, location, claim, evidence.
 - `SCRATCH`: Folder for review files, outside repo. Temp folder that your session gives, ELSE folder from `mktemp -d`.
 - Output file: Absolute path where caller tells runner to write report. Optional.
