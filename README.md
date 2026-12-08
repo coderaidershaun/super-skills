@@ -1,6 +1,6 @@
 # super-skills
 
-`super-skills` serves a library of 31 skills for coding agents over MCP, and finds the skills for a task with a deterministic search. You install one binary with `cargo`, run `super-skills init` in a project, and an agent in Claude Code or Antigravity can then search the library, choose skills, and copy their files into the project. `init` also sets up Codex and Cursor. On the test machine, a Codex session called the tools only with a workaround for a fault of Codex itself (see [Codex](#codex)).
+`super-skills` serves a library of 32 skills for coding agents over MCP, and finds the skills for a task with a deterministic search. You install one binary with `cargo`, run `super-skills init` in a project, and an agent in Claude Code or Antigravity can then search the library, choose skills, and copy their files into the project. `init` also sets up Codex and Cursor. On the test machine, a Codex session called the tools only with a workaround for a fault of Codex itself (see [Codex](#codex)).
 
 A skill is a folder of plain Markdown files: a `SKILL.md`, and often files on one topic or for one programming language. The library is embedded in the binary, so the install needs no other file.
 
@@ -39,7 +39,8 @@ The binary has six commands:
 
 ```console
 $ super-skills list
-agent-prompting                     atom      How to write brief for sub-agent by its model + effort level. …
+agent-orchestration                 organism  How to orchestrate agent work from evidence: pick pattern, venue, …
+agent-prompting                     organism  How to write brief for sub-agent by its model + effort level. …
 code-commenting                     atom      Hard rules for code comments. Best comment is no comment. …
 code-design-sketch                  organism  Design sketch before code: boxes, arrows, one named pattern, …
 …
@@ -242,7 +243,7 @@ The hierarchy has four levels: library, category, skill, file. The embedded libr
 
 ```console
 $ echo '{"include":["tree"]}' | super-skills call head
-{…,"skills":31,…,"tree":{"agent-instructions":["agent-prompting","communicate-clearly","simplify","skill-language"],"code-health":[…],"coding-standards":[…],"design":[…],"diagrams":["mermaid-diagrams"],"performance":["code-latency"],"review":["codex-adversarial-review","pr-review"],"testing":["code-bdd","code-tdd",…]}}
+{…,"skills":32,…,"tree":{"agent-instructions":["agent-orchestration","agent-prompting","communicate-clearly","simplify","skill-language"],"code-health":[…],"coding-standards":[…],"design":[…],"diagrams":["mermaid-diagrams"],"performance":["code-latency"],"review":["codex-adversarial-review","pr-review"],"testing":["code-bdd","code-tdd",…]}}
 ```
 
 A file other than `SKILL.md` has one of three roles: `topic` (one subject), `language` (the text for one programming language) or `code` (the code examples of a topic file, in one language). Each skill and file has a `url` label such as `skill://super-skills/testing/code-tdd/SKILL.md`; no tool takes it as input.

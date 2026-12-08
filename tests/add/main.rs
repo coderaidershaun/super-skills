@@ -42,11 +42,11 @@ fn list_prints_each_served_skill_once_in_name_order_with_its_description() {
 }
 
 #[test]
-fn list_of_the_embedded_library_names_its_31_skills() {
+fn list_of_the_embedded_library_names_its_32_skills() {
     let project = Project::new();
     let output = project.run(&["list"]);
     assert!(output.status.success(), "{}", stderr(&output));
-    assert_eq!(stdout(&output).lines().count(), 31);
+    assert_eq!(stdout(&output).lines().count(), 32);
 }
 
 #[test]

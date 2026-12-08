@@ -1,4 +1,4 @@
-//! Provides a test of `head` over the embedded library of 31 skills to support browsing the library by category
+//! Provides a test of `head` over the embedded library of 32 skills to support browsing the library by category
 //! so that each skill sits in its tree once, under the category its own header names.
 
 use std::collections::BTreeMap;

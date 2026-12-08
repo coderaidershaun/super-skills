@@ -14,7 +14,7 @@ use crate::support::{
 const SKILL_FILE: &str = "SKILL.md";
 
 #[test]
-fn check_of_the_library_folder_prints_ok_for_each_of_the_31_skills_and_no_finding() {
+fn check_of_the_library_folder_prints_ok_for_each_of_the_32_skills_and_no_finding() {
     let home = temp_home();
 
     let output = command(home.path(), &["check", "library"])

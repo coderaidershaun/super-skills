@@ -1,4 +1,4 @@
-//! Provides end-to-end tests of the built binary and its embedded library of 31 skills, called as a user's harness calls it,
+//! Provides end-to-end tests of the built binary and its embedded library of 32 skills, called as a user's harness calls it,
 //! to support every door of the product so that a change that breaks a real caller fails here.
 
 mod harness_store;

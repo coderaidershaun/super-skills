@@ -224,6 +224,16 @@ In 5 of the 11 skills of the testing, design and code-health group (`code-smells
 - Kept for one harness or model family: none
 - Categorisation changes: metadata written new: kind `method`, category `testing`, claims `activity: [build, fix]`, placement `full`, scope `writes_code: [true]`, not_when "The task writes no code, or changes no behavior that a user or caller can see.", files `examples.md` (topic), `rust.md` and `ts.md` (language), open_when `{ skill: code-tdd, when: "a scenario fails and you build the code under it" }` and `{ skill: code-tests-integration-testing, when: "an acceptance test needs a real outside service" }`, because the body sends the reader to both. Kind, category and claims are those of `code-tdd`, its nearest neighbour, so a build or fix task finds both.
 
+### agent-orchestration
+
+- Old name: none. Written for this library from evidence: the Freehand paper (arXiv 2612.02442), 38 other studies and engineering reports, and the vendor prompt guides that the prompt research of super-code read. The owner asked for it to be written in the style of `skill-language`, with freehand as the default pattern, and for a sense-check by Fable 5.2; the 28 findings of that review are in this version. It takes the method menu, the load-per-agent rules and the challenger rule of super-rex `orchestration-builder`, `orchestration-master` and `rex-deliver`, without their mod tools, grid agents, brief lint or job stages.
+- Kind / category: method / agent-instructions
+- Language files: none.
+- Removed (harness or mod): none. It names vendor venues and models on purpose: choosing them is its job.
+- Kept for one harness or model family: `routing.md` holds one table for each venue (Claude Code, Codex, Antigravity).
+- Categorisation changes: metadata written new: kind `method`, category `agent-instructions`, claims `touches: [sub-agent, trade-offs]`, placement `full`, files `patterns.md`, `routing.md` and `sources.md` (topic), open_when `agent-prompting`, `prompt-validation` and `codex-adversarial-review`. Verbatim quotes of its sources 1-39 are in `docs/research/orchestration-evidence.md`.
+- Changes to other skills: `agent-prompting` maps its tiers to `frontier`, `mid` and `small`, and links to `agent-orchestration`. `codex-adversarial-review` uses Codex as challenger only when its model is of tier `frontier`, because a weak reviewer of another vendor finds no more than a fresh review by the same model (source 22).
+
 ### prompt-validation
 
 - Old name: none. Written for this library. super-rex holds no original. The owner asked for it to be written in the style of `skill-language`.
