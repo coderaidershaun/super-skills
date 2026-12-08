@@ -24,8 +24,9 @@ const DISK: [&str; 2] = ["fs", "read_dir"];
 /// The one file of `src/serve/` whose code may hold those names.
 const ONLY_READER: &str = "src/serve/served.rs";
 
-/// The one other file of `src/serve/` that reads the disk: the store of `ingest`, which is no library.
-const STORE: &str = "src/serve/store.rs";
+/// The other files of `src/serve/` that read the disk, neither of them a library: the store of
+/// `ingest`, and the skill folders of the project that `add` writes.
+const WRITERS: [&str; 2] = ["src/serve/store.rs", "src/serve/skill_folder.rs"];
 
 #[test]
 fn in_the_server_only_one_file_reads_the_served_libraries() {
@@ -46,7 +47,7 @@ fn in_the_server_only_one_file_reads_the_served_libraries() {
             if line.contains(LOAD) {
                 broken.push(format!("{}:{number} calls `{LOAD}`", file.path));
             }
-            if file.path != STORE
+            if !WRITERS.contains(&file.path.as_str())
                 && let Some(found) = disk.find(line)
             {
                 broken.push(format!(
@@ -60,7 +61,7 @@ fn in_the_server_only_one_file_reads_the_served_libraries() {
 
     assert!(
         broken.is_empty(),
-        "in src/serve/, only the code of {ONLY_READER} names {READS:?} or calls `{LOAD}`, and beside it only {STORE} names {DISK:?}, so that every tool reads one version of the library:\n{}\n\
+        "in src/serve/, only the code of {ONLY_READER} names {READS:?} or calls `{LOAD}`, and beside it only {WRITERS:?} name {DISK:?}, so that every tool reads one version of the library:\n{}\n\
          Take what the tool needs from `Served` or from its `Scan`, and give {ONLY_READER} a new method if neither holds it.",
         broken.join("\n")
     );

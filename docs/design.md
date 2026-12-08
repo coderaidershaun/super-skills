@@ -24,7 +24,7 @@ The proof is the differential test. The frozen fixture `tests/fixtures/rex-0.18.
 
 ## D2. One workspace, two crates
 
-- Root package `super-skills`: library crate `super_skills` and binary `super-skills`. The library crate promises one function, `run`, which runs one command line and returns its exit code, and the binary only calls it, so the four commands (D10) are the one contract of the package. Every module of the crate is private, so the compiler holds the whole public surface: `run` alone. A test that reads the inside of a module is a unit test inside `src/`; every other test reaches the crate through the binary. The skill library (`library/`) and the vocabulary (`vocab/`) are embedded in the binary, so `cargo install super-skills` needs no other file.
+- Root package `super-skills`: library crate `super_skills` and binary `super-skills`. The library crate promises one function, `run`, which runs one command line and returns its exit code, and the binary only calls it, so the six commands (D10) are the one contract of the package. Every module of the crate is private, so the compiler holds the whole public surface: `run` alone. A test that reads the inside of a module is a unit test inside `src/`; every other test reaches the crate through the binary. The skill library (`library/`) and the vocabulary (`vocab/`) are embedded in the binary, so `cargo install super-skills` needs no other file.
 - Member `client/`: crate `super-skills-client`, `publish = false`. It starts the real `super-skills mcp` binary as a child process and speaks MCP to it over stdio, as an end user's harness does. The end-to-end tests of the server go through it, and `tests/e2e/recorded.rs` also runs the `call` door. Tests that start the binary sit in `tests/` of the root package, where Cargo gives the path of the binary, and use the client as a path dev-dependency.
 
 ## D3. One function, two doors
@@ -105,9 +105,13 @@ A file with a `language` goes only to a task in that language.
 - `--dry-run` writes nothing and names each file.
 - It writes no file under the home folder, no instruction file (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`) and nothing in a folder a harness scans.
 
-## D10. The CLI is four commands
+## D10. The CLI is six commands
 
-`mcp`, `call <tool>`, `init <harness>`, `check <folder>`.
+`mcp`, `call <tool>`, `init [harness]`, `list`, `add <skill>...`, `check <folder>`.
+
+- `list` prints each served skill in name order: its name, padded to the longest name, and its card, the description cut to 30 words.
+- `add` copies every file of each named skill into `<folder>/<skill>/` for the skills folder of each harness of `--for`, each folder once: `.claude/skills`, `.agents/skills` (codex and agy) or `.cursor/skills`. With no `--for` it writes `.claude/skills` and `.agents/skills`. It checks every folder before the first write: a folder that holds other files refuses the run unless `--force`, which replaces the folder whole. `--dry-run` writes nothing.
+- `list` and `add` take `--library` and `--only` as `mcp` and `call` do, and read the libraries through the same `Served`, so they name the same skills.
 
 ## D11. The skills
 
@@ -127,6 +131,7 @@ The same `version`, the same `engine` and the same request give the same bytes o
 - `get`: `ingest` covers it.
 - Repo facts read by the server: no shipped skill claims one. A form still takes `repo_has` and `repo_dependencies` from the caller.
 - A user-scope registration written by `init`: each harness has its own command for it.
+- A user-scope `add`, into a skills folder under the home folder: `add` writes only below the current folder.
 - A keyword scorer with no library statistics: it must be measured first, on the gate fixtures of super-rex.
 - Rules for Python, Go, C# and other languages: the owner directs that text.
 - A placement function with a cap: it stays with each orchestrator. Every answer carries `tier`, `placement` and `confirm` for it.
@@ -135,7 +140,7 @@ The same `version`, the same `engine` and the same request give the same bytes o
 
 ## D14. The tree and its rules
 
-The tree of `src/` says how the code works. `src/cli.rs` is the command line: it hands each command to the entry function of its job. The jobs are `src/serve/` (the function `tool`, its four tools and its two doors, D3), `src/check/` (D6) and `src/init/` (D9). `src/search/` is the search that `serve` and `check` read. `src/library/` (where skills come from) and `src/vocabulary/` (the terms of a header and of a request form) are the data that they all share.
+The tree of `src/` says how the code works. `src/cli.rs` is the command line: it hands each command to the entry function of its job. The jobs are `src/serve/` (the function `tool`, its four tools and its two doors, D3, and the commands `list` and `add`, D10), `src/check/` (D6) and `src/init/` (D9). `src/search/` is the search that `serve` and `check` read. `src/library/` (where skills come from) and `src/vocabulary/` (the terms of a header and of a request form) are the data that they all share.
 
 Each rule of the tree has a guard, which fails when a change breaks the rule:
 

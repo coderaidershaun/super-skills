@@ -20,14 +20,45 @@ The build compiles SQLite from its C source, because the keyword search runs on 
 
 A harness starts the server by the name `super-skills`, so the binary must be on the `PATH` of the harness. Check with `command -v super-skills` in the shell where you start the harness.
 
-The binary has four commands:
+The binary has six commands:
 
 | Command | What it does |
 | --- | --- |
 | `super-skills mcp` | Serves the four tools over MCP on stdio. The harness starts it. |
 | `super-skills call <tool>` | Runs one tool from a shell: JSON arguments on stdin, one JSON line on stdout. It prints the same text that the server answers. |
 | `super-skills init [claude\|codex\|agy\|cursor]` | Registers the server in one project for one harness, or for all four when no harness is named. |
+| `super-skills list` | Prints the name and short description of every skill, one line each. |
+| `super-skills add <skill>... [--for <harness>]...` | Copies whole skills into the project's skills folder of each harness, so the harness lists them as skills of its own. |
 | `super-skills check <folder>` | Checks a folder of skills. |
+
+`mcp`, `call`, `list` and `add` also take `--library <folder>` and `--only`, to serve your own skills (see [Serve your own skills](#serve-your-own-skills)). `mcp` and `call` also take `--store <dir>`. `init` and `add` take `--dry-run`, which writes nothing. Each command has `--help`, and the binary has `--version`.
+
+## Add a skill to your project by name
+
+`list` and `add` are for a person who already knows the skill they want and does not need an orchestrator. `list` prints every skill:
+
+```console
+$ super-skills list
+agent-prompting                     How to write brief for sub-agent by its model + effort level. …
+code-commenting                     Hard rules for code comments. Best comment is no comment. …
+…
+```
+
+`add` copies every file of each named skill into `<folder>/<skill>/`, relative to the current folder:
+
+```console
+$ super-skills add code-tdd code-commenting
+added .claude/skills/code-tdd
+added .agents/skills/code-tdd
+added .claude/skills/code-commenting
+added .agents/skills/code-commenting
+```
+
+With no `--for`, it writes `.claude/skills`, which Claude Code reads, and `.agents/skills`, which Codex, Antigravity and Cursor read. `--for <harness>` picks the folder of one harness and may be repeated: `claude` is `.claude/skills`, `codex` and `agy` are `.agents/skills`, and `cursor` is `.cursor/skills`. Cursor also reads `.claude/skills`, so with no `--for` it may list a skill twice; `--for cursor` alone avoids that. Not proven in a live Cursor session.
+
+A second run prints `unchanged` and writes nothing. If a skill folder is already there with other files, such as your own edits, `add` refuses, names the folder and writes nothing; `--force` replaces that folder whole. An unknown name also writes nothing.
+
+Unlike `ingest`, `add` puts the skills where the harness lists them as its own. That is on purpose: you chose them. Commit them or not, as you like; `add` writes no `.gitignore`.
 
 ## Quick start
 

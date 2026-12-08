@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `init cursor` registers the server for Cursor in `.cursor/mcp.json`, with the store `.cursor/super-skills`. The Cursor CLI 2026.04.08 loads the four tools after `cursor-agent mcp enable super-skills`; a headless session is not proven.
+- `list` prints the name and short description of every served skill. `add <skill>...` copies whole skills into the skills folder of each harness (`--for`, or `.claude/skills` and `.agents/skills` by default), refuses to change a folder that holds other files unless `--force`, and takes `--dry-run`, `--library` and `--only`.
 - `init` with no harness registers the server for all four harnesses in one run, and writes nothing if one project file cannot be parsed.
 - The skill `code-commenting` asks for the module comment in the form "Provides [what code] to support [what bigger picture] so that [what outcome]."
 

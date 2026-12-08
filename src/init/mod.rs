@@ -22,6 +22,8 @@ struct Harness {
     form: Form,
     /// The folder that `ingest` writes into, relative to the project.
     store: &'static str,
+    /// The project folder the harness reads skills of its own from, which `add` writes into.
+    skills_folder: &'static str,
     trust_step: TrustStep,
     /// How the person registers the server for the user, in every project, instead.
     user_registration: UserRegistration,
@@ -34,6 +36,7 @@ const HARNESSES: [Harness; 4] = [
         registration_file: ".mcp.json",
         form: Form::ClaudeJson,
         store: ".claude/super-skills",
+        skills_folder: ".claude/skills",
         trust_step: TrustStep::Text(
             "Claude Code asks you to approve the project server super-skills at the next \
              interactive start of `claude` in this folder.",
@@ -45,6 +48,7 @@ const HARNESSES: [Harness; 4] = [
         registration_file: ".codex/config.toml",
         form: Form::CodexToml,
         store: ".agents/super-skills",
+        skills_folder: ".agents/skills",
         trust_step: TrustStep::TextAndCodexProjectTable(
             "Codex loads .codex/config.toml only in a trusted project. Trust this one: \
              start `codex` here and accept the trust prompt, or add these lines to \
@@ -57,6 +61,7 @@ const HARNESSES: [Harness; 4] = [
         registration_file: ".agents/mcp_config.json",
         form: Form::AgyJson,
         store: ".agents/super-skills",
+        skills_folder: ".agents/skills",
         trust_step: TrustStep::Text(
             "Antigravity asks before each call of an MCP tool, and a headless `agy -p` run \
              denies it. Allow the server: add \"mcp(super-skills/*)\" to permissions.allow in \
@@ -70,6 +75,7 @@ const HARNESSES: [Harness; 4] = [
         registration_file: ".cursor/mcp.json",
         form: Form::CursorJson,
         store: ".cursor/super-skills",
+        skills_folder: ".cursor/skills",
         trust_step: TrustStep::Text(
             "Cursor loads a project server only once it is approved: run \
              `cursor-agent mcp enable super-skills` here, or approve it in Cursor. A headless \
@@ -82,6 +88,29 @@ const HARNESSES: [Harness; 4] = [
         ),
     },
 ];
+
+/// The skills folders that `add` writes into when no harness is named. Claude Code reads only
+/// `.claude/skills`; Codex and Antigravity read `.agents/skills`; Cursor reads both, so it needs
+/// no folder of its own here.
+const DEFAULT_SKILLS_FOLDERS: [&str; 2] = [".claude/skills", ".agents/skills"];
+
+/// The skills folder of each harness of `names`, each folder once, in the order of the table;
+/// for no names, [`DEFAULT_SKILLS_FOLDERS`].
+pub(crate) fn skills_folders(names: &[String]) -> Vec<&'static str> {
+    if names.is_empty() {
+        return DEFAULT_SKILLS_FOLDERS.to_vec();
+    }
+    let mut folders = Vec::new();
+    for harness in HARNESSES
+        .iter()
+        .filter(|harness| names.iter().any(|name| name == harness.name))
+    {
+        if !folders.contains(&harness.skills_folder) {
+            folders.push(harness.skills_folder);
+        }
+    }
+    folders
+}
 
 /// The name of each harness, as the command line takes it.
 pub(crate) fn harness_names() -> impl Iterator<Item = &'static str> {

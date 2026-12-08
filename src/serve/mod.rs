@@ -1,16 +1,21 @@
-//! Serves the tools through two doors: one function takes a tool's name and its JSON arguments and
-//! gives the answer or a refusal of the form `{code, message}`, which both doors write alike.
+//! Provides the tools through two doors, MCP and `call`, and the person's commands `list` and `add` over the same libraries,
+//! to support orchestrators and people alike so that every way in reads one version of the library and refuses alike.
 
+mod add;
 mod call;
 mod describe;
 mod head;
 mod ingest;
+mod list;
 mod mcp;
 mod search;
 mod served;
+mod skill_folder;
 mod store;
 
+pub(crate) use add::run as add;
 pub(crate) use call::run as call;
+pub(crate) use list::run as list;
 pub(crate) use mcp::run as mcp;
 
 use std::io::{self, Write};

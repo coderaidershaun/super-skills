@@ -1,5 +1,5 @@
-//! Tests of the command line as a whole: the four commands that `--help` lists, and `--version`.
-//! The tests of each command run its own options.
+//! Provides tests of the command line as a whole, the six commands that `--help` lists and `--version`,
+//! to support the README's table of commands so that a command added or removed fails here first.
 
 use assert_cmd::Command;
 use tempfile::TempDir;
@@ -18,7 +18,7 @@ fn run(args: &[&str]) -> (std::process::Output, TempDir) {
 }
 
 #[test]
-fn help_lists_exactly_the_four_commands() {
+fn help_lists_exactly_the_six_commands() {
     let (output, _sandbox) = run(&["--help"]);
     assert!(output.status.success());
     let text = String::from_utf8_lossy(&output.stdout);
@@ -29,7 +29,7 @@ fn help_lists_exactly_the_four_commands() {
         .take_while(|line| line.starts_with("  "))
         .filter_map(|line| line.split_whitespace().next())
         .collect();
-    assert_eq!(commands, ["mcp", "call", "init", "check"]);
+    assert_eq!(commands, ["mcp", "call", "init", "list", "add", "check"]);
 }
 
 #[test]
