@@ -74,15 +74,7 @@ Lead splits work. Workers run in parallel, each in own context. Lead combines re
     - +80.9% on decomposable finance task. -39 to -70% on sequential planning [15, 16].
     - At equal compute, one agent matches or beats many [17, 18].
 
-## 7. Planner-executor
-
-Strong model plans. Cheaper model does steps. Planner takes control back at friction.
-
-- Use when: plan needs judgment, steps are well specified and checkable.
-- Do not use when: steps need judgment. Cheap implementers lower reward [29].
-- Evidence: Antigravity orchestrator models plan, then hand steps to Hydrogen [49]. Strong lead + cheap planners: 47.5% of gain of all-strong team for 13.9% of extra cost [29].
-
-## 8. Builder-reviewer-verifier
+## 7. Builder-reviewer-verifier
 
 Separate roles: one builds, one inspects, one runs tests of behavior.
 
@@ -91,7 +83,7 @@ Separate roles: one builds, one inspects, one runs tests of behavior.
 - Cost: more coordination. Duplicate checks IF scopes are not clear.
 - Evidence: separate test designer + executor raised pass rate with fewer tokens on HumanEval + MBPP, 2023 models [20]. Central verification: errors grew 4.4 times, against 17.2 times with no center [15, 16]. Missing verification = one of three root failure classes [8]. Verifiers plateau after 4 workers [29].
 
-## 9. Executor-advisor
+## 8. Executor-advisor
 
 Cheap model does work. At hard point it asks strong model. Strong model gives advice only.
 
@@ -100,7 +92,7 @@ Cheap model does work. At hard point it asks strong model. Strong model gives ad
 - Venue: advisor tool is an API tool [37]. In agent CLI: executor stops at hard point and reports. You or strong agent answer.
 - Evidence: Haiku 4.5 + Opus 4.6 advisor: 41.2% against 19.7% alone on BrowseComp, still below Sonnet alone. Sonnet 4.6 + Opus 4.6 advisor: +2.7 pp on SWE-bench Multilingual at 11.9% lower cost [36].
 
-## 10. Best-of-N
+## 9. Best-of-N
 
 N agents try same job alone. Tests pick winner.
 
@@ -110,7 +102,7 @@ N agents try same job alone. Tests pick winner.
 - Cost: N times one run. Teams cost 3 to 7 times a solo agent [29].
 - Evidence: SWE-bench Lite 16% to 56% at 250 samples, 2024 models [34]. Selection over many edits: 66.2% on SWE-bench Verified, about 2300 USD [35]. No study compares N frontier agents with one agent that iterates against same tests.
 
-## 11. Pipeline
+## 10. Pipeline
 
 Fixed stages, each its own agent: locate, then repair, then validate.
 
@@ -119,7 +111,7 @@ Fixed stages, each its own agent: locate, then repair, then validate.
 - Evidence: fixed pipeline with no agent loop scored high at low cost on SWE-bench Lite, 2024 [19]. Fixed split before work starts cannot adapt [23].
 - Note: freehand agent can run its own stages in one context. Prefer that.
 
-## 12. Hierarchy
+## 11. Hierarchy
 
 Orchestrator, then leads, then workers. One lead per feature.
 
