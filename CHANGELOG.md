@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 - 2026-12-09
 
 - The skill `design-interview` is now `design-grill-me`, so its name says what it does again ("grill me"). Its text has not changed. The old name no longer resolves. The library `version` changes.
 
