@@ -21,7 +21,7 @@
 | design | `design-` | design-sketch-kit | molecule |
 | design | `design-` | design-priorities | atom |
 | design | `design-` | design-spike | atom |
-| design | `design-` | design-interview | atom |
+| design | `design-` | design-grill-me | atom |
 | code-health | `audit-` | audit-architecture-kit | molecule |
 | code-health | `audit-` | audit-smells-kit | molecule |
 | performance | `perf-` | perf-latency | atom |

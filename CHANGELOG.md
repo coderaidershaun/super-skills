@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The skill `design-interview` is now `design-grill-me`, so its name says what it does again ("grill me"). Its text has not changed. The old name no longer resolves. The library `version` changes.
+
 ## 0.4.0 - 2026-12-08
 
 - `agent-orchestration-kit` no longer holds the pattern Planner-executor: no reason in `## Reasons to change from freehand` selected it, and the skill already forbids cheap implementers for hard code, so nothing could pick it. The patterns after it are numbered one lower. The library `version` changes.
