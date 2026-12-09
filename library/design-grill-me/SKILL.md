@@ -1,5 +1,5 @@
 ---
-name: design-interview
+name: design-grill-me
 description: >
   Interview the user relentlessly about a plan or design until you and the user
   reach a shared understanding. Resolve each branch of the decision tree.
