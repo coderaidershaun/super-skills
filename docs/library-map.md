@@ -1,6 +1,6 @@
 # Library map
 
-`library/` holds 26 skills in 9 categories. Each skill is an atom, which links to no skill, or a molecule, which links to at most 3 atoms and whose name ends in `-kit`. The name of a skill starts with the prefix of its category. `super-skills list` prints the same skills with their cards, and `head` with `include: ["tree"]` answers them by category.
+`library/` holds 27 skills in 10 categories. Each skill is an atom, which links to no skill, or a molecule, which links to at most 3 atoms and whose name ends in `-kit`. The name of a skill starts with the prefix of its category. `super-skills list` prints the same skills with their cards, and `head` with `include: ["tree"]` answers them by category.
 
 ## Skills
 
@@ -31,6 +31,7 @@
 | review | `review-` | review-pr | atom |
 | review | `review-` | review-adversarial | atom |
 | diagrams | `diagram-` | diagram-mermaid | atom |
+| version-control | `git-` | git-commit | atom |
 | writing | `write-` | write-clearly | atom |
 
 The language text of the library is for Rust and TypeScript. Text kept for one harness or model family is named in the `when` or `not_when` of its file: the Codex CLI text of `review-adversarial` and the Claude-model tier files of `agent-orchestration-kit`.

@@ -1,6 +1,6 @@
 {
   "version": "2",
-  "vocabulary": "3",
+  "vocabulary": "4",
   "about": "The alias table of the shared vocabulary: free words that map onto a term of plugin/vocab/terms.json, and the broader term each term sits under. A person maintains it. relation says what the word is to the term: synonym = the same meaning; narrower = one case of the term; broader = a word that covers the term and others. value_aliases maps a common full name onto an allowed value of a closed fact, such as typescript onto the language ts. docs/skill-library-vocabulary.md gives the rules.",
   "aliases": [
     { "word": "new feature", "relation": "synonym", "group": "activities", "term": "build" },

@@ -18,7 +18,7 @@ fn the_first_library_hides_every_file_of_a_skill_with_the_same_name() {
         let bytes = fs::read(fixture(library).join(path)).unwrap();
         preimage += &format!("{path}\t{}\n", sha256_hex(&bytes));
     }
-    preimage += "vocabulary\t3\n";
+    preimage += "vocabulary\t4\n";
 
     assert_eq!(
         door.head()["version"],

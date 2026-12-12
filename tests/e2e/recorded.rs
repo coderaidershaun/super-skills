@@ -76,6 +76,10 @@ fn category_forms() -> Vec<Recorded> {
             "review",
             json!({ "facts": { "role": "plan-reviewer" }, "activity": "review" }),
         ),
+        (
+            "version-control",
+            json!({ "facts": { "role": "git-commit" } }),
+        ),
         ("diagrams", json!({ "artefacts": ["diagram"] })),
         (
             "agent-instructions",

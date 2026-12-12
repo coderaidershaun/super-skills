@@ -115,7 +115,7 @@ The skills that `requires` and the `skill` of `open_when` name are the links of 
 
 The check cannot judge the first two paragraphs. Make sure of them by eye.
 
-## 3. The vocabulary, version 3
+## 3. The vocabulary, version 4
 
 Every term of a `metadata` map comes from the vocabulary that the binary holds: `vocab/terms.json` (the terms) and `vocab/aliases.json` (free words that a search maps onto a term). `head` with `include: ["vocabulary"]` answers every group with its terms and what each one means.
 
@@ -124,7 +124,7 @@ A term belongs to one group. The group decides which field of a header and which
 | Group | Header field | Request field | Lookup | Terms |
 | --- | --- | --- | --- | --- |
 | `kinds` | `kind` | `kinds` (filter) | none | `rule`, `method`, `tool`, `reference` |
-| `categories` | `category` | `categories` (filter) | none | `coding-standards`, `testing`, `design`, `code-health`, `performance`, `review`, `diagrams`, `agent-instructions`, `writing` |
+| `categories` | `category` | `categories` (filter) | none | `coding-standards`, `testing`, `design`, `code-health`, `performance`, `review`, `diagrams`, `agent-instructions`, `version-control`, `writing` |
 | `facts` | `claims.facts` | `facts` | A | `writes_code`, `languages`, `role`, `repo_has`, `repo_dependencies`, `latency_scale` |
 | `scope_keys` | `scope` | none: checked against `facts` | the scope check of B | `writes_code`, `languages`, `latency_scale` |
 | `activities` | `claims.activity` | `activity` | B | `build`, `fix`, `refactor`, `design`, `review`, `audit`, `test`, `document` |
@@ -246,12 +246,12 @@ The `library` of an item is `super-skills` for the embedded library and the base
 
 ```console
 $ echo '{}' | super-skills call head --only --library skills
-{"protocol":"skills/2","library":"skills","version":"sha256:2443dfa5d6cccb61bd2e62ccf8a5bd510957aafe5e2a1b42db9516dd3c47da14","skills":2,"vocabulary":"3","engine":"super-skills/0.5.0 sqlite/3.54.1"}
+{"protocol":"skills/2","library":"skills","version":"sha256:2443dfa5d6cccb61bd2e62ccf8a5bd510957aafe5e2a1b42db9516dd3c47da14","skills":2,"vocabulary":"4","engine":"super-skills/0.5.0 sqlite/3.54.1"}
 ```
 
 | Tool | Takes | Answers |
 | --- | --- | --- |
-| `head` | Nothing, or `include` with any of `"vocabulary"`, `"names"`, `"skipped"` and `"tree"`. | `protocol` (`skills/2`), `library` (the name of the first library), `version`, `skills` (how many are served), `vocabulary` (`"3"`) and `engine`. `include` adds, in this order: `terms` (each group of the vocabulary, with its terms and what each one means), `names` (the name of each served skill, sorted), `skipped` (the folders left out) and `tree` (each category in name order, with each of its skills as `{"skill", "layer", "card"}`; a skill with no `metadata` is only in `names`). None of them changes `version` or `skills`. |
+| `head` | Nothing, or `include` with any of `"vocabulary"`, `"names"`, `"skipped"` and `"tree"`. | `protocol` (`skills/2`), `library` (the name of the first library), `version`, `skills` (how many are served), `vocabulary` (`"4"`) and `engine`. `include` adds, in this order: `terms` (each group of the vocabulary, with its terms and what each one means), `names` (the name of each served skill, sorted), `skipped` (the folders left out) and `tree` (each category in name order, with each of its skills as `{"skill", "layer", "card"}`; a skill with no `metadata` is only in `names`). None of them changes `version` or `skills`. |
 | `search` | `requests` (required), `limit`, `cursor`, `kinds`, `categories`, `token_budget`, `keep_hashes`. | `index_version` and one result for each request form. |
 
 `version` changes when a served file or the vocabulary version changes, and not otherwise. It is built from one line for each served file, `<skill>/<file>`, a tab and the file's SHA-256, sorted, then the line `vocabulary`, a tab and the vocabulary version. The whole text is hashed once: `version` is `sha256:` and that hash. Each search answer carries the same value as `index_version`. `engine` names the crate version and the SQLite version that the binary holds.

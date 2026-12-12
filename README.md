@@ -1,6 +1,6 @@
 # super-skills
 
-`super-skills` serves a library of 26 skills for coding agents over MCP, and finds the skills for a task with a deterministic search. You install one binary with `cargo`, run `super-skills init` in a project, and an agent in Claude Code or Antigravity can then search the library, choose skills, and copy their files into the project. `init` also sets up Codex and Cursor. On the test machine, a Codex session called the tools only with a workaround for a fault of Codex itself (see [Codex](#codex)).
+`super-skills` serves a library of 27 skills for coding agents over MCP, and finds the skills for a task with a deterministic search. You install one binary with `cargo`, run `super-skills init` in a project, and an agent in Claude Code or Antigravity can then search the library, choose skills, and copy their files into the project. `init` also sets up Codex and Cursor. On the test machine, a Codex session called the tools only with a workaround for a fault of Codex itself (see [Codex](#codex)).
 
 A skill is a folder of plain Markdown files: a `SKILL.md`, and often files on one topic or for one programming language. The library is embedded in the binary, so the install needs no other file.
 
@@ -240,18 +240,18 @@ A refusal is the JSON `{"code": "...", "message": "..."}`: `call` prints it and 
 
 ## The hierarchy and the vocabulary
 
-The hierarchy has four levels: library, category, skill, file. The embedded library is named `super-skills`. `head` with `include: ["tree"]` lists its 9 categories and their skills, each with its layer and card:
+The hierarchy has four levels: library, category, skill, file. The embedded library is named `super-skills`. `head` with `include: ["tree"]` lists its 10 categories and their skills, each with its layer and card:
 
 ```console
 $ echo '{"include":["tree"]}' | super-skills call head
-{…,"skills":26,…,"tree":{"agent-instructions":[{"skill":"agent-orchestration-kit","layer":"molecule","card":"…"},…],"code-health":[…],"coding-standards":[…],"design":[…],"diagrams":[…],"performance":[…],"review":[…],"testing":[…],"writing":[{"skill":"write-clearly","layer":"atom","card":"…"}]}}
+{…,"skills":27,…,"tree":{"agent-instructions":[{"skill":"agent-orchestration-kit","layer":"molecule","card":"…"},…],"code-health":[…],"coding-standards":[…],"design":[…],"diagrams":[…],"performance":[…],"review":[…],"testing":[…],"version-control":[…],"writing":[{"skill":"write-clearly","layer":"atom","card":"…"}]}}
 ```
 
-The name of a skill starts with the prefix of its category: `agent-`, `audit-` (code-health), `code-` (coding-standards), `design-`, `diagram-`, `perf-`, `review-`, `test-` and `write-`.
+The name of a skill starts with the prefix of its category: `agent-`, `audit-` (code-health), `code-` (coding-standards), `design-`, `diagram-`, `git-` (version-control), `perf-`, `review-`, `test-` and `write-`.
 
 A file other than `SKILL.md` has one of three roles: `topic` (one subject), `language` (the text for one programming language) or `code` (the code examples of a topic file in one language). A topic may have code in many languages side by side, such as `measure-rust.md`, `measure-go.md` and `python/measure.md` beside `measure.md`. A search item names its skill by `path`, such as `test-tdd/SKILL.md`, the path of its entry file under the store folder that `ingest` answers.
 
-The vocabulary is the fixed set of terms that a skill header and a request form may use. Version 3 holds 4 kinds, 9 categories, 6 facts (such as `writes_code` and `languages`), 3 scope keys, 8 activities (such as `build` and `fix`), 13 touches (parts of the work, such as `retry` and `dependencies`), 2 qualities (`latency` and `readability`), 8 artefacts (such as `unit-test` and `plan`) and 24 languages. `head` with `include: ["vocabulary"]` lists every term with its meaning. [docs/search.md](docs/search.md) explains the header, the request form and the three lookups.
+The vocabulary is the fixed set of terms that a skill header and a request form may use. Version 4 holds 4 kinds, 10 categories, 6 facts (such as `writes_code` and `languages`), 3 scope keys, 8 activities (such as `build` and `fix`), 13 touches (parts of the work, such as `retry` and `dependencies`), 2 qualities (`latency` and `readability`), 8 artefacts (such as `unit-test` and `plan`) and 24 languages. `head` with `include: ["vocabulary"]` lists every term with its meaning. [docs/search.md](docs/search.md) explains the header, the request form and the three lookups.
 
 ## The language rule
 
@@ -288,7 +288,7 @@ Then serve the folder with `--library`. Both `mcp` and `call` take the same thre
 
 ```console
 $ echo '{}' | super-skills call head --library my-skills
-{"protocol":"skills/2","library":"my-skills","version":"sha256:85448d31…","skills":27,"vocabulary":"3","engine":"super-skills/0.5.0 sqlite/3.54.1"}
+{"protocol":"skills/2","library":"my-skills","version":"sha256:85448d31…","skills":28,"vocabulary":"4","engine":"super-skills/0.5.0 sqlite/3.54.1"}
 ```
 
 The `library` of a skill is the base name of its folder. To serve the folder in a harness, add `"--library"` and the folder's absolute path to the `args` of the `super-skills` entry in the file that `init` wrote. Running `init` again replaces that entry whole and drops the option.

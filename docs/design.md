@@ -61,7 +61,7 @@ Rules for all four:
 
 ## D5. Hierarchy and layers
 
-- The hierarchy is library, category, skill, file (role `topic`, `language` or `code`, with its language), with kind, claims, scope, placement and the relations `requires`, `replaces`, `open_when`. The term set of vocabulary version 3: 4 kinds, 9 categories, the facts, 3 scope keys, 8 activities, 13 touches, 2 qualities, 8 artefacts, 24 languages.
+- The hierarchy is library, category, skill, file (role `topic`, `language` or `code`, with its language), with kind, claims, scope, placement and the relations `requires`, `replaces`, `open_when`. The term set of vocabulary version 4: 4 kinds, 10 categories, the facts, 3 scope keys, 8 activities, 13 touches, 2 qualities, 8 artefacts, 24 languages.
 - The vocabulary has one source, the binary (`vocab/terms.json` and `vocab/aliases.json` of this repo, embedded). A `vocab/terms.json` beside a served folder is not read, so what `head` shows is what the search uses. Its version changes when the term set changes.
 - Every skill is an atom or a molecule. An atom links to no skill; a molecule links to at most 3 skills, each an atom. A link is a name of `requires` or the `skill` of an `open_when` item, and the text of a skill names no other skill that its header does not link. `check` holds both (M15, B6).
 - The name of a skill is `<prefix>-<subject>[-<language or tool>]`. The prefix is the one of its category (coding-standards `code-`, testing `test-`, design `design-`, code-health `audit-`, performance `perf-`, review `review-`, diagrams `diagram-`, agent-instructions `agent-`, writing `write-`), and the name of a molecule ends in `-kit`. `tests/e2e/library_layers.rs` holds it for `library/`.
@@ -117,7 +117,7 @@ A file with a `language` goes only to a task in that language.
 
 ## D11. The skills
 
-The library holds 26 skills in 9 categories, each an atom or a molecule (D5). `docs/library-map.md` lists them by category and layer.
+The library holds 27 skills in 10 categories, each an atom or a molecule (D5). `docs/library-map.md` lists them by category and layer.
 
 ## D12. Determinism
 

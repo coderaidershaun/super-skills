@@ -14,7 +14,7 @@ const MAX_LINKS: usize = 3;
 const MOLECULE_SUFFIX: &str = "-kit";
 
 /// The prefix of a skill name for each category: one prefix, one category.
-const PREFIXES: [(&str, &str); 9] = [
+const PREFIXES: [(&str, &str); 10] = [
     ("coding-standards", "code-"),
     ("testing", "test-"),
     ("design", "design-"),
@@ -23,6 +23,7 @@ const PREFIXES: [(&str, &str); 9] = [
     ("review", "review-"),
     ("diagrams", "diagram-"),
     ("agent-instructions", "agent-"),
+    ("version-control", "git-"),
     ("writing", "write-"),
 ];
 

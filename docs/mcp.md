@@ -59,7 +59,7 @@ Some harnesses move a tool result over 10,240 bytes to a file and give the model
 
 Takes nothing, or `include` with any of `"vocabulary"`, `"names"`, `"skipped"` and `"tree"`.
 
-Answers `protocol` (`skills/2`), `library` (the name of the first library), `version`, `skills` (how many are served), `vocabulary` (`"3"`) and `engine`. `include` adds the terms of the vocabulary, the name of each skill, the folders left out, and `tree`: each category with its skills, each as `{"skill", "layer", "card"}`, so a caller can browse the whole library with no search. `version` is `sha256:` and 64 hex digits; it changes when a served file changes. `head` refuses with `bad_arguments` or `unreadable`.
+Answers `protocol` (`skills/2`), `library` (the name of the first library), `version`, `skills` (how many are served), `vocabulary` (`"4"`) and `engine`. `include` adds the terms of the vocabulary, the name of each skill, the folders left out, and `tree`: each category with its skills, each as `{"skill", "layer", "card"}`, so a caller can browse the whole library with no search. `version` is `sha256:` and 64 hex digits; it changes when a served file changes. `head` refuses with `bad_arguments` or `unreadable`.
 
 ### `search`
 
@@ -140,7 +140,7 @@ These calls go to a server started with `--only --library tests/fixtures/skills-
 
    ```json
    → head {}
-   ← {"protocol":"skills/2","library":"skills-search","version":"sha256:ba6c16e6a0129635766369bc384975a50c767bf1b74b01018281a98e27834074","skills":15,"vocabulary":"3","engine":"super-skills/0.5.0 sqlite/3.54.1"}
+   ← {"protocol":"skills/2","library":"skills-search","version":"sha256:ba6c16e6a0129635766369bc384975a50c767bf1b74b01018281a98e27834074","skills":15,"vocabulary":"4","engine":"super-skills/0.5.0 sqlite/3.54.1"}
    ```
 
 2. Search with one form for the task. `facts` holds what is true of the task, `activity` is a term of the vocabulary, and `needs` holds the task's own words for a keyword search.

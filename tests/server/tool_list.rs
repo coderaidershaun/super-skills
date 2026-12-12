@@ -149,8 +149,8 @@ async fn the_search_schema_names_every_term_of_the_vocabulary() {
             checked += 1;
         }
     }
-    // Vocabulary version 3 holds 50 terms that a request takes.
-    assert!(checked >= 50, "only {checked} terms were checked");
+    // Vocabulary version 4 holds 51 terms that a request takes.
+    assert!(checked >= 51, "only {checked} terms were checked");
 }
 
 fn described(property: &Value) -> &str {

@@ -134,7 +134,7 @@ fn a_vocabulary_file_beside_a_folder_is_not_read() {
         serde_json::from_str(&head_text(&door, &json!({ "include": ["vocabulary"] }))).unwrap();
 
     assert_eq!(the_plain_fields(&with), plain);
-    assert_eq!(with["vocabulary"], "3");
+    assert_eq!(with["vocabulary"], "4");
     assert_eq!(with["terms"], groups(EMBEDDED_TERMS));
     assert_eq!(plain["version"], head_of(&fixture("lib-a"))["version"]);
 }
