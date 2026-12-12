@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 - 2026-12-12
 
 - Added `git-commit` for validated commit subjects and Git delivery. Vocabulary 4 adds the `version-control` category and its `git-` prefix. Search by the `git-commit` role to select it directly.
+- The embedded library now contains 27 skills. Its version hash has changed, so clients that pin a library version should refresh it with `head`.
+- Updated Serde to 1.0.230 and serde_json to 1.0.157 for parsing skill calls.
 
 ## 0.5.0 - 2026-12-09
 
