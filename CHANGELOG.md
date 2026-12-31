@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `tests/e2e/trigger_phrases.rs` holds a labeled set for the keyword search: 174 phrases from the library's own `when_to_use` and `when` lines. 49 miss their skill and 75 do not find it first.
+
 ## 0.6.0 - 2026-12-12
 
 - Added `git-commit` for validated commit subjects and Git delivery. Vocabulary 4 adds the `version-control` category and its `git-` prefix. Search by the `git-commit` role to select it directly.

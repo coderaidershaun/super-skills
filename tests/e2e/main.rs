@@ -10,3 +10,4 @@ mod library_layers;
 mod orchestrator_flow;
 mod recorded;
 mod support;
+mod trigger_phrases;
