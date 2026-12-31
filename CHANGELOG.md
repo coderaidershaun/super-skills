@@ -10,6 +10,7 @@ These changes alter the answers of `search`, so the next release needs a new cra
 - Six skills claim terms that no skill claimed: `agent-orchestration-kit` the artefact `brief`, `audit-smells-kit` the touch `legacy-code`, `test-tdd` the touch `system-boundary`, `test-kinds` the activity `test`, `perf-latency` the touches `threads` and `allocation`, and `code-essentials-kit` the quality `readability`. The library `version` changes.
 - `head` with `include: ["tree"]` gives each skill that claims a role its `role`, so a caller can list the roles that the library knows.
 - `tests/e2e/trigger_phrases.rs` holds a labeled set for the keyword search: 174 phrases from the library's own `when_to_use` and `when` lines. 2 miss their skill and 16 do not find it first; before these changes, 49 and 75.
+- `.github/workflows/ci.yml` runs the format check, clippy, the tests and `scripts/check-spans.sh` on each push to `main` and each pull request.
 
 ## 0.6.0 - 2026-12-12
 

@@ -1,0 +1,24 @@
+# Runs on each push to main and each pull request what the hooks of .pre-commit-config.yaml run on one machine,
+# less gitleaks and trivy. `cargo test` also runs `super-skills check library` (tests/e2e/library_headers.rs).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # arm64, the processor type that the answers of tests/e2e/recorded were made on. That x86-64 gives
+    # the same order of keyword hits is not proven (README, Determinism), so it is not the gate.
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: bash scripts/check-spans.sh
