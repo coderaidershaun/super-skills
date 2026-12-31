@@ -24,5 +24,7 @@ pub(crate) use index::{
 pub(crate) use keyword::KeywordTable;
 pub(crate) use layer::{Layer, Layers};
 pub(crate) use load::SkillSource;
+#[cfg(test)]
+pub(crate) use request::MAX_NEED_WORDS;
 pub(crate) use request::SearchRequest;
 pub(crate) use response::SearchError;
