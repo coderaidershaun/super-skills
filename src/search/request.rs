@@ -15,7 +15,7 @@ pub(super) const MAX_NEEDS: usize = 3;
 /// The most words of one need, and of one item of a term field, which is searched as a need when
 /// it is no term. A keyword query costs far more than its words grow, so a pasted task description
 /// of 800 words takes seconds.
-pub(super) const MAX_NEED_WORDS: usize = 30;
+pub(crate) const MAX_NEED_WORDS: usize = 30;
 
 /// The token budget of one result when the caller gives no `token_budget`:
 /// this many tokens for each item of `limit`, so 10,000 for a page of 10.

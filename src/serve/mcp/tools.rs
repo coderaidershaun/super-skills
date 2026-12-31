@@ -75,7 +75,7 @@ fn search(terms: &Terms) -> Tool {
             "touches": strings(&terms.describe("touches", "What the task touches, any of:")),
             "must_have": strings(&terms.describe("must_have", "Qualities the task must keep, any of:")),
             "artefacts": strings(&terms.describe("artefacts", "What the task makes, any of:")),
-            "needs": strings("At most 3 short keyword phrases in the task's own words, such as \"error messages\"."),
+            "needs": strings("At most 3 short keyword phrases in the task's own words, each of at most 30 words, such as \"error messages\"."),
             "evidence": {
                 "type": "array",
                 "description": "Task quotes behind a term.",
@@ -325,6 +325,8 @@ mod tests {
         let limit = number_after(&search_property(&["limit"]), "default ");
         let tokens_per_item = number_after(&search_property(&["token_budget"]), "default ");
         let needs = number_after(&search_property(&["requests", "needs"]), "At most ");
+        let need_words = number_after(&search_property(&["requests", "needs"]), "each of at most ");
+        assert_eq!(need_words, crate::search::MAX_NEED_WORDS);
         let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/skills-search");
         let options = ServeOptions {
             libraries: vec![fixture],
