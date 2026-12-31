@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-- `tests/e2e/trigger_phrases.rs` holds a labeled set for the keyword search: 174 phrases from the library's own `when_to_use` and `when` lines. 49 miss their skill and 75 do not find it first.
+These changes alter the answers of `search`, so the next release needs a new crate version: the `engine` string must not name two behaviors.
+
+- Keyword search (tier C) no longer searches common words such as `the`, `to` and `how`, so a need that holds no other word matches nothing and is reported under `gaps`. Before, `the` alone found five skills.
+- Keyword search also reads the `when_to_use` of every skill and the `when` of each of its files. Before, it read only the name, the card and the intents, so a phrase that a skill quotes in its own `when_to_use`, such as "false sharing", could miss that skill.
+- `tests/e2e/trigger_phrases.rs` holds a labeled set for the keyword search: 174 phrases from the library's own `when_to_use` and `when` lines. 2 miss their skill and 16 do not find it first; before these changes, 49 and 75.
 
 ## 0.6.0 - 2026-12-12
 

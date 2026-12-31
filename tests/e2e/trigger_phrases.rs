@@ -12,8 +12,8 @@ use crate::support::{command, temp_home};
 
 /// The most phrases whose skill may be missing from the answer, and the most whose skill may stand
 /// anywhere but first. Lower a number when a change improves it; never raise one to make a change pass.
-const MAX_MISSED: usize = 49;
-const MAX_NOT_FIRST: usize = 75;
+const MAX_MISSED: usize = 2;
+const MAX_NOT_FIRST: usize = 16;
 
 /// The fewest phrases that make the two counts mean something.
 const MIN_PHRASES: usize = 100;

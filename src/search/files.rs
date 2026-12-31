@@ -316,7 +316,10 @@ mod tests {
                 .filter(|file| file.role == FileRole::Topic)
                 .count()
         };
-        assert_eq!(paths(&capped), ["allocation.md", "queues.md", "rust.md"]);
+        assert_eq!(
+            paths(&capped),
+            ["queues.md", "measure.md", "measure-code.md", "rust.md"]
+        );
         assert_eq!(topics(&capped), 2);
         assert_eq!(topics(&uncapped), 3);
         assert!(capped.open_when.is_empty());
