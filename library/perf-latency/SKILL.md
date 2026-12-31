@@ -13,6 +13,7 @@ metadata:
   kind: reference
   category: performance
   claims:
+    touches: [threads, allocation]
     quality: [latency]
   placement: full
   scope: { writes_code: [true], latency_scale: [ns_us] }

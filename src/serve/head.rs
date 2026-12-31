@@ -4,10 +4,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
+use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::ToolError;
 use super::served::{Scan, Served};
+use crate::search::Layer;
 use crate::vocabulary::{embedded_term_groups, embedded_version};
 
 const PROTOCOL: &str = "skills/2";
@@ -68,17 +70,30 @@ fn engine() -> String {
     )
 }
 
+/// One skill of the tree. `role` is the role that the skill claims: a form that sends it as the
+/// fact `role` finds the skill, and no other answer lists the roles that a library knows.
+#[derive(Serialize)]
+struct TreeSkill<'a> {
+    skill: &'a str,
+    layer: Layer,
+    card: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    role: Option<&'a str>,
+}
+
 /// Each category in name order with each served skill that claims it, in name order: its name,
-/// its layer and its card. A skill with no `metadata` has no category, so only `names` lists it.
-fn tree<'a>(scan: &'a Scan) -> BTreeMap<&'a str, Vec<Value>> {
-    let mut tree: BTreeMap<&'a str, BTreeMap<&'a str, Value>> = BTreeMap::new();
+/// its layer, its card and the role it claims. A skill with no `metadata` has no category, so only
+/// `names` lists it.
+fn tree<'a>(scan: &'a Scan) -> BTreeMap<&'a str, Vec<TreeSkill<'a>>> {
+    let mut tree: BTreeMap<&'a str, BTreeMap<&'a str, TreeSkill<'a>>> = BTreeMap::new();
     for entry in scan.served() {
         if let Some(metadata) = &entry.metadata {
-            let card = json!({
-                "skill": entry.name,
-                "layer": scan.layers.layer(&entry.name),
-                "card": entry.card,
-            });
+            let card = TreeSkill {
+                skill: &entry.name,
+                layer: scan.layers.layer(&entry.name),
+                card: &entry.card,
+                role: metadata.claims.facts.role.as_deref(),
+            };
             tree.entry(metadata.category.as_str())
                 .or_default()
                 .insert(entry.name.as_str(), card);

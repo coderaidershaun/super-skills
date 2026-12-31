@@ -13,6 +13,7 @@ metadata:
   category: agent-instructions
   claims:
     touches: [sub-agent, trade-offs]
+    artefact: [brief]
   placement: full
   intents:
     - choose an orchestration pattern for a task
