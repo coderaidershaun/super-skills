@@ -166,6 +166,10 @@ async fn a_store_that_cannot_be_written_is_refused_with_unwritable() {
     let store = root.join(STORE);
     fs::create_dir(&store).expect("make the store folder");
     fs::set_permissions(&store, fs::Permissions::from_mode(0o555)).expect("make it read-only");
+    if fs::write(store.join("probe"), "").is_ok() {
+        eprintln!("this user can write into a folder of mode 555, so the test asserts nothing");
+        return;
+    }
     let server = start_server().await;
     let refusal = refused(
         &server,
