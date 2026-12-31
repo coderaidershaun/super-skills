@@ -12,9 +12,14 @@ permissions:
 
 jobs:
   test:
-    # arm64, the processor type that the answers of tests/e2e/recorded were made on. That x86-64 gives
-    # the same order of keyword hits is not proven (README, Determinism), so it is not the gate.
-    runs-on: ubuntu-24.04-arm
+    # arm64 is the gate: it is the processor type that the answers of tests/e2e/recorded were made on.
+    # x86-64 runs too and may fail, because that it gives the same order of keyword hits is not
+    # proven (README, Determinism). Each run now shows if it does.
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04-arm, ubuntu-latest]
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.runner == 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
