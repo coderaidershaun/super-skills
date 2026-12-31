@@ -197,6 +197,7 @@ $ echo '{"requests":[{"id":"t1","facts":{"writes_code":true,"languages":["rust"]
     | super-skills call search
 {"index_version":"sha256:…","results":[{"request":"t1","items":[
   {"skill":"code-essentials-kit","library":"super-skills","path":"code-essentials-kit/SKILL.md","layer":"molecule","links":[…],…,"tier":"A","why":"rule: writes_code=true",…,"files":[{"path":"rust.md","role":"language","language":"rust",…}],"open_when":[…]},
+  {"skill":"test-bdd-kit","library":"super-skills","path":"test-bdd-kit/SKILL.md","layer":"molecule","links":[…],…,"tier":"B","why":"declared: activity build; scope met",…,"files":[{"path":"rust.md","role":"language","language":"rust",…}],"open_when":[…]},
   {"skill":"test-tdd","library":"super-skills","path":"test-tdd/SKILL.md","layer":"atom","links":[],…,"tier":"B","why":"declared: activity build; scope met",…,"files":[{"path":"rust.md","role":"language","language":"rust",…}],"open_when":[{"file":"deep-modules.md","when":"you look for deep modules while you plan"},…]}],
   "more":0,"cursor":null,"gaps":[],"unrecognised":[],"dropped":[]}]}
 ```
@@ -264,7 +265,7 @@ The library holds language text for Rust and TypeScript only. A form with anothe
 ```console
 $ echo '{"requests":[{"id":"t2","facts":{"writes_code":true,"languages":["python"]},"activity":"build"}]}' \
     | super-skills call search
-{…,"items":[{"skill":"code-essentials-kit",…},{"skill":"test-tdd",…}],…,"gaps":[{"need":"languages:python","reason":"no skill claims the language python"}],…}
+{…,"items":[{"skill":"code-essentials-kit",…},{"skill":"test-bdd-kit",…},{"skill":"test-tdd",…}],…,"gaps":[{"need":"languages:python","reason":"no skill claims the language python"}],…}
 ```
 
 ## Serve your own skills
@@ -288,7 +289,7 @@ Then serve the folder with `--library`. Both `mcp` and `call` take the same thre
 
 ```console
 $ echo '{}' | super-skills call head --library my-skills
-{"protocol":"skills/2","library":"my-skills","version":"sha256:85448d31…","skills":28,"vocabulary":"4","engine":"super-skills/0.6.0 sqlite/3.54.1"}
+{"protocol":"skills/2","library":"my-skills","version":"sha256:…","skills":28,"vocabulary":"4","engine":"super-skills/0.6.0 sqlite/3.54.1"}
 ```
 
 The `library` of a skill is the base name of its folder. To serve the folder in a harness, add `"--library"` and the folder's absolute path to the `args` of the `super-skills` entry in the file that `init` wrote. Running `init` again replaces that entry whole and drops the option.
