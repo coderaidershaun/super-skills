@@ -302,7 +302,7 @@ The same `version`, the same `engine` and the same request give the same bytes o
 - `engine` names the crate version and the SQLite version. SQLite is built into the binary at a pinned version, and `Cargo.lock` ships with the crate.
 - Lookups A and B use no scores and read no statistics of the library. So adding skills does not change what they find.
 - Lookup C ranks keyword hits with bm25, a score that weighs a word by how many skills hold it. So it reads statistics of the library, and adding a skill can change its scores. That is why each tier C item carries a `confirm` question and never stands before a tier A or B item.
-- Not proven: that two processor types, such as x86-64 and ARM, give the same order of keyword hits.
+- Two processor types: CI gives every answer of `tests/e2e/recorded`, byte for byte, on arm64 and on x86-64. That is checked for those answers and not proven for every request.
 
 ## Not built, and why
 

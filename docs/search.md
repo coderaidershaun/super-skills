@@ -9,7 +9,7 @@ This guide is for the author of a skill library and for the program that calls i
 **Two costs to know first.**
 
 - `cargo install super-skills` builds SQLite from its C source, because the keyword search runs on SQLite FTS5. It needs a C compiler on the machine, such as `cc`, `gcc` or `clang`.
-- Equal order of keyword hits across processor types is not proven. Lookup C ranks by bm25, a sum of floating-point numbers, and the same binary on another processor type has not been shown to give the same order. Lookups A and B use no scores. Section 9 says what is promised.
+- Equal order of keyword hits across processor types is checked, not proven. Lookup C ranks by bm25, a sum of floating-point numbers. CI gives every recorded answer byte for byte on arm64 and on x86-64, but a request outside that set could still order two near-equal hits differently. Lookups A and B use no scores. Section 9 says what is promised.
 
 ## 1. The layout of a library
 
@@ -369,4 +369,4 @@ The same `version`, the same `engine` and the same request give the same bytes o
 - Lookups A and B read no statistics of the library and use no scores. Which skills they find, and in what order, depends only on the request and on what each skill claims.
 - The choice of topic files inside a found skill (section 8, `files`) ranks them with FTS5 and bm25 too, over that skill's own files only.
 - Lookup C (SQLite FTS5 with bm25) reads statistics of the library: adding a skill can change its scores. Every tier C item carries a `confirm` question, and none stands before a tier A or B item.
-- Equal order of keyword hits across processor types is not proven. Two machines of different processor types, with the same `version` and `engine`, are expected to agree, but no test has shown it.
+- Equal order of keyword hits across processor types is checked, not proven. CI runs the recorded answers of `tests/e2e/recorded` on arm64 and on x86-64, and both give the same bytes. No test covers a request outside that set, or another processor type.
