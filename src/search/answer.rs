@@ -8,7 +8,9 @@ use super::index::{Index, IndexVersion, SkillEntry};
 use super::keyword::lookup_c;
 use super::layer::Layers;
 use super::page::{CursorKey, first_kept_requirer, fit, item, order, write_confirms};
-use super::request::{FormTerms, MAX_NEEDS, Need, RequestForm, SearchRequest, TextQuery};
+use super::request::{
+    FormTerms, MAX_NEED_WORDS, MAX_NEEDS, Need, RequestForm, SearchRequest, TextQuery, words,
+};
 use super::response::{
     Candidate, Dropped, Gap, RequestResult, SearchError, SearchResponse, Slot, Tier,
 };
@@ -58,6 +60,16 @@ fn check_arguments(request: &SearchRequest) -> Result<(), SearchError> {
             let count = form.needs.len();
             return bad(format!(
                 "`needs` of request {:?} holds {count} items; at most {MAX_NEEDS} are allowed",
+                form.id
+            ));
+        }
+        let terms = form.activity.iter().chain(&form.touches);
+        let terms = terms.chain(&form.must_have).chain(&form.artefacts);
+        let longest = form.needs.iter().chain(terms).map(|text| words(text).len());
+        if let Some(count) = longest.max().filter(|count| *count > MAX_NEED_WORDS) {
+            return bad(format!(
+                "a need or a term of request {:?} holds {count} words; at most {MAX_NEED_WORDS} \
+                 are allowed, so give short keyword phrases",
                 form.id
             ));
         }
