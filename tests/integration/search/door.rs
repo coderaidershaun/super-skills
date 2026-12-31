@@ -46,6 +46,27 @@ fn door_refuses_a_bad_cursor_and_a_bad_form_and_answers_the_version_of_head() {
     assert_eq!(answer["index_version"], door.head()["version"]);
 }
 
+// The cost of a keyword query grows far faster than its words, so a pasted task description must not reach it.
+#[test]
+fn a_need_or_a_term_of_more_than_30_words_is_refused() {
+    let search = |field: &str, words: usize| {
+        let text = vec!["word"; words].join(" ");
+        let arguments = format!(r#"{{"requests":[{{"id":"t","{field}":["{text}"]}}]}}"#);
+        run_search(&[main_library()], &arguments)
+    };
+
+    assert_eq!(search("needs", 30).status.code(), Some(0));
+    for field in ["needs", "touches"] {
+        let refused = search(field, 31);
+        let refusal = String::from_utf8_lossy(&refused.stdout);
+        assert_eq!(refused.status.code(), Some(1), "{field}: {refusal}");
+        assert!(
+            refusal.starts_with(r#"{"code":"bad_arguments""#),
+            "{field}: {refusal}"
+        );
+    }
+}
+
 #[test]
 fn unreadable_skill_file_gives_unreadable() {
     let temp = tempfile::tempdir().expect("temp folder");

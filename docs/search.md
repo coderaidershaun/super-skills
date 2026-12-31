@@ -286,7 +286,7 @@ Each request form takes:
 | `touches` | A list of touches terms. | B |
 | `must_have` | A list of quality terms. | B |
 | `artefacts` | A list of artefact terms. | B |
-| `needs` | At most 3 short keyword phrases in the task's own words, such as `error messages`. The smallest form is `{"id": "t", "needs": ["error messages"]}`. | C |
+| `needs` | At most 3 short keyword phrases in the task's own words, such as `error messages`. The smallest form is `{"id": "t", "needs": ["error messages"]}`. A need of more than 30 words is refused with `bad_arguments`, and so is an item of `activity`, `touches`, `must_have` or `artefacts`. | C |
 | `evidence` | A list of `{ "term": ..., "quote": ... }`: the words of the task that justify a term. The words of `needs` and of each quote are the task's own words, which lookup A reads for the name of a tool skill. | A |
 
 A field that the form does not know is refused with `bad_arguments`.

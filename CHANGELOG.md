@@ -6,6 +6,7 @@ These changes alter the answers of `search`, so the next release needs a new cra
 
 - Keyword search (tier C) no longer searches common words such as `the`, `to` and `how`, so a need that holds no other word matches nothing and is reported under `gaps`. Before, `the` alone found five skills.
 - Keyword search also reads the `when_to_use` of every skill and the `when` of each of its files. Before, it read only the name, the card and the intents, so a phrase that a skill quotes in its own `when_to_use`, such as "false sharing", could miss that skill.
+- A need of more than 30 words is refused with `bad_arguments`, and so is an item of `activity`, `touches`, `must_have` or `artefacts`. A need of 800 words took 2 seconds.
 - `tests/e2e/trigger_phrases.rs` holds a labeled set for the keyword search: 174 phrases from the library's own `when_to_use` and `when` lines. 2 miss their skill and 16 do not find it first; before these changes, 49 and 75.
 
 ## 0.6.0 - 2026-12-12
