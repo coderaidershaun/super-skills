@@ -11,7 +11,9 @@ use serde::{Deserialize, Serialize};
 use crate::support::{command, temp_home};
 
 /// The most phrases whose skill may be missing from the answer, and the most whose skill may stand
-/// anywhere but first. Lower a number when a change improves it; never raise one to make a change pass.
+/// anywhere but first. Lower a number when a change of the search improves it, and never raise one to
+/// make a change of the search pass. Raise one only when the library gains a phrase that cannot
+/// find its skill first, such as a `when` line that two skills share.
 const MAX_MISSED: usize = 2;
 const MAX_NOT_FIRST: usize = 16;
 
