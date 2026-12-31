@@ -5,7 +5,7 @@ mod call;
 mod check;
 mod search;
 
-use std::io::Write;
+use std::io::{ErrorKind, Write};
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
@@ -23,8 +23,13 @@ pub fn call_tool(tool: &str, libraries: &[&Path], stdin: &str) -> Output {
         .spawn()
         .expect("start super-skills call");
     let mut pipe = child.stdin.take().expect("stdin");
-    pipe.write_all(stdin.as_bytes())
-        .expect("write the arguments");
+    // A command that refuses its options exits before it reads stdin, so the pipe may be closed.
+    match pipe.write_all(stdin.as_bytes()) {
+        Err(error) if error.kind() != ErrorKind::BrokenPipe => {
+            panic!("write the arguments: {error}")
+        }
+        _ => {}
+    }
     drop(pipe);
     child.wait_with_output().expect("run super-skills call")
 }
