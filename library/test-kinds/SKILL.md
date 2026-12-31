@@ -11,6 +11,7 @@ metadata:
   kind: rule
   category: testing
   claims:
+    activity: [test]
     artefact: [unit-test, contract-test, integration-test, fitness-test]
   placement: full
   scope: { writes_code: [true] }

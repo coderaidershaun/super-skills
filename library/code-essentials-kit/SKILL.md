@@ -11,6 +11,7 @@ metadata:
   category: coding-standards
   claims:
     facts: { writes_code: true }
+    quality: [readability]
   placement: full
   intents:
     - obey the coding rules of every task
