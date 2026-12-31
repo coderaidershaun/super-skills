@@ -1,4 +1,4 @@
-//! Provides lookup C, keyword search with SQLite FTS5 and bm25 over each skill's name, card and intents, to support needs
+//! Provides lookup C, keyword search with SQLite FTS5 and bm25 over each skill's name, card, intents and `when` lines, to support needs
 //! that no term names so that each need proposes candidates, each with a question that quotes the need.
 
 use std::cmp::Ordering;
@@ -21,6 +21,16 @@ const MAX_KEYWORD_CANDIDATES: usize = 5;
 /// A candidate is kept only when its relevance is at least this share of the
 /// best one of its query.
 pub(super) const KEYWORD_SCORE_RATIO: f64 = 0.5;
+
+/// Words that say nothing of a task, so no keyword query searches them: articles, pronouns,
+/// prepositions, helping verbs and question words. Without this list `the` alone finds five skills.
+/// `when`, `then` and `if` are left out of it, because skill text uses them as terms.
+const COMMON_WORDS: [&str; 50] = [
+    "a", "about", "an", "and", "are", "as", "at", "be", "but", "by", "can", "could", "do", "does",
+    "for", "from", "here", "how", "i", "in", "into", "is", "it", "its", "me", "my", "of", "on",
+    "or", "our", "should", "that", "the", "there", "these", "this", "those", "to", "was", "we",
+    "what", "where", "which", "who", "why", "will", "with", "would", "you", "your",
+];
 
 /// The groups whose terms widen a keyword query, in the order of the
 /// vocabulary.
@@ -62,13 +72,15 @@ impl KeywordTable {
             .prepare("INSERT INTO skills (rowid, name, card, intents) VALUES (?1, ?2, ?3, ?4)")
             .map_err(keyword_error)?;
         for (position, entry) in index.skills.iter().enumerate() {
-            let intents = match &entry.metadata {
-                Some(metadata) => metadata.intents.join(". "),
-                None => entry.when_to_use.clone(),
-            };
+            // `when_to_use` holds the phrases a person says, and the `when` of a file the words of
+            // its subject. The intents may repeat neither.
+            let intents = entry.metadata.iter().flat_map(|metadata| &metadata.intents);
+            let mut intents: Vec<&str> = intents.map(String::as_str).collect();
+            intents.push(&entry.when_to_use);
+            intents.extend(entry.files.iter().filter_map(|file| file.when.as_deref()));
             let rowid = i64::try_from(position).expect("an index holds fewer than 2^63 skills");
             insert
-                .execute((rowid, &entry.name, &entry.card, intents))
+                .execute((rowid, &entry.name, &entry.card, intents.join(". ")))
                 .map_err(keyword_error)?;
         }
         drop(insert);
@@ -185,20 +197,19 @@ fn keyword_candidate(index: &Index, query: &TextQuery, kept: Ranked) -> Candidat
     }
 }
 
-/// The FTS5 query of `text`: its own words, then each term the words name
-/// with that term's alias words and broader term, each as a quoted phrase,
-/// joined by `OR`. `None` when the text holds no word.
+/// The FTS5 query of `text`: its own words but the common ones, then each term
+/// the words name with that term's alias words and broader term, each as a
+/// quoted phrase, joined by `OR`. `None` when the text holds no word to search.
 ///
 /// Every phrase holds only lower-case letters and digits between its quotes,
 /// so no caller text can change the syntax of the query.
 pub(super) fn match_query(text: &str) -> Option<String> {
     let words = words_of(text);
-    if words.is_empty() {
-        return None;
-    }
     let mut phrases: Vec<Vec<String>> = Vec::new();
     for word in &words {
-        push_phrase(&mut phrases, vec![word.clone()]);
+        if !COMMON_WORDS.contains(&word.as_str()) {
+            push_phrase(&mut phrases, vec![word.clone()]);
+        }
     }
     let vocabulary = Vocabulary::embedded();
     for (group, term) in matched_terms(vocabulary, &words) {
@@ -211,6 +222,9 @@ pub(super) fn match_query(text: &str) -> Option<String> {
         if let Some(broader) = vocabulary.broader_of(group, &term) {
             push_phrase(&mut phrases, words_of(&broader.broader_term));
         }
+    }
+    if phrases.is_empty() {
+        return None;
     }
     let quoted: Vec<String> = phrases
         .iter()
@@ -378,6 +392,19 @@ mod tests {
                 keyword_question("plain-skill", Need::Text(0), &format!("\"{need}\"")),
             )]
         );
+    }
+
+    #[test]
+    fn a_common_word_is_not_searched() {
+        let index = Index {
+            skills: vec![entry("plain-skill", "how to read the fault", &["do it"])],
+        };
+
+        let found = lookup_c(&index, &needs(&["how do I read it", "how to do it"]));
+
+        let found = found.expect("lookup C");
+        let needs: Vec<&[Need]> = found.candidates.iter().map(|c| &c.needs[..]).collect();
+        assert_eq!(needs, [[Need::Text(0)]], "only `read` is searched");
     }
 
     #[test]

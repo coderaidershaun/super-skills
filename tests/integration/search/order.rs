@@ -157,10 +157,6 @@ fn each_need_is_covered_once_before_any_need_repeats() {
                 "keyword: \"write a test for one function\""
             ),
             ("fx-ts-errors", "keyword: \"typescript\""),
-            (
-                "fx-coding-rules",
-                "keyword: \"write a test for one function\""
-            ),
         ]
     );
 }
