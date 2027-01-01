@@ -18,7 +18,7 @@ The principles that decide a doubt, in this order:
 
 ## D1. The engine
 
-The engine sits in `src/search/`, `src/check/`, `src/library/` and `src/vocabulary/`, each with its tests. The search is proven by the tests of `tests/integration/search/` over the fixture folders and by the end-to-end tests of `tests/e2e/`, which record every answer over the embedded library and compare it byte for byte (`tests/e2e/recorded/`). `tests/e2e/trigger_phrases.rs` holds the keyword search to a labeled set: the phrases of the library's own `when_to_use` and `when` lines, each of which should find the skill that wrote it.
+The engine sits in `src/search/`, `src/check/`, `src/library/` and `src/vocabulary/`, each with its tests. The search is proven by the tests of `tests/integration/search/` over the fixture folders and by the end-to-end tests of `tests/e2e/`, which record every answer over the embedded library and compare it byte for byte (`tests/e2e/recorded/`). `tests/e2e/trigger_phrases.rs` holds the keyword search to the phrases of the library's own `when_to_use` and `when` lines, each of which should find the skill that wrote it.
 
 ## D2. One workspace, two crates
 

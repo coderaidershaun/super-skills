@@ -2,14 +2,14 @@
 
 ## Unreleased
 
-These changes alter the answers of `search`, so the next release needs a new crate version: the `engine` string must not name two behaviors.
+These changes alter the answers of `search`, so the next release needs a new crate version: one `engine` string must not stand for two different answers.
 
 - Keyword search (tier C) no longer searches common words such as `the`, `to` and `how`, so a need that holds no other word matches nothing and is reported under `gaps`. Before, `the` alone found five skills.
 - Keyword search also reads the `when_to_use` of every skill and the `when` of each of its files. Before, it read only the name, the card and the intents, so a phrase that a skill quotes in its own `when_to_use`, such as "false sharing", could miss that skill.
 - A need of more than 30 words is refused with `bad_arguments`, and so is an item of `activity`, `touches`, `must_have` or `artefacts`. A need of 800 words took 2 seconds.
 - Six skills claim terms that no skill claimed: `agent-orchestration-kit` the artefact `brief`, `audit-smells-kit` the touch `legacy-code`, `test-tdd` the touch `system-boundary`, `test-kinds` the activity `test`, `perf-latency` the touches `threads` and `allocation`, and `code-essentials-kit` the quality `readability`. The library `version` changes.
 - `head` with `include: ["tree"]` gives each skill that claims a role its `role`, so a caller can list the roles that the library knows.
-- `tests/e2e/trigger_phrases.rs` holds a labeled set for the keyword search: 174 phrases from the library's own `when_to_use` and `when` lines. 2 miss their skill and 16 do not find it first; before these changes, 49 and 75.
+- `tests/e2e/trigger_phrases.rs` holds the keyword search to 174 phrases from the library's own `when_to_use` and `when` lines, each of which should find the skill that wrote it. 2 miss their skill and 16 do not find it first; before these changes, 49 and 75.
 - `.github/workflows/ci.yml` runs the format check, clippy, the tests and `scripts/check-spans.sh` on each push to `main` and each pull request, on arm64 and on x86-64. Both give the recorded answers byte for byte, which the README listed as not proven. A second job builds the binary with the Rust version that `Cargo.toml` promises.
 
 ## 0.6.0 - 2026-12-12
