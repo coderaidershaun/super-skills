@@ -11,6 +11,7 @@ These changes alter the answers of `search`, so the next release needs a new cra
 - `head` with `include: ["tree"]` gives each skill that claims a role its `role`, so a caller can list the roles that the library knows.
 - `tests/e2e/trigger_phrases.rs` holds the keyword search to 174 phrases from the library's own `when_to_use` and `when` lines, each of which should find the skill that wrote it. 2 miss their skill and 16 do not find it first; before these changes, 49 and 75.
 - `.github/workflows/ci.yml` runs the format check, clippy, the tests and `scripts/check-spans.sh` on each push to `main` and each pull request, on arm64 and on x86-64. Both give the recorded answers byte for byte, which the README listed as not proven. A second job builds the binary with the Rust version that `Cargo.toml` promises.
+- Codex: with codex-cli 0.180.0 on a second Mac, two `codex exec` sessions called `search` with Codex's default settings and no workaround, one of them through the `.codex/config.toml` of `init codex` in a trusted project. The README listed both as not proven; it and `docs/harnesses.md` now give the runs.
 
 ## 0.6.0 - 2026-12-12
 

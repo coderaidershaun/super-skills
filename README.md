@@ -1,6 +1,6 @@
 # super-skills
 
-`super-skills` serves a library of 27 skills for coding agents over MCP, and finds the skills for a task with a deterministic search. You install one binary with `cargo`, run `super-skills init` in a project, and an agent in Claude Code or Antigravity can then search the library, choose skills, and copy their files into the project. `init` also sets up Codex and Cursor. On the test machine, a Codex session called the tools only with a workaround for a fault of Codex itself (see [Codex](#codex)).
+`super-skills` serves a library of 27 skills for coding agents over MCP, and finds the skills for a task with a deterministic search. You install one binary with `cargo`, run `super-skills init` in a project, and an agent in Claude Code or Antigravity can then search the library, choose skills, and copy their files into the project. `init` also sets up Codex and Cursor. A Codex session called the tools with Codex's default settings on one Mac; on the test machine it needed a workaround for a fault of Codex itself (see [Codex](#codex)).
 
 A skill is a folder of plain Markdown files: a `SKILL.md`, and often files on one topic or for one programming language. The library is embedded in the binary, so the install needs no other file.
 
@@ -151,11 +151,11 @@ Steps that init does not take:
 
 In place of `<project>`, `init` prints the absolute path of the project. Take that trust step: Codex reads `.codex/config.toml` only in a trusted project, and trust given on the command line as `-c 'projects."<project>".trust_level="trusted"'` does not count.
 
-What is proven with codex-cli 0.171.0: after the trust step, `codex mcp list` shows `super-skills` as `enabled`. That a session then calls the tools is not proven.
+What is proven with codex-cli 0.171.0: after the trust step, `codex mcp list` shows `super-skills` as `enabled`. With codex-cli 0.180.0 on a second Mac, a `codex exec` session in a project trusted by those lines read the file that `init codex` wrote and called `search`.
 
 On the test machine, the Mac on which these runs were made, a `codex exec` session called `search` and named `code-essentials-kit`, a skill of the library, but only with a workaround. With its default settings, Codex runs every tool call through a helper program, `codex-code-mode-host`. On that machine macOS never let the helper start, so no tool ran, not even Codex's own shell, and Codex logged `gRPC code-mode host timed out waiting for session opening response`. The workaround makes Codex call tools without the helper. Codex picks the mode from its model catalog, the list of models and their settings, where the key `tool_mode` asks for the helper. The workaround gives Codex a catalog file whose model has no `tool_mode`. You need it only if your own Codex prints that error on the stderr of `codex exec`, and its tools time out. The paragraph "A session that calls the tools" of [docs/harnesses.md](docs/harnesses.md#codex) gives the command line.
 
-Not proven: a session with Codex's default settings on a machine where the helper starts.
+On a second Mac, where the helper starts, no workaround was needed: with codex-cli 0.180.0 and Codex's default settings, a `codex exec` session called `search` and named `code-essentials-kit`, `test-bdd-kit` and `test-tdd`. That run used a binary built from this repo, not one installed by `cargo install`.
 
 ### Cursor
 
