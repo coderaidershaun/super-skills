@@ -26,3 +26,14 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: bash scripts/check-spans.sh
+
+  minimum-rust:
+    # The README promises that the Rust version of Cargo.toml builds the binary. This job builds it with
+    # exactly that version, so a newer language feature or dependency cannot slip in unseen.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          version=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
+          rustup toolchain install "$version" --profile minimal
+          cargo "+$version" build --locked
