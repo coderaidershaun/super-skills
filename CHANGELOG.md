@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 - 2027-01-02
 
-These changes alter the answers of `search`, so the next release needs a new crate version: one `engine` string must not stand for two different answers.
+The answers of `search` change from 0.6.0, and the `engine` string says so: it now names `super-skills/1.0.0`.
 
 - Keyword search (tier C) no longer searches common words such as `the`, `to` and `how`, so a need that holds no other word matches nothing and is reported under `gaps`. Before, `the` alone found five skills.
 - Keyword search also reads the `when_to_use` of every skill and the `when` of each of its files. Before, it read only the name, the card and the intents, so a phrase that a skill quotes in its own `when_to_use`, such as "false sharing", could miss that skill.

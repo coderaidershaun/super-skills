@@ -292,7 +292,7 @@ Then serve the folder with `--library`. Both `mcp` and `call` take the same thre
 
 ```console
 $ echo '{}' | super-skills call head --library my-skills
-{"protocol":"skills/2","library":"my-skills","version":"sha256:…","skills":28,"vocabulary":"4","engine":"super-skills/0.6.0 sqlite/3.54.1"}
+{"protocol":"skills/2","library":"my-skills","version":"sha256:…","skills":28,"vocabulary":"4","engine":"super-skills/1.0.0 sqlite/3.54.1"}
 ```
 
 The `library` of a skill is the base name of its folder. To serve the folder in a harness, add `"--library"` and the folder's absolute path to the `args` of the `super-skills` entry in the file that `init` wrote. Running `init` again replaces that entry whole and drops the option.
