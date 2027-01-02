@@ -20,7 +20,7 @@ fn mixed_form() -> Value {
 /// One need in tier B and two free-text needs that each find two skills.
 fn keyword_form() -> Value {
     json!({ "id": "K", "activity": "fix",
-            "needs": ["write a test for one function", "typescript"] })
+            "needs": ["unit test", "typescript"] })
 }
 
 fn tiers(items: &[Value]) -> Vec<String> {
@@ -147,11 +147,9 @@ fn each_need_is_covered_once_before_any_need_repeats() {
                 "fx-test-first",
                 "declared: activity fix; scope unknown: writes_code"
             ),
-            (
-                "fx-unit-tests",
-                "keyword: \"write a test for one function\""
-            ),
+            ("fx-unit-tests", "keyword: \"unit test\""),
             ("fx-gap-ts", "keyword: \"typescript\""),
+            ("fx-test-doubles", "keyword: \"unit test\""),
             ("fx-ts-errors", "keyword: \"typescript\""),
         ]
     );

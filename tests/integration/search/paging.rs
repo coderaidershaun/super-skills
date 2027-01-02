@@ -3,7 +3,9 @@
 
 use std::fs::OpenOptions;
 use std::io::Write;
+use std::path::PathBuf;
 
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::answer::{main_library, refusal, result, run_search, rust_loop, skills};
@@ -11,6 +13,71 @@ use crate::call::{Door, copy_tree};
 
 fn first_page_cursor(result: &Value) -> String {
     result["cursor"].as_str().expect("a cursor").to_owned()
+}
+
+#[derive(Deserialize)]
+struct Search {
+    index_version: String,
+    results: [Page; 1],
+}
+
+#[derive(Deserialize)]
+struct Page {
+    items: [Item; 1],
+    cursor: Option<String>,
+    dropped: Vec<Item>,
+}
+
+#[derive(Deserialize)]
+struct Item {
+    skill: String,
+}
+
+fn first_item(libraries: &[PathBuf], arguments: &str) -> Search {
+    let output = run_search(libraries, arguments);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    serde_json::from_slice(&output.stdout).expect("one item")
+}
+
+#[test]
+fn an_exact_name_still_matches_when_the_whole_library_uses_its_words() {
+    let library = main_library().with_file_name("skills-check-intents");
+    let first = first_item(
+        &[library],
+        r#"{"requests":[{"id":"t","needs":["tide-almanac"]}],"limit":1}"#,
+    );
+    assert_eq!(first.results[0].items[0].skill, "tide-almanac");
+}
+
+#[test]
+fn a_hidden_copy_cannot_reorder_results_across_a_page_boundary() {
+    let extra = tempfile::tempdir().expect("second library");
+    let libraries = [main_library(), extra.path().to_owned()];
+    let request = r#"{"requests":[{"id":"t","needs":["time a call"]}],"limit":1}"#;
+    let first = first_item(&libraries, request);
+    let cursor = first.results[0].cursor.as_ref().expect("second page");
+    let next = format!(
+        r#"{{"requests":[{{"id":"t","needs":["time a call"]}}],"limit":1,"cursor":"{cursor}"}}"#
+    );
+    let second = first_item(&libraries, &next);
+    let name = "fx-failure-policy";
+    assert_eq!(first.results[0].items[0].skill, name);
+    assert_eq!(second.results[0].items[0].skill, "fx-test-doubles");
+
+    copy_tree(&libraries[0].join(name), &libraries[1].join(name));
+    let fresh = first_item(&libraries, request);
+    let continued = first_item(&libraries, &next);
+    assert_eq!(fresh.index_version, first.index_version);
+    assert_eq!(fresh.results[0].dropped[0].skill, name);
+    assert_eq!(fresh.results[0].items[0].skill, name);
+    assert_eq!(
+        continued.results[0].items[0].skill,
+        second.results[0].items[0].skill
+    );
 }
 
 #[test]

@@ -1,12 +1,12 @@
 //! Provides lookup C, keyword search with SQLite FTS5 and bm25 over each skill's name, card, intents and `when` lines, to support needs
 //! that no term names so that each need proposes candidates, each with a question that quotes the need.
 
-use std::cmp::Ordering;
+use std::collections::BTreeMap;
 
 use rusqlite::Connection;
 
 use super::index::Index;
-use super::request::{FormTerms, Need, TextQuery};
+use super::request::{FormTerms, Need, TextQuery, words as words_of};
 use super::response::{Candidate, Found, Question, SearchError, Tier};
 use crate::vocabulary::{TermGroup, Vocabulary};
 
@@ -16,7 +16,7 @@ const CARD_WEIGHT: f64 = 2.0;
 const INTENTS_WEIGHT: f64 = 3.0;
 
 /// The most candidates one keyword query keeps.
-const MAX_KEYWORD_CANDIDATES: usize = 5;
+pub(crate) const MAX_KEYWORD_CANDIDATES: usize = 5;
 
 /// A candidate is kept only when its relevance is at least this share of the
 /// best one of its query.
@@ -41,33 +41,33 @@ const WIDENING_GROUPS: [TermGroup; 4] = [
     TermGroup::Artefacts,
 ];
 
-/// Below this, a relevance comes only from words that at least half the skills hold: FTS5 gives
-/// such a word a millionth of a point, and a word that fewer hold gives far more.
-const NO_RELEVANCE: f64 = 1e-3;
-
 /// One skill that a keyword query matches.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Ranked {
     /// The position of the skill in `Index::skills`.
     pub(crate) skill: usize,
     /// Minus the bm25 score: higher is better.
-    pub(crate) relevance: f64,
+    relevance: f64,
 }
 
-/// The keyword table of one index, built in memory once and queried many
-/// times.
+/// One search or intent check shares a table. A call with no keyword query never opens SQLite.
 #[derive(Debug)]
-pub(crate) struct KeywordTable {
-    connection: Connection,
-    /// The name and library priority of each entry, by position, to break
-    /// ties of relevance.
-    tie_breaks: Vec<(String, usize)>,
+pub(crate) struct KeywordTable<'a> {
+    index: &'a Index,
+    connection: Option<Connection>,
+    hidden: BTreeMap<&'a str, Vec<usize>>,
 }
 
-impl KeywordTable {
-    /// # Errors
-    /// [`SearchError::KeywordSearch`] when SQLite cannot build the table.
-    pub(crate) fn build(index: &Index) -> Result<KeywordTable, SearchError> {
+impl<'a> KeywordTable<'a> {
+    pub(crate) fn new(index: &'a Index) -> Self {
+        Self {
+            index,
+            connection: None,
+            hidden: BTreeMap::new(),
+        }
+    }
+
+    fn build(&mut self) -> Result<Connection, SearchError> {
         let connection = Connection::open_in_memory().map_err(keyword_error)?;
         connection
             .execute_batch("CREATE VIRTUAL TABLE skills USING fts5(name, card, intents);")
@@ -75,7 +75,13 @@ impl KeywordTable {
         let mut insert = connection
             .prepare("INSERT INTO skills (rowid, name, card, intents) VALUES (?1, ?2, ?3, ?4)")
             .map_err(keyword_error)?;
-        for (position, entry) in index.skills.iter().enumerate() {
+        for (position, entry) in self.index.skills.iter().enumerate() {
+            // Hidden copies are absent from the library version. They must also be absent
+            // from the document counts and average lengths that determine bm25 scores.
+            if entry.shadowed_by.is_some() {
+                self.hidden.entry(&entry.name).or_default().push(position);
+                continue;
+            }
             // `when_to_use` holds the phrases a person says, and the `when` of a file the words of
             // its subject. The intents may repeat neither.
             let intents = entry.metadata.iter().flat_map(|metadata| &metadata.intents);
@@ -88,15 +94,7 @@ impl KeywordTable {
                 .map_err(keyword_error)?;
         }
         drop(insert);
-        let tie_breaks = index
-            .skills
-            .iter()
-            .map(|entry| (entry.name.clone(), entry.library_priority))
-            .collect();
-        Ok(KeywordTable {
-            connection,
-            tie_breaks,
-        })
+        Ok(connection)
     }
 
     /// Every skill that `text` matches, best first, equal relevance in name
@@ -105,7 +103,7 @@ impl KeywordTable {
     ///
     /// # Errors
     /// [`SearchError::KeywordSearch`] when SQLite fails.
-    pub(crate) fn rank(&self, text: &str) -> Result<Vec<Ranked>, SearchError> {
+    pub(crate) fn rank(&mut self, text: &str) -> Result<Vec<Ranked>, SearchError> {
         let Some(query) = query_of(text, true) else {
             return Ok(Vec::new());
         };
@@ -113,77 +111,75 @@ impl KeywordTable {
             "SELECT rowid, bm25(skills, {NAME_WEIGHT:?}, {CARD_WEIGHT:?}, {INTENTS_WEIGHT:?}) \
              FROM skills WHERE skills MATCH ?1"
         );
-        let mut ranked: Vec<Ranked> = ranked_rows(&self.connection, &sql, &query)?
+        let connection = match &self.connection {
+            Some(connection) => connection,
+            None => {
+                let connection = self.build()?;
+                self.connection.insert(connection)
+            }
+        };
+        let mut ranked: Vec<Ranked> = ranked_rows(connection, &sql, &query)?
             .into_iter()
             .map(|(skill, relevance)| Ranked { skill, relevance })
             .collect();
-        ranked.sort_by(|left, right| self.compare(left, right));
+        // The table holds at most one copy of each name.
+        let name = |row: &Ranked| &self.index.skills[row.skill].name;
+        ranked.sort_by(|left, right| {
+            right
+                .relevance
+                .total_cmp(&left.relevance)
+                .then_with(|| name(left).cmp(name(right)))
+        });
         Ok(ranked)
     }
 
-    fn compare(&self, left: &Ranked, right: &Ranked) -> Ordering {
-        let (left_name, left_priority) = &self.tie_breaks[left.skill];
-        let (right_name, right_priority) = &self.tie_breaks[right.skill];
-        right
-            .relevance
-            .total_cmp(&left.relevance)
-            .then_with(|| left_name.cmp(right_name))
-            .then_with(|| left_priority.cmp(right_priority))
-            .then_with(|| left.skill.cmp(&right.skill))
+    /// Lookup C keeps the best few skills for each keyword query of the form.
+    pub(super) fn lookup_c(&mut self, form: &FormTerms) -> Result<Found, SearchError> {
+        let mut found = Found::default();
+        for query in &form.keyword_queries {
+            let ranked = self.rank(&query.text)?;
+            for &kept in self.hits(&ranked) {
+                found
+                    .candidates
+                    .push(keyword_candidate(self.index, query, kept));
+                // Report copies of the matching name under `dropped` after ranking.
+                let name = self.index.skills[kept.skill].name.as_str();
+                if let Some(copies) = self.hidden.get(name) {
+                    for &skill in copies {
+                        let copy = Ranked { skill, ..kept };
+                        found
+                            .candidates
+                            .push(keyword_candidate(self.index, query, copy));
+                    }
+                }
+            }
+        }
+        Ok(found)
     }
-}
 
-/// Lookup C: for each keyword query of the form, the best few skills.
-///
-/// # Errors
-/// [`SearchError::KeywordSearch`] when SQLite fails.
-pub(crate) fn lookup_c(index: &Index, form: &FormTerms) -> Result<Found, SearchError> {
-    let mut found = Found::default();
-    if form.keyword_queries.is_empty() {
-        return Ok(found);
-    }
-    let table = KeywordTable::build(index)?;
-    for query in &form.keyword_queries {
-        let ranked = table.rank(&query.text)?;
-        for kept in cut(index, &ranked) {
-            found.candidates.push(keyword_candidate(index, query, kept));
+    /// Only served entries set the threshold and count toward the limit.
+    /// Keep any replaced entries along the way for the `dropped` list.
+    pub(crate) fn hits<'r>(&self, ranked: &'r [Ranked]) -> &'r [Ranked] {
+        let index = self.index;
+        let Some(best) = ranked
+            .iter()
+            .find(|entry| index.is_served(entry.skill))
+            .or(ranked.first())
+            .map(|entry| entry.relevance)
+        else {
+            return &[];
+        };
+        let mut served = 0;
+        for (at, entry) in ranked.iter().enumerate() {
+            if entry.relevance < KEYWORD_SCORE_RATIO * best || served == MAX_KEYWORD_CANDIDATES {
+                return &ranked[..at];
+            }
+            if index.is_served(entry.skill) {
+                served += 1;
+            }
         }
+        ranked
     }
-    Ok(found)
-}
-
-/// The head of the ranked list of one query that it keeps, empty when nothing
-/// matched. Only served entries count toward the limit and set the best
-/// relevance; the others met on the way are kept, so the answer can report
-/// them as dropped.
-///
-/// Empty too when no match has any relevance and more served skills match than a query keeps: the
-/// kept ones would be picked by name alone, as for `update the code`, where most skills hold `code`.
-fn cut(index: &Index, ranked: &[Ranked]) -> Vec<Ranked> {
-    let Some(best) = ranked
-        .iter()
-        .find(|entry| index.is_served(entry.skill))
-        .or(ranked.first())
-        .map(|entry| entry.relevance)
-    else {
-        return Vec::new();
-    };
-    let matched = ranked.iter().filter(|entry| index.is_served(entry.skill));
-    if best < NO_RELEVANCE && matched.count() > MAX_KEYWORD_CANDIDATES {
-        return Vec::new();
-    }
-    let mut kept = Vec::new();
-    let mut served = 0;
-    for entry in ranked {
-        if entry.relevance < KEYWORD_SCORE_RATIO * best || served == MAX_KEYWORD_CANDIDATES {
-            break;
-        }
-        if index.is_served(entry.skill) {
-            served += 1;
-        }
-        kept.push(*entry);
-    }
-    kept
 }
 
 fn keyword_candidate(index: &Index, query: &TextQuery, kept: Ranked) -> Candidate {
@@ -219,9 +215,8 @@ pub(super) fn match_query(text: &str) -> Option<String> {
 }
 
 /// [`match_query`], and with `runs` also the words that stand side by side in `text`: the whole
-/// text, and each pair of adjacent words that are both searched. A skill that writes "error type"
-/// in one place then ranks above one that holds `error` in one line and `type` in another, and a
-/// skill that quotes the text word for word ranks first. Only the ranking of skills asks for runs.
+/// text, and each pair of adjacent words that are both searched. This gives a skill that writes
+/// "error type" extra weight for that phrase. Only the ranking of skills asks for runs.
 fn query_of(text: &str, runs: bool) -> Option<String> {
     let words = words_of(text);
     let is_searched = |word: &String| !COMMON_WORDS.contains(&word.as_str());
@@ -294,14 +289,6 @@ fn push_phrase(phrases: &mut Vec<Vec<String>>, phrase: Vec<String>) {
 
 fn holds_run(words: &[String], run: &[String]) -> bool {
     !run.is_empty() && words.windows(run.len()).any(|window| window == run)
-}
-
-/// The lower-case runs of letters and digits of `text`.
-pub(super) fn words_of(text: &str) -> Vec<String> {
-    text.split(|character: char| !character.is_alphanumeric())
-        .filter(|word| !word.is_empty())
-        .map(str::to_lowercase)
-        .collect()
 }
 
 /// Runs `sql`, which selects a rowid and a bm25 score and takes the match

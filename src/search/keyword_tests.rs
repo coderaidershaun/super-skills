@@ -2,7 +2,7 @@
 //! rank a skill, and how a query cuts its candidates, so that a change of the keyword search shows here first.
 
 use super::index::{Index, Kind, SkillEntry, SkillMetadata};
-use super::keyword::lookup_c;
+use super::keyword::KeywordTable;
 use super::request::{FormTerms, Need, TextQuery};
 use super::response::{Candidate, Question, Tier};
 
@@ -70,7 +70,7 @@ fn fts5_syntax_in_a_need_is_plain_text() {
     };
     let need = r#"foo* AND (bar OR "baz") NEAR/2 -x ^y :z {a b}"#;
 
-    let found = lookup_c(&index, &needs(&[need]));
+    let found = KeywordTable::new(&index).lookup_c(&needs(&[need]));
 
     let found = found.expect("FTS5 syntax in a need must not reach the query syntax");
     assert_eq!(
@@ -92,7 +92,7 @@ fn a_common_word_is_not_searched() {
         skills: vec![entry("plain-skill", "how to read the fault", &["do it"])],
     };
 
-    let found = lookup_c(&index, &needs(&["how do I read it", "how to do it"]));
+    let found = KeywordTable::new(&index).lookup_c(&needs(&["how do I read it", "how to do it"]));
 
     let found = found.expect("lookup C");
     let needs: Vec<&[Need]> = found.candidates.iter().map(|c| &c.needs[..]).collect();
@@ -109,23 +109,12 @@ fn a_skill_that_writes_the_words_side_by_side_ranks_first() {
     skills.extend(others.map(|name| entry(name, "no match", &["none"])));
     let index = Index { skills };
 
-    let found = lookup_c(&index, &needs(&["error type"])).expect("lookup C");
+    let found = KeywordTable::new(&index)
+        .lookup_c(&needs(&["error type"]))
+        .expect("lookup C");
 
     let first = &index.skills[found.candidates[0].skill].name;
     assert_eq!(first, "beside", "it holds the words side by side");
-}
-
-#[test]
-fn a_word_that_most_skills_hold_finds_none_of_them() {
-    let names = ["a", "b", "c", "d", "e", "f"];
-    let skills = names.map(|name| entry(name, "write code", &["test code"]));
-    let index = Index {
-        skills: skills.into(),
-    };
-
-    let found = lookup_c(&index, &needs(&["update the code"])).expect("lookup C");
-
-    assert_eq!(found.candidates, [], "six hold `code`, and five are kept");
 }
 
 #[test]
@@ -136,8 +125,6 @@ fn shadowed_copy_takes_no_place_of_the_five() {
     .iter()
     .map(|name| entry(name, "alpha tools", &["use alpha"]))
     .collect();
-    // Nine skills with no `alpha`, so that fewer than half hold the word and it has a relevance.
-    skills.extend((0..9).map(|n| entry(&format!("beta-{n}"), "beta tools", &["use beta"])));
     let mut shadowed = entry("alpha-a", "alpha tools", &["use alpha"]);
     shadowed.library = "other".to_owned();
     shadowed.library_priority = 1;
@@ -145,7 +132,9 @@ fn shadowed_copy_takes_no_place_of_the_five() {
     skills.push(shadowed);
     let index = Index { skills };
 
-    let found = lookup_c(&index, &needs(&["alpha"])).expect("lookup C");
+    let found = KeywordTable::new(&index)
+        .lookup_c(&needs(&["alpha"]))
+        .expect("lookup C");
 
     let kept: Vec<(String, String)> = trace(&index, &found.candidates)
         .into_iter()
@@ -185,7 +174,9 @@ fn not_when_text_is_never_searched() {
         skills: vec![fenced],
     };
 
-    let found = lookup_c(&index, &needs(&["zebra"])).expect("lookup C");
+    let found = KeywordTable::new(&index)
+        .lookup_c(&needs(&["zebra"]))
+        .expect("lookup C");
 
     assert_eq!(found.candidates, []);
 }

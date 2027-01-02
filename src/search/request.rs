@@ -300,12 +300,19 @@ fn normalised(word: &str) -> String {
     parts.join(" ").to_lowercase()
 }
 
+/// Count and search the same runs of letters and digits, including in checked intents.
+fn word_runs(text: &str) -> impl Iterator<Item = &str> {
+    text.split(|character: char| !character.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+}
+
+pub(crate) fn word_count(text: &str) -> usize {
+    word_runs(text).count()
+}
+
 /// The lower-case runs of letters and digits of a text.
 pub(super) fn words(text: &str) -> Vec<String> {
-    let lower = text.to_lowercase();
-    let runs = lower.split(|character: char| !character.is_alphanumeric());
-    let runs = runs.filter(|word| !word.is_empty());
-    runs.map(str::to_owned).collect()
+    word_runs(text).map(str::to_lowercase).collect()
 }
 
 fn read_facts(
