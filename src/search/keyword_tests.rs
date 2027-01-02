@@ -116,6 +116,19 @@ fn a_skill_that_writes_the_words_side_by_side_ranks_first() {
 }
 
 #[test]
+fn a_word_that_most_skills_hold_finds_none_of_them() {
+    let names = ["a", "b", "c", "d", "e", "f"];
+    let skills = names.map(|name| entry(name, "write code", &["test code"]));
+    let index = Index {
+        skills: skills.into(),
+    };
+
+    let found = lookup_c(&index, &needs(&["update the code"])).expect("lookup C");
+
+    assert_eq!(found.candidates, [], "six hold `code`, and five are kept");
+}
+
+#[test]
 fn shadowed_copy_takes_no_place_of_the_five() {
     let mut skills: Vec<SkillEntry> = [
         "alpha-a", "alpha-b", "alpha-c", "alpha-d", "alpha-e", "alpha-f",
@@ -123,6 +136,8 @@ fn shadowed_copy_takes_no_place_of_the_five() {
     .iter()
     .map(|name| entry(name, "alpha tools", &["use alpha"]))
     .collect();
+    // Nine skills with no `alpha`, so that fewer than half hold the word and it has a relevance.
+    skills.extend((0..9).map(|n| entry(&format!("beta-{n}"), "beta tools", &["use beta"])));
     let mut shadowed = entry("alpha-a", "alpha tools", &["use alpha"]);
     shadowed.library = "other".to_owned();
     shadowed.library_priority = 1;
