@@ -28,6 +28,51 @@ fn one_m14_line(output: &Output) -> String {
 }
 
 #[test]
+fn the_intent_check_counts_words_as_search_does() {
+    let temp = tempfile::tempdir().expect("temp dir");
+    let skill = "tide-almanac";
+    let source = repo_root().join(FIXTURE).join(skill).join("SKILL.md");
+    let text = std::fs::read_to_string(source).expect("read fixture");
+    let draft = temp.path().join(skill).join("SKILL.md");
+    let words = vec!["tide-almanac"; 15].join(" ");
+    write(&draft, &text.replace("open the tide almanac", &words));
+    assert!(check(temp.path(), skill).status.success());
+
+    write(
+        &draft,
+        &text.replace("open the tide almanac", &format!("open {words}")),
+    );
+    let output = check(temp.path(), skill);
+    assert_eq!(output.status.code(), Some(1));
+    let line = one_m14_line(&output);
+    assert!(
+        line.contains("M14:") && line.contains("31 words") && line.contains("30"),
+        "{line}"
+    );
+}
+
+#[test]
+fn the_intent_check_indexes_the_when_lines_of_the_checked_files() {
+    let temp = tempfile::tempdir().expect("temp dir");
+    let skills = temp.path().join("skills");
+    copy_folder(&repo_root().join(FIXTURE), &skills);
+    let lantern = skills.join("lantern-keeper");
+    let path = lantern.join("SKILL.md");
+    let header = std::fs::read_to_string(&path).expect("read fixture");
+    let files = "  files:
+    - { path: east.md, role: topic, when: read the east tide almanac }
+    - { path: west.md, role: topic, when: read the west tide almanac }
+  intents:";
+    write(&path, &header.replace("  intents:", files));
+    write(&lantern.join("east.md"), "East tides.\n");
+    write(&lantern.join("west.md"), "West tides.\n");
+
+    // The file conditions bring the sixth-place skill into the top five.
+    let output = check(temp.path(), "skills");
+    assert!(output.status.success(), "{}", text_of(&output.stdout));
+}
+
+#[test]
 fn check_gives_one_m14_finding_for_a_phrase_that_finds_other_skills_first() {
     let output = check(&repo_root(), FIXTURE);
 

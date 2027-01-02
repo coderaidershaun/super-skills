@@ -2,7 +2,7 @@
 //! that `open_when`, `requires` and `replaces` name, to support a reader sent to a skill so that it is there and is an atom.
 
 use std::collections::BTreeSet;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use yaml_rust2::Yaml;
 use yaml_rust2::yaml::Hash;
@@ -189,7 +189,7 @@ fn unlisted_or_missing(listed: &BTreeSet<PathBuf>, skill: &SkillFolder) -> Vec<S
     let in_folder: BTreeSet<&PathBuf> = skill
         .files
         .iter()
-        .filter(|file| file.as_path() != Path::new(SKILL_FILE) && !is_hidden(file))
+        .filter(|file| file.as_path() != Path::new(SKILL_FILE))
         .collect();
     let unlisted = in_folder
         .iter()
@@ -210,12 +210,6 @@ fn unlisted_or_missing(listed: &BTreeSet<PathBuf>, skill: &SkillFolder) -> Vec<S
             )
         });
     unlisted.chain(missing).collect()
-}
-
-fn is_hidden(file: &Path) -> bool {
-    file.components().any(|component| {
-        matches!(component, Component::Normal(name) if name.as_encoded_bytes().starts_with(b"."))
-    })
 }
 
 fn open_when_problems(open_when: &Yaml, skill: &SkillFolder) -> Vec<String> {
