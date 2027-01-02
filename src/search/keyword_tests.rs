@@ -1,5 +1,5 @@
-//! Lookup C on index values built by hand: what a keyword query searches and leaves out, and how a query cuts
-//! its candidates, so that a change of the keyword search shows here first.
+//! Lookup C on index values built by hand: what a keyword query searches and leaves out, how words side by side
+//! rank a skill, and how a query cuts its candidates, so that a change of the keyword search shows here first.
 
 use super::index::{Index, Kind, SkillEntry, SkillMetadata};
 use super::keyword::lookup_c;
@@ -97,6 +97,22 @@ fn a_common_word_is_not_searched() {
     let found = found.expect("lookup C");
     let needs: Vec<&[Need]> = found.candidates.iter().map(|c| &c.needs[..]).collect();
     assert_eq!(needs, [[Need::Text(0)]], "only `read` is searched");
+}
+
+#[test]
+fn a_skill_that_writes_the_words_side_by_side_ranks_first() {
+    let mut skills = vec![
+        entry("apart", "an error", &["a type", "error and type"]),
+        entry("beside", "one thing", &["make an error type"]),
+    ];
+    let others = ["other-a", "other-b", "other-c"];
+    skills.extend(others.map(|name| entry(name, "no match", &["none"])));
+    let index = Index { skills };
+
+    let found = lookup_c(&index, &needs(&["error type"])).expect("lookup C");
+
+    let first = &index.skills[found.candidates[0].skill].name;
+    assert_eq!(first, "beside", "it holds the words side by side");
 }
 
 #[test]

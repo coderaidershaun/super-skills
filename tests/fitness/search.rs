@@ -153,7 +153,7 @@ fn a_skill_required_by_a_declared_and_a_keyword_skill_keeps_the_declared_order()
     assert_eq!(first_keyword_item(&alone), Some(json!("fx-design-sketch")));
     assert_eq!(
         first_keyword_item(&with_unrelated),
-        Some(json!("design-sketch-before"))
+        Some(json!("module-design-code"))
     );
     let declared = |result: &Value| -> Vec<Value> {
         let wrapped = json!({ "results": [result] });
