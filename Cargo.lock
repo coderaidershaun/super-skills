@@ -852,7 +852,7 @@ dependencies = [
 
 [[package]]
 name = "super-skills"
-version = "0.6.0"
+version = "1.0.0"
 dependencies = [
  "assert_cmd",
  "clap",
