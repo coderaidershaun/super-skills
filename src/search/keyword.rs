@@ -41,7 +41,7 @@ const WIDENING_GROUPS: [TermGroup; 4] = [
     TermGroup::Artefacts,
 ];
 
-/// Below this, a relevance comes only from words that more than half the skills hold: FTS5 gives
+/// Below this, a relevance comes only from words that at least half the skills hold: FTS5 gives
 /// such a word a millionth of a point, and a word that fewer hold gives far more.
 const NO_RELEVANCE: f64 = 1e-3;
 
