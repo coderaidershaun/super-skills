@@ -186,7 +186,7 @@ That command needs the allow rule `Mcp(super-skills:*)` that the step above name
 
 | Tool | What it does |
 | --- | --- |
-| `head` | Answers the library's `version`, its number of skills and its `engine`. With `include`, it adds the vocabulary, the skill names, the folders left out, and the tree of categories with the layer and card of each skill. |
+| `head` | Answers the library's `version`, its number of skills and its `engine`. With `include`, it adds the vocabulary, the skill names, the folders left out, and the tree of categories with each skill's layer, card and any role it claims. |
 | `search` | Takes one request form for each task and answers the skills that fit, in ranked order, each with its `path`, `layer`, `links` and the files that fit the task. |
 | `describe` | Optional. Answers the full detail of the named skills and their files, and no text of a skill. |
 | `ingest` | Copies the chosen files into the store and answers the absolute `path` of each. |
@@ -205,15 +205,15 @@ $ echo '{"requests":[{"id":"t1","facts":{"writes_code":true,"languages":["rust"]
   "more":0,"cursor":null,"gaps":[],"unrecognised":[],"dropped":[]}]}
 ```
 
-The tier says which lookup found the skill. Tier A matched the facts that the skill claims (`code-essentials-kit` claims `writes_code`). Tier B matched a term that the skill claims (`test-tdd` claims the activity `build`). Tier C is a keyword match on `needs`, an optional field of the form that holds up to 3 phrases in the task's own words. Each tier C item carries a `confirm` question, which the caller answers yes or no before it uses the skill. `index_version` is the same value as the `version` of the other tools. `open_when` lists the files and skills that a worker opens only in the case that `when` names.
+The tier says which lookup found the skill. Tier A matched the facts that the skill claims (`code-essentials-kit` claims `writes_code`). Tier B matched a term that the skill claims (`test-tdd` claims the activity `build`). Tier C is a keyword match on `needs`, an optional field of the form that holds up to 3 phrases in the task's own words. Each phrase or vocabulary term can have up to 30 words. Each tier C item carries a `confirm` question, which the caller answers yes or no before it uses the skill. `index_version` is the same value as the `version` of the other tools. `open_when` lists the files and skills that a worker opens only in the case that `when` names.
 
 **2. Describe**, if you need to, a candidate to see every file it has.
 
 ```console
 $ echo '{"skills":["test-tdd"]}' | super-skills call describe
 {"version":"sha256:…","skills":[{"skill":"test-tdd","library":"super-skills","path":"test-tdd/SKILL.md",
-  "description":"This skill gives test-driven development with a red-green-refactor loop.",…,"layer":"atom","links":[],"words":751,"files":[
-  {"path":"deep-modules.md","role":"topic","when":"you look for deep modules while you plan","words":102,…},…,
+  "description":"Test-driven development: one failing test, minimal code, refactor, one behavior at a time through public interfaces.",…,"layer":"atom","links":[],"words":805,"files":[
+  {"path":"deep-modules.md","role":"topic","when":"you look for deep modules while you plan","words":64,…},…,
   {"path":"rust.md","role":"language","language":"rust","words":34,…},…]}],"more":[]}
 ```
 
@@ -280,7 +280,7 @@ $ super-skills check my-skills
 ok my-skills/py-unit-tests
 ```
 
-`check` also runs the intent check: each phrase of a skill's `intents` (3 to 5 requests that the skill answers) must find that skill in the top five of a keyword search among your skills and the embedded ones. [docs/search.md](docs/search.md) gives the header format and every rule.
+`check` also tests each of a skill's 3 to 5 `intents` as a keyword search. Each phrase must fit the 30-word limit and return the skill among the top five results over your skills and the embedded library. [docs/search.md](docs/search.md) gives the header format and every rule.
 
 Then serve the folder with `--library`. Both `mcp` and `call` take the same three options:
 
@@ -299,11 +299,11 @@ The `library` of a skill is the base name of its folder. To serve the folder in 
 
 ## Determinism
 
-The same `version`, the same `engine` and the same request give the same bytes on one platform.
+On one platform, the same request, `version` and `engine` give the same search answer byte for byte when the libraries and their order are unchanged. The file hash omits library names, priority and hidden copies. Priority can change the order of declared matches. A hidden copy can change `dropped` and how many items fit on a page, but it cannot change the keyword scores.
 
-- `version` is a hash of every served file and the vocabulary version. It changes when a file changes, and not otherwise.
+- `version` is a hash of every served file and the vocabulary version. It changes when a served file or the vocabulary version changes.
 - `engine` names the crate version and the SQLite version. SQLite is built into the binary at a pinned version, and `Cargo.lock` ships with the crate.
-- Lookups A and B use no scores and read no statistics of the library. So adding skills does not change what they find.
+- Lookups A and B use no scores and read no statistics of the library. An unrelated skill cannot change the rank of a declared match.
 - Lookup C ranks keyword hits with bm25, a score that weighs a word by how many skills hold it. So it reads statistics of the library, and adding a skill can change its scores. That is why each tier C item carries a `confirm` question and never stands before a tier A or B item.
 - Two processor types: CI gives every answer of `tests/e2e/recorded`, byte for byte, on arm64 and on x86-64. That is checked for those answers and not proven for every request.
 

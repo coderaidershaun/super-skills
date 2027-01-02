@@ -46,7 +46,7 @@ Both doors take the same three options and no other:
 | --- | --- | --- |
 | `head` | `include`: any of `vocabulary`, `names`, `skipped`, `tree` | `protocol` (`skills/2`), `library`, `version`, `skills`, `vocabulary`, `engine`; then what `include` asks for. `tree` is each category with each of its skills as `{skill, layer, card}`, and `role` when the skill claims one. |
 | `search` | `requests` (one form for each task), `limit`, `cursor`, `kinds`, `categories`, `token_budget`, `keep_hashes` | One result for each form. Each item holds `path` (`<skill>/SKILL.md`, its entry file under `dir`), `layer`, `links`, its card, tier and the files that fit the task, so most callers need no `describe`. Every field counts in the size limit. |
-| `describe` | `skills`: 1 or more names; `keep_hashes?` | The detail of each skill, in the order asked, and no text of a skill: library, `path`, description, when_to_use, kind, category, claims, scope, not_when, intents, placement, relations, `layer` and `links`, the word count of `SKILL.md`, and each file with path, role, language, `when` and words. It stops before 10,000 bytes, after at least one skill, and lists the rest under `more`. |
+| `describe` | `skills`: 1 or more names; `keep_hashes?` | The detail of each skill, in the order asked, and no text of a skill: library, `path`, description, when_to_use, kind, category, claims, scope, not_when, intents, placement, relations, `layer` and `links`, the word count of `SKILL.md`, and each file with path, role, language, `when` and words. Pending names under `more` count toward the 10,000-byte limit. If the first skill and pending names do not fit, request fewer names or the first skill alone. |
 | `ingest` | `root` (required: the absolute path of the project or worktree), `items` of `{skill, file?, languages?}` (no `file` = every file of the skill; `languages` = every file but those of other languages), `version?`, `keep_hashes?` | It copies each file into the store (D8) and answers `version`, `dir` and `{skill, file, path}` for each file, `path` absolute. Its one limit is the size of its answer. |
 
 Rules for all four:
@@ -121,7 +121,7 @@ The library holds 27 skills in 10 categories, each an atom or a molecule (D5). `
 
 ## D12. Determinism
 
-The same `version`, the same `engine` and the same request give the same bytes on one platform.
+On one platform, the same request, `version` and `engine` give the same search answer byte for byte when the libraries and their order are unchanged. The file hash omits library names, priority and hidden copies. Priority can change the order of declared matches. A hidden copy can change `dropped` and how many items fit on a page, but it cannot change the keyword scores.
 
 - `version` is the hash of every served file and the vocabulary version.
 - `engine` is one string made of the crate version and the SQLite version that the binary holds.
@@ -151,7 +151,7 @@ Each rule of the tree has a guard, which fails when a change breaks the rule:
 | --- | --- |
 | The library crate promises one function, `run` (D2), and exports no macro: `pub use cli::run;` is the one `pub` line of `src/lib.rs`, and no module has a path from outside. The compiler refuses a `pub` that no caller of the crate can reach; no `allow` attribute switches a lint off, and each `expect` attribute gives its reason. | `#![deny(unreachable_pub)]` in `src/lib.rs`, and `tests/fitness/public_surface.rs` |
 | The top modules depend in one direction: `cli` on `serve`, `check` and `init`; `serve` and `check` on `search`, `library` and `vocabulary`; `search` on `library` and `vocabulary`; `init`, `library` and `vocabulary` on no other. A file names another top module only through its root file, and every `mod` line of the crate, those of `src/lib.rs` included, is private, so the compiler refuses a path into a child of another module. | `tests/fitness/module_direction.rs` |
-| An outside crate with one job is named in one place: `rmcp` and `tokio` in `src/serve/mcp/`, `clap` in `src/cli.rs`, `include_dir` in `src/library/bundle.rs`, `sha2` in `src/library/hash.rs`, `toml_edit` in `src/init/`, and `rusqlite` in `src/search/` and in `src/serve/head.rs` for the field `engine`. No home lends an item of its crate by a re-export or a type alias. | `tests/fitness/crate_confinement.rs` |
+| An outside crate with one job is named in one place: `rmcp` and `tokio` in `src/serve/mcp/`, `clap` in `src/cli.rs`, `include_dir` in `src/library/bundle.rs`, `sha2` in `src/library/hash.rs`, `toml_edit` in `src/init/`, and `rusqlite` in `src/search/`. No home lends an item of its crate by a re-export or a type alias. | `tests/fitness/crate_confinement.rs` |
 | In `src/serve/`, only `served.rs` reads the served libraries. Each tool takes the version of a call, the entry of a name and the bytes of a file from it, so no two tools can name two versions for one state of the library (D12). | `tests/fitness/served_library.rs` |
 | No code file has more than 500 lines, be it a `.rs` file of `src/`, `tests/` or `client/` or a `.sh` file of `scripts/`, no folder of `src/` holds fewer than two modules beside its `mod.rs`, and every source file opens with a comment of one or two lines that says what the file is for. | `tests/fitness/tree_shape.rs` |
 

@@ -43,7 +43,7 @@ Some harnesses move a tool result over 10,240 bytes to a file and give the model
 | --- | --- | --- |
 | `bad_arguments` | The arguments do not have the right form, such as an unknown field, a relative `root`, a path that leaves the store, or an `ingest` answer over 10,000 bytes. A server whose `--store` leaves `root` also refuses each `ingest` with it. | Correct the call, or the `--store` of the server. |
 | `not_found` | No served library holds the skill, or the skill has no such file. The message names the served skills nearest to each unknown name, such as `tdd (did you mean test-tdd?)`. | Use a near name, or search again. |
-| `bad_cursor` | The `cursor` cannot be read, or belongs to another request. | Search again without it. |
+| `bad_cursor` | The `cursor` cannot be read, or the request, search engine or result order changed. | Search again without it. |
 | `stale_cursor` | The library changed since the cursor was made. | Search again without it. |
 | `changed` | The `version` given to `ingest` is not the library's, or a file changed during the call. | Search again, then ingest. |
 | `store_changed` | A file of the store holds other bytes than the library serves, or a link, a temp file that the call did not make, or another kind of entry is in the place of a store folder or file. | A person looks at the path in the message. The store is a cache: deleting it is safe. |
@@ -65,7 +65,7 @@ Answers `protocol` (`skills/2`), `library` (the name of the first library), `ver
 
 Takes `requests` (required: one request form for each task), `limit`, `cursor`, `kinds`, `categories`, `token_budget` and `keep_hashes`. The vocabulary is the fixed set of terms that a form may use, such as the activity `fix` or the touches term `retry`. `head` with `include: ["vocabulary"]` lists them, and `docs/search.md` explains them. The schema in `tools/list` declares every field of a form and names every term.
 
-The smallest form is `{"requests":[{"id":"t","needs":["error messages"]}]}`: `needs` holds short keyword phrases in the task's own words. Facts and terms rank better. A word that is no term is searched as a keyword and listed under `unrecognised`.
+The smallest form is `{"requests":[{"id":"t","needs":["error messages"]}]}`: `needs` holds short keyword phrases in the task's own words. Each phrase in `needs` and each value of `activity`, `touches`, `must_have` or `artefacts` can have up to 30 words. A hyphen separates words. One longer value rejects the entire call with `bad_arguments`. Facts and terms rank better. A word that is no term is searched as a keyword and listed under `unrecognised`.
 
 Answers `index_version`, which is the same value as `version`, and one result for each form. A result holds ranked items. Each item gives `path` (`<skill>/SKILL.md`, the path of its entry file under the `dir` of `ingest`), `layer` and `links` (the skills it links to, so a caller can ingest them with no other call), its card, `tier`, the files that fit the task, `open_when` and, for a keyword match, a `confirm` question that quotes the need. Tier A is a rule that the task's facts trigger, tier B a term of the form that the skill claims, tier C a keyword match. A result also holds `more`, the number of items left for later pages, a `cursor` that gives the next page, and `gaps`. `docs/search.md` gives every field. `search` refuses with `bad_arguments`, `bad_cursor`, `stale_cursor`, `unreadable` or `search_failed`.
 
@@ -85,7 +85,7 @@ Answers `version`, `skills` and `more`. `skills` holds the detail of each skill 
 
 A skill with no `metadata` in its header has no `kind`, `category`, `claims`, `scope`, `not_when`, `intents`, `placement` or `relations`. A text or a list with no value is left out. A skill with `metadata` always has `claims` (with `facts`, `{}` when it claims no fact), `scope` and `relations`, each `{}` when it holds nothing, so a caller reads one shape.
 
-`describe` adds skills to the answer until the next one would take it over 10,000 bytes. `more` lists the names it did not reach, in the order asked. To go on, call `describe` again with the names under `more`. The first skill of a call is always answered, so each call makes progress. So one skill whose detail alone is over 10,000 bytes is answered whole, over the limit. `check` does not bound how many files a skill has, so a library from outside can hold such a skill; the largest skill of the embedded library is about 3,500 bytes.
+`describe` adds skills in order until the next one would take the answer over 10,000 bytes. The names left in `more` count toward that limit. Pass them to the next call as `skills`. If the first skill and the remaining names cannot fit together, the call returns `bad_arguments`. Request fewer names or ask for the first skill alone. A single skill requested alone always comes back whole, even when its detail exceeds the limit.
 
 A name that no served library holds refuses the whole call with `not_found`, and the message names it with the served names nearest to it. `describe` also refuses with `bad_arguments` or `unreadable`.
 
@@ -120,7 +120,7 @@ The one limit of a call is its answer: a call whose answer would pass 10,000 byt
 <root>/
   <store>/                    .super-skills by default, or --store
     .gitignore                the one line *
-    ba6c16e6a012/             the first 12 hex digits of version: this is dir
+    b548a6578d89/             the first 12 hex digits of version: this is dir
       fx-coding-rules/
         SKILL.md
         rust.md
@@ -140,14 +140,14 @@ These calls go to a server started with `--only --library tests/fixtures/skills-
 
    ```json
    → head {}
-   ← {"protocol":"skills/2","library":"skills-search","version":"sha256:ba6c16e6a0129635766369bc384975a50c767bf1b74b01018281a98e27834074","skills":15,"vocabulary":"4","engine":"super-skills/0.6.0 sqlite/3.54.1"}
+   ← {"protocol":"skills/2","library":"skills-search","version":"sha256:b548a6578d89205cf9b0873433f503784fd7526c7752f1af57a2034ae5096ad2","skills":15,"vocabulary":"4","engine":"super-skills/0.6.0 sqlite/3.54.1"}
    ```
 
 2. Search with one form for the task. `facts` holds what is true of the task, `activity` is a term of the vocabulary, and `needs` holds the task's own words for a keyword search.
 
    ```json
    → search {"requests":[{"id":"t1","facts":{"writes_code":true},"activity":"fix","needs":["write the failing test first"]}],"limit":3}
-   ← {"index_version":"sha256:ba6c16e6…","results":[{"request":"t1","items":[
+   ← {"index_version":"sha256:b548a657…","results":[{"request":"t1","items":[
        {"skill":"fx-coding-rules","library":"skills-search","path":"fx-coding-rules/SKILL.md","layer":"molecule","links":["fx-test-first"],"kind":"rule","category":"coding-standards","slot":"rule","tier":"A",…},
        {"skill":"fx-debugging","library":"skills-search","path":"fx-debugging/SKILL.md","layer":"atom","links":[],"kind":"method","category":"testing","slot":"method","tier":"B",…},
        {"skill":"fx-test-first","library":"skills-search","path":"fx-test-first/SKILL.md","layer":"atom","links":[],"kind":"method","category":"testing","slot":"method","tier":"B",…}],"more":0,…}]}
@@ -157,27 +157,27 @@ These calls go to a server started with `--only --library tests/fixtures/skills-
 
    ```json
    → describe {"skills":["fx-coding-rules"]}
-   ← {"version":"sha256:ba6c16e6…","skills":[{"skill":"fx-coding-rules","library":"skills-search",
+   ← {"version":"sha256:b548a657…","skills":[{"skill":"fx-coding-rules","library":"skills-search",
        "path":"fx-coding-rules/SKILL.md","description":"Rules for names, types and function signatures in any language.",…,
        "kind":"rule","category":"coding-standards",…,"layer":"molecule","links":["fx-test-first"],"words":14,"files":[
        {"path":"go.md","role":"language","language":"go","words":12},
        {"path":"rust.md","role":"language","language":"rust","words":9}]}],"more":[]}
    ```
 
-4. Ingest the chosen files, bound to the version that you searched.
+4. Pass the full `index_version` from your search as the `version` of `ingest`. The value shown here belongs to this fixture. If `ingest` returns `changed`, search again before choosing files.
 
    ```json
-   → ingest {"root":"/work/app","version":"sha256:ba6c16e6a0129635766369bc384975a50c767bf1b74b01018281a98e27834074",
+   → ingest {"root":"/work/app","version":"sha256:b548a6578d89205cf9b0873433f503784fd7526c7752f1af57a2034ae5096ad2",
              "items":[{"skill":"fx-coding-rules","languages":["rust"]}]}
-   ← {"version":"sha256:ba6c16e6a0129635766369bc384975a50c767bf1b74b01018281a98e27834074","dir":"/work/app/.super-skills/ba6c16e6a012","files":[
-       {"skill":"fx-coding-rules","file":"SKILL.md","path":"/work/app/.super-skills/ba6c16e6a012/fx-coding-rules/SKILL.md"},
-       {"skill":"fx-coding-rules","file":"rust.md","path":"/work/app/.super-skills/ba6c16e6a012/fx-coding-rules/rust.md"}]}
+   ← {"version":"sha256:b548a6578d89205cf9b0873433f503784fd7526c7752f1af57a2034ae5096ad2","dir":"/work/app/.super-skills/b548a6578d89","files":[
+       {"skill":"fx-coding-rules","file":"SKILL.md","path":"/work/app/.super-skills/b548a6578d89/fx-coding-rules/SKILL.md"},
+       {"skill":"fx-coding-rules","file":"rust.md","path":"/work/app/.super-skills/b548a6578d89/fx-coding-rules/rust.md"}]}
    ```
 
 5. Read each `path`, or give it to the worker.
 
    ```console
-   $ head -3 /work/app/.super-skills/ba6c16e6a012/fx-coding-rules/SKILL.md
+   $ head -3 /work/app/.super-skills/b548a6578d89/fx-coding-rules/SKILL.md
    ---
    name: fx-coding-rules
    description: Rules for names, types and function signatures in any language.
