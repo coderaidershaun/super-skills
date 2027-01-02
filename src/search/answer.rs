@@ -31,10 +31,10 @@ pub(crate) fn search(
     check_arguments(request)?;
     let layers = Layers::of(index);
     let mut keywords = KeywordTable::new(index);
-    let results = request.requests.iter().map(|form| {
-        let key = CursorKey::new(version, request, form);
-        answer_form(index, &layers, &mut keywords, request, form, &key)
-    });
+    let results = request
+        .requests
+        .iter()
+        .map(|form| answer_form(index, &layers, &mut keywords, request, form, version));
     Ok(SearchResponse {
         index_version: version.clone(),
         results: results.collect::<Result<_, _>>()?,
@@ -105,15 +105,21 @@ fn answer_form(
     keywords: &mut KeywordTable<'_>,
     request: &SearchRequest,
     form: &RequestForm,
-    key: &CursorKey,
+    version: &IndexVersion,
 ) -> Result<RequestResult, SearchError> {
+    let terms = FormTerms::read(form);
+    let found = find(index, keywords, request, &terms)?;
+    let ordered = order(index, &terms, &found.kept);
+    // Library priority can change the order without changing any file in the version.
+    let names = ordered
+        .iter()
+        .map(|item| index.skills[item.skill].name.as_str())
+        .collect();
+    let key = CursorKey::new(version, request, form, names);
     let offset = match &request.cursor {
         Some(cursor) => key.read(cursor)?,
         None => 0,
     };
-    let terms = FormTerms::read(form);
-    let found = find(index, keywords, request, &terms)?;
-    let ordered = order(index, &terms, &found.kept);
     if offset > ordered.len() {
         return Err(SearchError::BadCursor {
             reason: "its offset is past the end of the list".to_owned(),
@@ -135,7 +141,7 @@ fn answer_form(
         unrecognised: found.unrecognised,
         dropped: found.dropped,
     };
-    fit(&mut result, key, offset, request);
+    fit(&mut result, &key, offset, request);
     Ok(result)
 }
 

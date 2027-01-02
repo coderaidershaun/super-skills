@@ -28,3 +28,12 @@ pub(crate) use layer::{Layer, Layers};
 pub(crate) use load::SkillSource;
 pub(crate) use request::{MAX_NEED_WORDS, SearchRequest, word_count};
 pub(crate) use response::SearchError;
+
+/// Both `head` and the search cursor identify the engine that ranks the results.
+pub(crate) fn engine() -> String {
+    format!(
+        "super-skills/{} sqlite/{}",
+        env!("CARGO_PKG_VERSION"),
+        rusqlite::version()
+    )
+}
