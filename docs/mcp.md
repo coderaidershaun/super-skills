@@ -150,7 +150,7 @@ These calls go to a server started with `--only --library tests/fixtures/skills-
    ← {"index_version":"sha256:ba6c16e6…","results":[{"request":"t1","items":[
        {"skill":"fx-coding-rules","library":"skills-search","path":"fx-coding-rules/SKILL.md","layer":"molecule","links":["fx-test-first"],"kind":"rule","category":"coding-standards","slot":"rule","tier":"A",…},
        {"skill":"fx-debugging","library":"skills-search","path":"fx-debugging/SKILL.md","layer":"atom","links":[],"kind":"method","category":"testing","slot":"method","tier":"B",…},
-       {"skill":"fx-test-first","library":"skills-search","path":"fx-test-first/SKILL.md","layer":"atom","links":[],"kind":"method","category":"testing","slot":"method","tier":"B",…}],"more":1,…}]}
+       {"skill":"fx-test-first","library":"skills-search","path":"fx-test-first/SKILL.md","layer":"atom","links":[],"kind":"method","category":"testing","slot":"method","tier":"B",…}],"more":0,…}]}
    ```
 
 3. Optional: describe a candidate to see every file it has.

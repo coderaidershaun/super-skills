@@ -152,10 +152,6 @@ fn each_need_is_covered_once_before_any_need_repeats() {
                 "keyword: \"write a test for one function\""
             ),
             ("fx-gap-ts", "keyword: \"typescript\""),
-            (
-                "fx-test-doubles",
-                "keyword: \"write a test for one function\""
-            ),
             ("fx-ts-errors", "keyword: \"typescript\""),
         ]
     );

@@ -1,4 +1,4 @@
-//! The labeled set of the keyword search: each phrase that a skill of the embedded library quotes in its `when_to_use`, and the `when` of each of its files.
+//! The labeled set of the keyword search: each phrase that a skill of the embedded library writes to be found by: the quoted phrases of its `when_to_use`, its `intents`, and the `when` of each of its files.
 //! Each phrase, sent as one need, should find the skill that wrote it, so a change of the search that loses phrases fails here.
 
 use std::io::Write;
@@ -10,14 +10,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::support::{command, temp_home};
 
-/// The most phrases whose skill may be missing from the answer, and the most whose skill may stand
-/// anywhere but first. Lower a number when a change of the search improves it, and never raise one to
-/// make a change of the search pass. Raise one only when the library gains a phrase that cannot
-/// find its skill first, such as a `when` line that two skills share.
-const MAX_MISSED: usize = 2;
-const MAX_NOT_FIRST: usize = 16;
+/// The most phrases whose skill may stand anywhere but first in the answer; none may miss its skill.
+/// Lower the number when a change of the search improves it, and never raise it to make a change of
+/// the search pass. Raise it only when the library gains a phrase that cannot find its skill first,
+/// such as a `when` line that two skills share.
+const MAX_NOT_FIRST: usize = 7;
 
-/// The fewest phrases that make the two counts mean something.
+/// The fewest phrases that make the count mean something.
 const MIN_PHRASES: usize = 100;
 
 #[derive(Deserialize)]
@@ -40,6 +39,8 @@ struct Described {
 struct Detail {
     skill: String,
     when_to_use: String,
+    #[serde(default)]
+    intents: Vec<String>,
     files: Vec<File>,
 }
 
@@ -93,7 +94,7 @@ fn call<T: DeserializeOwned>(home: &Path, tool: &str, arguments: &str) -> T {
     })
 }
 
-/// Each quoted phrase of the `when_to_use` of each served skill and the `when` of each of its files, as `(skill, phrase)`.
+/// Each quoted phrase of the `when_to_use` of each served skill, each of its `intents` and the `when` of each of its files, as `(skill, phrase)`.
 fn labeled_phrases(home: &Path) -> Vec<(String, String)> {
     let head: Head = call(home, "head", r#"{"include":["names"]}"#);
     let mut labeled = Vec::new();
@@ -104,7 +105,7 @@ fn labeled_phrases(home: &Path) -> Vec<(String, String)> {
         for detail in described.skills {
             let quoted = detail.when_to_use.split('"').skip(1).step_by(2);
             let whens = detail.files.into_iter().filter_map(|file| file.when);
-            let phrases = quoted.map(str::to_owned).chain(whens);
+            let phrases = quoted.map(str::to_owned).chain(detail.intents).chain(whens);
             labeled.extend(phrases.map(|phrase| (detail.skill.clone(), phrase)));
         }
         left = described.more;
@@ -113,7 +114,7 @@ fn labeled_phrases(home: &Path) -> Vec<(String, String)> {
 }
 
 #[test]
-fn each_phrase_of_a_when_to_use_and_each_when_of_a_file_finds_its_skill() {
+fn each_phrase_that_a_skill_writes_to_be_found_by_finds_that_skill() {
     let home = temp_home();
     let labeled = labeled_phrases(home.path());
     assert!(
@@ -146,8 +147,8 @@ fn each_phrase_of_a_when_to_use_and_each_when_of_a_file_finds_its_skill() {
         }
     }
     assert!(
-        missed.len() <= MAX_MISSED,
-        "{} of {} phrases do not find their skill, more than {MAX_MISSED}:\n{}",
+        missed.is_empty(),
+        "{} of {} phrases do not find their skill:\n{}",
         missed.len(),
         labeled.len(),
         missed.join("\n")

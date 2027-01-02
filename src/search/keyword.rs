@@ -102,7 +102,7 @@ impl KeywordTable {
     /// # Errors
     /// [`SearchError::KeywordSearch`] when SQLite fails.
     pub(crate) fn rank(&self, text: &str) -> Result<Vec<Ranked>, SearchError> {
-        let Some(query) = match_query(text) else {
+        let Some(query) = query_of(text, true) else {
             return Ok(Vec::new());
         };
         let sql = format!(
@@ -204,11 +204,24 @@ fn keyword_candidate(index: &Index, query: &TextQuery, kept: Ranked) -> Candidat
 /// Every phrase holds only lower-case letters and digits between its quotes,
 /// so no caller text can change the syntax of the query.
 pub(super) fn match_query(text: &str) -> Option<String> {
+    query_of(text, false)
+}
+
+/// [`match_query`], and with `runs` also the words that stand side by side in `text`: the whole
+/// text, and each pair of adjacent words that are both searched. A skill that writes "error type"
+/// in one place then ranks above one that holds `error` in one line and `type` in another, and a
+/// skill that quotes the text word for word ranks first. Only the ranking of skills asks for runs.
+fn query_of(text: &str, runs: bool) -> Option<String> {
     let words = words_of(text);
+    let is_searched = |word: &String| !COMMON_WORDS.contains(&word.as_str());
     let mut phrases: Vec<Vec<String>> = Vec::new();
-    for word in &words {
-        if !COMMON_WORDS.contains(&word.as_str()) {
-            push_phrase(&mut phrases, vec![word.clone()]);
+    for word in words.iter().filter(|word| is_searched(word)) {
+        push_phrase(&mut phrases, vec![word.clone()]);
+    }
+    if runs && !phrases.is_empty() {
+        push_phrase(&mut phrases, words.clone());
+        for pair in words.windows(2).filter(|pair| pair.iter().all(is_searched)) {
+            push_phrase(&mut phrases, pair.to_vec());
         }
     }
     let vocabulary = Vocabulary::embedded();
