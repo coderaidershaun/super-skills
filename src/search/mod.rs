@@ -16,6 +16,8 @@ mod response;
 mod answer_tests;
 #[cfg(test)]
 mod claims_tests;
+#[cfg(test)]
+mod keyword_tests;
 
 pub(crate) use answer::search;
 pub(crate) use index::{
