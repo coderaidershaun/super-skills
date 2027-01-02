@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use super::ToolError;
 use super::served::{Scan, Served};
-use crate::search::Layer;
+use crate::search::{Layer, engine};
 use crate::vocabulary::{embedded_term_groups, embedded_version};
 
 const PROTOCOL: &str = "skills/2";
@@ -58,16 +58,6 @@ pub(super) fn head(served: &Served, arguments: &Value) -> Result<Value, ToolErro
         answer["tree"] = json!(tree(scan));
     }
     Ok(answer)
-}
-
-/// The crate version and the SQLite version that this binary holds: with the
-/// library `version`, what decides the bytes of an answer.
-fn engine() -> String {
-    format!(
-        "super-skills/{} sqlite/{}",
-        env!("CARGO_PKG_VERSION"),
-        rusqlite::version()
-    )
 }
 
 /// One skill of the tree. `role` is the role that the skill claims: a form that sends it as the

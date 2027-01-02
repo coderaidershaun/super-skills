@@ -81,6 +81,51 @@ fn a_hidden_copy_cannot_reorder_results_across_a_page_boundary() {
 }
 
 #[test]
+fn a_cursor_from_before_the_ranking_change_is_refused_on_the_same_library() {
+    // Captured from v0.6.0 call search --only --library tests/fixtures/skills-search
+    // on 2027-01-02 with this request, before adding its cursor.
+    let cursor = "c1.1.b548a6578d89205c.b1ca1792c9a9a95f";
+    let arguments =
+        format!(r#"{{"requests":[{{"id":"t","needs":["test"]}}],"limit":1,"cursor":"{cursor}"}}"#);
+    assert_bad_cursor(&[main_library()], &arguments);
+}
+
+#[test]
+fn reversing_library_priority_cannot_repeat_an_item_on_the_next_page() {
+    let temp = tempfile::tempdir().expect("two libraries");
+    let first = temp.path().join("first");
+    let second = temp.path().join("second");
+    for (library, name) in [(&first, "fx-debugging"), (&second, "fx-test-first")] {
+        copy_tree(&main_library().join(name), &library.join(name));
+    }
+    let mut libraries = [first, second];
+    let request = r#"{"requests":[{"id":"t","activity":"fix"}],"limit":1}"#;
+    let before = first_item(&libraries, request);
+    libraries.reverse();
+    let after = first_item(&libraries, request);
+    assert_eq!(before.index_version, after.index_version);
+    assert_ne!(
+        before.results[0].items[0].skill,
+        after.results[0].items[0].skill
+    );
+    let cursor = before.results[0].cursor.as_ref().expect("second page");
+    let next =
+        format!(r#"{{"requests":[{{"id":"t","activity":"fix"}}],"limit":1,"cursor":"{cursor}"}}"#);
+    assert_bad_cursor(&libraries, &next);
+}
+
+fn assert_bad_cursor(libraries: &[PathBuf], arguments: &str) {
+    #[derive(Deserialize)]
+    struct Refusal {
+        code: String,
+    }
+    let output = run_search(libraries, arguments);
+    assert_eq!(output.status.code(), Some(1));
+    let refusal: Refusal = serde_json::from_slice(&output.stdout).expect("refusal");
+    assert_eq!(refusal.code, "bad_cursor");
+}
+
+#[test]
 fn cursor_returns_exactly_the_items_the_limit_held_back() {
     let libraries = [main_library()];
 

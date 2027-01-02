@@ -1,8 +1,6 @@
-//! The cursor that continues a result: the offset of the next page, bound to one request on one
-//! version of the library so that it never continues another list.
+//! An offset continues the same request on the same library and engine in the same result order.
 
 use serde::Serialize;
-use serde_json::Value;
 
 use crate::library::sha256_hex;
 use crate::search::index::IndexVersion;
@@ -23,18 +21,25 @@ pub(crate) struct CursorKey {
 /// `facts` of the form are sorted by name, so their order as sent does not count.
 #[derive(Serialize)]
 struct Bound<'a> {
-    form: Value,
+    engine: String,
+    order: Vec<&'a str>,
+    form: RequestForm,
     kinds: &'a Option<Vec<String>>,
     categories: &'a Option<Vec<String>>,
 }
 
 impl CursorKey {
-    pub(crate) fn new(version: &IndexVersion, request: &SearchRequest, form: &RequestForm) -> Self {
-        let mut form = serde_json::to_value(form).expect("a request form is JSON");
-        if let Some(facts) = form.get_mut("facts").and_then(Value::as_object_mut) {
-            facts.sort_keys();
-        }
+    pub(crate) fn new(
+        version: &IndexVersion,
+        request: &SearchRequest,
+        form: &RequestForm,
+        order: Vec<&str>,
+    ) -> Self {
+        let mut form = form.clone();
+        form.facts.sort_keys();
         let bound = Bound {
+            engine: crate::search::engine(),
+            order,
             form,
             kinds: &request.kinds,
             categories: &request.categories,
@@ -73,11 +78,11 @@ impl CursorKey {
         if !is_binding(version) || !is_binding(request) {
             return Err(bad("its bindings are not 16 lower-case hex digits"));
         }
-        if request != self.request {
-            return Err(bad("it was made for another request"));
-        }
         if version != self.version {
             return Err(SearchError::StaleCursor);
+        }
+        if request != self.request {
+            return Err(bad("the request, search engine or result order changed"));
         }
         Ok(offset)
     }

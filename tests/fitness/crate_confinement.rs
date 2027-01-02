@@ -14,8 +14,7 @@ const HOMES: [(&str, &[&str]); 7] = [
     ("include_dir", &["src/library/bundle.rs"]),
     ("sha2", &["src/library/hash.rs"]),
     ("toml_edit", &["src/init/"]),
-    // The tool `head` gives the SQLite version in its field `engine`.
-    ("rusqlite", &["src/search/", "src/serve/head.rs"]),
+    ("rusqlite", &["src/search/"]),
 ];
 
 #[test]
