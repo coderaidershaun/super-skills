@@ -13,6 +13,8 @@ metadata:
     facts: { writes_code: true }
     quality: [readability]
   placement: full
+  scope: { writes_code: [true] }
+  not_when: "The task writes no code."
   intents:
     - obey the coding rules of every task
     - write simple, readable code in any language

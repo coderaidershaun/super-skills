@@ -73,6 +73,8 @@ struct FoundForm {
 #[derive(Deserialize)]
 struct Item {
     skill: String,
+    tier: String,
+    confirm: Option<String>,
 }
 
 /// The answer of one run of `super-skills call <tool>` over the embedded library, with `arguments` on stdin.
@@ -114,6 +116,41 @@ fn labeled_phrases(home: &Path) -> Vec<(String, String)> {
 }
 
 #[test]
+fn readability_respects_whether_the_task_writes_code() {
+    let home = temp_home();
+    let found: Found = call(
+        home.path(),
+        "search",
+        r#"{"requests":[
+        {"id":"doc","activity":"document","facts":{"writes_code":false},"must_have":["readability"]},
+        {"id":"unknown","activity":"document","must_have":["readability"]},
+        {"id":"code","activity":"document","facts":{"writes_code":true},"must_have":["readability"]}
+    ]}"#,
+    );
+    let [doc, unknown, code] = &found.results[..] else {
+        panic!("expected one result for each of the three forms");
+    };
+    let kit = "code-essentials-kit";
+    assert_eq!(doc.items[0].skill, "write-clearly");
+    assert!(doc.items.iter().all(|item| item.skill != kit));
+    let pending = unknown
+        .items
+        .iter()
+        .find(|item| item.skill == kit)
+        .expect("kit");
+    assert_eq!(pending.tier, "B");
+    assert!(
+        pending
+            .confirm
+            .as_deref()
+            .is_some_and(|q| q.contains("writes_code"))
+    );
+    assert_eq!(code.items[0].skill, kit);
+    assert_eq!(code.items[0].tier, "A");
+    assert!(code.items[0].confirm.is_none());
+}
+
+#[test]
 fn each_phrase_that_a_skill_writes_to_be_found_by_finds_that_skill() {
     let home = temp_home();
     let labeled = labeled_phrases(home.path());
@@ -131,6 +168,7 @@ fn each_phrase_that_a_skill_writes_to_be_found_by_finds_that_skill() {
         requests: forms.collect(),
     });
     let found: Found = call(home.path(), "search", &arguments.expect("phrases are JSON"));
+    assert_eq!(found.results.len(), labeled.len(), "one result per phrase");
 
     let mut missed = Vec::new();
     let mut not_first = Vec::new();
