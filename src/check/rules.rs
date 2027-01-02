@@ -56,8 +56,23 @@ pub(super) struct Skill {
     /// `SKILL.md` and the skill's other Markdown files.
     pub(super) files: Vec<SkillFile>,
     /// Every other file of the skill folder or below it, relative to it.
-    /// Only rules M9 and M10 read them, and only by their paths.
+    /// Rules M9, M10 and M14 use only their paths.
     pub(super) other_files: Vec<PathBuf>,
+}
+
+impl Skill {
+    /// The library skips dotfiles and everything inside a hidden folder.
+    pub(super) fn visible_paths(&self) -> impl Iterator<Item = &PathBuf> {
+        self.files
+            .iter()
+            .map(|file| &file.path)
+            .chain(&self.other_files)
+            .filter(|path| {
+                !path
+                    .iter()
+                    .any(|part| part.as_encoded_bytes().starts_with(b"."))
+            })
+    }
 }
 
 /// Checks one skill against every rule and gives the findings in rule order,
@@ -136,12 +151,9 @@ fn metadata_findings(skill: &Skill, skill_md: &str, known: &KnownSkills) -> Vec<
     let Some(header) = Header::of_skill_file(skill_md) else {
         return Vec::new();
     };
-    let markdown_files = skill.files.iter().map(|file| file.path.clone());
     let folder = SkillFolder {
         name: &skill.folder,
-        files: markdown_files
-            .chain(skill.other_files.iter().cloned())
-            .collect(),
+        files: skill.visible_paths().cloned().collect(),
         known,
     };
     metadata::findings(&header, &folder)

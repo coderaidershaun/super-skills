@@ -6,6 +6,7 @@ use std::borrow::Cow;
 use rmcp::model::{Tool, ToolAnnotations, object};
 use serde_json::{Map, Value, json};
 
+use crate::search::MAX_NEED_WORDS;
 use crate::serve::MAX_ANSWER_BYTES;
 use crate::vocabulary::embedded_term_groups;
 
@@ -25,7 +26,7 @@ answer its `confirm` question first. A word that is no term is searched as a key
 absolute `path` of each. Read them, or hand the paths to the agent that does the task. To \
 follow a link, ingest the linked skill by name.
 `head` gives the library version; with `include: [\"tree\"]` it lists every skill by category \
-with its layer and card. A refused call answers `{\"code\", \"message\"}` and is marked as an \
+with its layer, card and any role it claims. A refused call answers `{\"code\", \"message\"}` and is marked as an \
 error.";
 
 /// The four tools, in the order a caller uses them after `head`.
@@ -49,7 +50,7 @@ fn head() -> Tool {
     let schema = json!({
         "type": "object",
         "properties": {
-            "include": strings("Parts to add: tree (each category with its skills, their layer and card), vocabulary (what each search term means), names, skipped (folders with no skill)."),
+            "include": strings("Parts to add: tree (skills by category with layer, card and any role), vocabulary (what each search term means), names, skipped (folders with no skill)."),
         },
     });
     tool(
@@ -91,7 +92,7 @@ fn search(terms: &Terms) -> Tool {
     let schema = json!({
         "type": "object",
         "properties": {
-            "requests": { "type": "array", "description": "One form for each task.", "items": form },
+            "requests": { "type": "array", "description": format!("One form per task. Each need or term (activity, touches, must_have, artefacts) has a {MAX_NEED_WORDS}-word limit. One overlong value rejects the call."), "items": form },
             "limit": { "type": "integer", "description": "Items in each result; default 10." },
             "cursor": { "type": "string", "description": "The cursor of an earlier result, to continue it; `requests` then holds only that form, as sent." },
             "kinds": strings(&terms.describe("kinds", "Keep only these kinds:")),

@@ -50,13 +50,18 @@ fn door_refuses_a_bad_cursor_and_a_bad_form_and_answers_the_version_of_head() {
 #[test]
 fn a_need_or_a_term_of_more_than_30_words_is_refused() {
     let search = |field: &str, words: usize| {
-        let text = vec!["word"; words].join(" ");
-        let arguments = format!(r#"{{"requests":[{{"id":"t","{field}":["{text}"]}}]}}"#);
+        let text = vec!["word"; words].join("-");
+        let value = if field == "activity" {
+            format!(r#""{text}""#)
+        } else {
+            format!(r#"["{text}"]"#)
+        };
+        let arguments = format!(r#"{{"requests":[{{"id":"ok"}},{{"id":"t","{field}":{value}}}]}}"#);
         run_search(&[main_library()], &arguments)
     };
 
-    assert_eq!(search("needs", 30).status.code(), Some(0));
-    for field in ["needs", "touches"] {
+    for field in ["needs", "activity", "touches", "must_have", "artefacts"] {
+        assert_eq!(search(field, 30).status.code(), Some(0), "{field}");
         let refused = search(field, 31);
         let refusal = String::from_utf8_lossy(&refused.stdout);
         assert_eq!(refused.status.code(), Some(1), "{field}: {refusal}");

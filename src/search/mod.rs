@@ -23,10 +23,8 @@ pub(crate) use answer::search;
 pub(crate) use index::{
     Claims, FileEntry, FileRole, Index, IndexVersion, Kind, OpenWhen, Placement, Scope, SkillEntry,
 };
-pub(crate) use keyword::KeywordTable;
+pub(crate) use keyword::{KeywordTable, MAX_KEYWORD_CANDIDATES};
 pub(crate) use layer::{Layer, Layers};
 pub(crate) use load::SkillSource;
-#[cfg(test)]
-pub(crate) use request::MAX_NEED_WORDS;
-pub(crate) use request::SearchRequest;
+pub(crate) use request::{MAX_NEED_WORDS, SearchRequest, word_count};
 pub(crate) use response::SearchError;

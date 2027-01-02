@@ -18,7 +18,7 @@ use crate::library::Header;
 pub(super) struct SkillFolder<'a> {
     /// The name of the skill folder.
     pub(super) name: &'a str,
-    /// Every file of the skill folder, relative to it, `SKILL.md` too.
+    /// Every visible file of the skill folder, relative to it, `SKILL.md` too.
     pub(super) files: Vec<PathBuf>,
     pub(super) known: &'a KnownSkills,
 }
