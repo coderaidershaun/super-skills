@@ -18,6 +18,8 @@ cargo install super-skills --locked
 
 The build compiles SQLite from its C source, because the keyword search runs on FTS5, the full-text search of SQLite. So it needs a C compiler (`cc`, `gcc` or `clang`) and Rust 1.89 or later. From a clone of this repo, `cargo install --path . --locked` installs the same binary.
 
+It is tested on Linux, in CI, and on macOS. It is not tested on Windows, and its own tests do not build there.
+
 A harness starts the server by the name `super-skills`, so the binary must be on the `PATH` of the harness. Check with `command -v super-skills` in the shell where you start the harness.
 
 The binary has six commands:
