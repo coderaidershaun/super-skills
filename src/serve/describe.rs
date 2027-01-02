@@ -111,10 +111,20 @@ pub(super) fn describe(served: &Served, arguments: &Value) -> Result<Value, Tool
             .skills
             .push(SkillDetail::of(&scan, entry, arguments.keep_hashes)?);
         answer.more = names[position + 1..].to_vec();
-        // The first skill stays even when it alone is over the limit, so every call goes on.
-        if answer.skills.len() > 1 && answer_bytes(&answer) > MAX_ANSWER_BYTES {
-            answer.skills.pop();
-            answer.more = names[position..].to_vec();
+        if answer_bytes(&answer) > MAX_ANSWER_BYTES {
+            // One large skill can be requested alone. A long list of pending names
+            // must never push the first page past the limit.
+            if position > 0 {
+                answer.skills.pop();
+                answer.more = names[position..].to_vec();
+            } else if !answer.more.is_empty() {
+                return Err(ToolError::new(
+                    "bad_arguments",
+                    format!(
+                        "the first skill and remaining names exceed {MAX_ANSWER_BYTES} bytes, so request fewer skills or the first one alone"
+                    ),
+                ));
+            }
             break;
         }
     }

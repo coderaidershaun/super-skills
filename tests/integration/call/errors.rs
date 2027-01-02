@@ -72,6 +72,23 @@ fn a_name_that_is_no_tool_is_refused_as_unknown_tool() {
 }
 
 #[test]
+fn describe_refuses_a_list_whose_pending_names_alone_exceed_the_limit() {
+    let library = fixture("lib-a");
+    let names = serde_json::to_string(&vec!["alpha"; 1300]).expect("names");
+    let arguments = format!(r#"{{"skills":{names}}}"#);
+    let output = call_tool("describe", &[&library], &arguments);
+    assert_eq!(output.status.code(), Some(1));
+    #[derive(serde::Deserialize)]
+    struct Refusal {
+        code: String,
+        message: String,
+    }
+    let refusal: Refusal = serde_json::from_slice(&output.stdout).expect("refusal");
+    assert_eq!(refusal.code, "bad_arguments");
+    assert!(refusal.message.contains("fewer skills"));
+}
+
+#[test]
 fn stdin_that_is_not_json_is_refused_as_bad_arguments() {
     let output = call_tool("search", &[&fixture("lib-a")], "{ not json");
 
