@@ -313,6 +313,7 @@ The same `version`, the same `engine` and the same request give the same bytes o
 - Facts that the server reads from the repo: no shipped skill claims one. A form still takes `repo_has` and `repo_dependencies` from the caller.
 - A user-scope registration written by `init`: each harness has its own command for it, and `init` prints that command.
 - A keyword scorer that uses no statistics of the library: it must first be measured on a set of labelled tasks.
+- One form for a word of the keyword search, so that `test` finds `tests`: a need matches a word as the skill writes it. Treating singular and plural as one word was measured: 5 more of 91 file titles found their skill, and needs that fit no skill got about a sixth more skills back.
 - Rules for Python, Go, C# and other languages: the owner of this project directs that text.
 - A placement function with a cap: it stays with each orchestrator. Every item carries `tier`, `placement` and `confirm` for it. `placement` is `full` (the whole `SKILL.md` goes into the worker's prompt) or `open-when` (the worker reads it only in its case).
 - Hosted libraries, follow and pin, and a rule table: they are the work of an orchestrator, and `super-skills` serves the embedded library and local folders (`--library`). Rule D13 of [docs/design.md](docs/design.md) gives the same reason.
