@@ -188,7 +188,7 @@ error: 6 findings in 1 of 1 skills
 
 **The skills a check knows** are the skills of the folder that holds the checked skill, and the skills of the library embedded in the binary. Rules B4, M10 and M11 look a skill up among them, so a skill checked alone still knows the skills beside it.
 
-**The intent check, rule M14, runs on every check** and takes no option. It ranks the checked skills and the skills of the embedded library with the keyword search of lookup C (section 7), one query for each phrase of `intents`, and the phrase must find its own skill in the top five. A checked skill hides the embedded skill of the same name, as an earlier library hides a later one, so a new version of an embedded skill competes with the other skills and not with its old copy. The rule only shows that a phrase finds its skill among these skills: a phrase can still lose to a skill of another library that a caller serves beside yours.
+**The intent check, rule M14, runs on every check.** It sends each skill intent through the same keyword ranking and selection as a single `needs` phrase (section 7). Each phrase must fit the 30-word limit and return its own skill. The check includes the `when` lines of the skill's files and searches the checked skills alongside the embedded library. A checked skill hides its embedded copy. Adding other libraries can change the results.
 
 ### The rules of the header and the text
 
@@ -228,7 +228,7 @@ There is no rule H7.
 | M11 | Each skill that `requires` or `replaces` names exists. |
 | M12 | `max_topics` is a positive whole number. |
 | M13 | The map holds at most 120 words, not counting keys or file paths. |
-| M14 | Each phrase of `intents` finds its own skill in the top five of a keyword search among the checked skills and the skills of the library embedded in the binary. A checked skill hides the embedded skill of the same name. |
+| M14 | Each skill intent has at most 30 words and returns its skill among the top five keyword results over the checked and embedded skills. |
 | M15 | The header links to at most 3 skills, and each skill it links to is an atom, which links to no skill. So every skill is an atom or a molecule. |
 
 Rules M1 to M13 and M15 run only on a map that holds at least one key of the table of section 2. A header with no `metadata` map gets no finding, and neither does a map that holds only other keys. A map with `category` and no `kind` gets `M1: kind is missing; give one of rule, method, tool, reference`.
@@ -259,7 +259,7 @@ $ echo '{}' | super-skills call head --only --library skills
 | Code | When | What the caller does |
 | --- | --- | --- |
 | `bad_arguments` | The arguments do not have the right form, such as an unknown field. | Correct the call. |
-| `bad_cursor` | The `cursor` cannot be read, or belongs to another request. | Search again without it. |
+| `bad_cursor` | The `cursor` cannot be read, or the request, search engine or result order changed. | Search again without it. |
 | `stale_cursor` | The library changed since the cursor was made. | Search again without it. |
 | `unreadable` | A file or a folder cannot be read. | Report it. |
 | `search_failed` | The keyword search failed. | Report it. |
@@ -286,10 +286,10 @@ Each request form takes:
 | `touches` | A list of touches terms. | B |
 | `must_have` | A list of quality terms. | B |
 | `artefacts` | A list of artefact terms. | B |
-| `needs` | At most 3 short keyword phrases in the task's own words, such as `error messages`. The smallest form is `{"id": "t", "needs": ["error messages"]}`. A need of more than 30 words is refused with `bad_arguments`, and so is an item of `activity`, `touches`, `must_have` or `artefacts`. | C |
+| `needs` | At most 3 short keyword phrases in the task's own words, such as `error messages`. The smallest form is `{"id": "t", "needs": ["error messages"]}`. | C |
 | `evidence` | A list of `{ "term": ..., "quote": ... }`: the words of the task that justify a term. The words of `needs` and of each quote are the task's own words, which lookup A reads for the name of a tool skill. | A |
 
-A field that the form does not know is refused with `bad_arguments`.
+The limit is 30 words per `needs` phrase, per `activity` and per item of `touches`, `must_have` or `artefacts`. Each run of letters and digits counts as a word, so `error-type` counts as two. One overlong value or an unknown form field rejects the entire call with `bad_arguments`.
 
 ## 7. The three lookups
 
@@ -297,7 +297,7 @@ A field that the form does not know is refused with `bad_arguments`.
 | --- | --- | --- |
 | A | Rules | Every fact that the skill claims in `claims.facts` holds for the request. A skill of kind `tool` also needs evidence: a `repo_has` or `repo_dependencies` fact that holds, or its name in the task's own words (`needs` and the `evidence` quotes). |
 | B | Declared matches | The skill claims a term of `activity`, `touches`, `must_have` or `artefacts`. Code then checks its `scope` against the request's facts: met, the skill is returned; not met, it is left out and reported under `gaps` with its `not_when` line; unknown, it is returned with a `confirm` question. |
-| C | Keyword search | A `needs` item, or a word that is not a term, matches the skill's name, its card, or its intents, its `when_to_use` and the `when` of each of its files. Common words such as `the`, `to` and `how` are not searched, so a need that holds no other word matches nothing. Words that a skill writes side by side count once more: the whole need, and each pair of adjacent words that are both searched. So a skill that writes `error type` ranks above one that holds `error` in one line and `type` in another, and a skill that quotes the need ranks first. The search uses SQLite FTS5 with bm25 weights 4 (name), 2 (card) and 3 (intents, `when_to_use` and `when` lines), one query for each need. It keeps at most 5 candidates for each need, each with at least half the score of the best one. When a need matches only words that at least half the skills hold, such as `code`, and more than 5 skills match, it keeps none: they would be picked by name alone. |
+| C | Keyword search | A `needs` phrase or an unknown term searches the name, card, intents, `when_to_use` and file `when` lines. A phrase made entirely of common words such as `the`, `to` and `how` matches nothing. The full phrase and adjacent pairs of noncommon words give extra weight to matches in that order. For example, `error type` gets a boost when those two words occur together. SQLite FTS5 uses bm25 weights of 4 for the name, 2 for the card and 3 for the remaining fields. Each query keeps at most five served skills with at least half the best served score. Hidden copies do not affect those scores. |
 
 Lookups A and B read no statistics of the library, so adding other skills does not change what they find. Lookup C does: bm25 weighs a word by how many skills hold it. So every tier C item carries a `confirm` question, which the caller answers before it uses the skill, and no tier C item stands before a tier A or B item.
 
@@ -343,7 +343,7 @@ Every tier A item comes before every tier B item, and every tier B item before e
 
 ### Paging
 
-`limit` cuts the ordered list into pages. A page with `more` above 0 has a `cursor`. Send the same request again, alone in `requests`, with that `cursor` to get the next page; follow the cursors until `more` is 0. A cursor holds the offset of its next page, bound to one request and one `version` of the library: it gives `stale_cursor` when any served file has changed, and `bad_cursor` when it cannot be read or was made for another request.
+`limit` cuts the ordered list into pages. When `more` is positive, send the same form alone in `requests` with the returned `cursor`. Continue until `more` is 0. The cursor binds the next offset to the form, filters, library `version`, `engine` and ordered skill names. A changed library version gives `stale_cursor`. A malformed cursor or a change in any other binding gives `bad_cursor`. In either case, start again without the cursor.
 
 ```console
 $ echo '{"requests":[{"id":"T3"}],"cursor":"nonsense"}' | super-skills call search --only --library skills
@@ -362,11 +362,11 @@ Each result has a budget of tokens: `token_budget`, or 1000 for each item of `li
 
 ## 9. Determinism
 
-The same `version`, the same `engine` and the same request give the same bytes on one platform.
+On one platform, the same request, `version` and `engine` give the same search answer byte for byte when the libraries and their order are unchanged. The file hash omits library names, priority and hidden copies. Priority can change the order of declared matches. A hidden copy can change `dropped` and how many items fit on a page, but it cannot change the keyword scores.
 
 - `version` is the hash of every served file and the vocabulary version (section 5).
 - `engine` names the crate version and the SQLite version that the binary holds. SQLite is built from source into the binary, and its version is pinned, because the keyword scores depend on it.
-- Lookups A and B read no statistics of the library and use no scores. Which skills they find, and in what order, depends only on the request and on what each skill claims.
+- Lookups A and B read no statistics of the library and use no scores. Which skills they find, and in what order, depends on the request, the claims and library priority.
 - The choice of topic files inside a found skill (section 8, `files`) ranks them with FTS5 and bm25 too, over that skill's own files only.
 - Lookup C (SQLite FTS5 with bm25) reads statistics of the library: adding a skill can change its scores. Every tier C item carries a `confirm` question, and none stands before a tier A or B item.
 - Equal order of keyword hits across processor types is checked, not proven. CI runs the recorded answers of `tests/e2e/recorded` on arm64 and on x86-64, and both give the same bytes. No test covers a request outside that set, or another processor type.
