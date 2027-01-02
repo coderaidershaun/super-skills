@@ -41,6 +41,10 @@ const WIDENING_GROUPS: [TermGroup; 4] = [
     TermGroup::Artefacts,
 ];
 
+/// Below this, a relevance comes only from words that more than half the skills hold: FTS5 gives
+/// such a word a millionth of a point, and a word that fewer hold gives far more.
+const NO_RELEVANCE: f64 = 1e-3;
+
 /// One skill that a keyword query matches.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Ranked {
@@ -152,6 +156,9 @@ pub(crate) fn lookup_c(index: &Index, form: &FormTerms) -> Result<Found, SearchE
 /// matched. Only served entries count toward the limit and set the best
 /// relevance; the others met on the way are kept, so the answer can report
 /// them as dropped.
+///
+/// Empty too when no match has any relevance and more served skills match than a query keeps: the
+/// kept ones would be picked by name alone, as for `update the code`, where most skills hold `code`.
 fn cut(index: &Index, ranked: &[Ranked]) -> Vec<Ranked> {
     let Some(best) = ranked
         .iter()
@@ -161,6 +168,10 @@ fn cut(index: &Index, ranked: &[Ranked]) -> Vec<Ranked> {
     else {
         return Vec::new();
     };
+    let matched = ranked.iter().filter(|entry| index.is_served(entry.skill));
+    if best < NO_RELEVANCE && matched.count() > MAX_KEYWORD_CANDIDATES {
+        return Vec::new();
+    }
     let mut kept = Vec::new();
     let mut served = 0;
     for entry in ranked {
