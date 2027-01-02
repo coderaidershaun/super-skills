@@ -5,11 +5,11 @@ use std::collections::BTreeSet;
 
 use super::claims::{language_gaps, lookup_a, lookup_b, required_skills};
 use super::index::{Index, IndexVersion, SkillEntry};
-use super::keyword::lookup_c;
+use super::keyword::KeywordTable;
 use super::layer::Layers;
 use super::page::{CursorKey, first_kept_requirer, fit, item, order, write_confirms};
 use super::request::{
-    FormTerms, MAX_NEED_WORDS, MAX_NEEDS, Need, RequestForm, SearchRequest, TextQuery, words,
+    FormTerms, MAX_NEED_WORDS, MAX_NEEDS, Need, RequestForm, SearchRequest, TextQuery, word_count,
 };
 use super::response::{
     Candidate, Dropped, Gap, RequestResult, SearchError, SearchResponse, Slot, Tier,
@@ -30,9 +30,10 @@ pub(crate) fn search(
 ) -> Result<SearchResponse, SearchError> {
     check_arguments(request)?;
     let layers = Layers::of(index);
+    let mut keywords = KeywordTable::new(index);
     let results = request.requests.iter().map(|form| {
         let key = CursorKey::new(version, request, form);
-        answer_form(index, &layers, request, form, &key)
+        answer_form(index, &layers, &mut keywords, request, form, &key)
     });
     Ok(SearchResponse {
         index_version: version.clone(),
@@ -65,7 +66,7 @@ fn check_arguments(request: &SearchRequest) -> Result<(), SearchError> {
         }
         let terms = form.activity.iter().chain(&form.touches);
         let terms = terms.chain(&form.must_have).chain(&form.artefacts);
-        let longest = form.needs.iter().chain(terms).map(|text| words(text).len());
+        let longest = form.needs.iter().chain(terms).map(|text| word_count(text));
         if let Some(count) = longest.max().filter(|count| *count > MAX_NEED_WORDS) {
             return bad(format!(
                 "a need or a term of request {:?} holds {count} words; at most {MAX_NEED_WORDS} \
@@ -101,6 +102,7 @@ struct Found {
 fn answer_form(
     index: &Index,
     layers: &Layers,
+    keywords: &mut KeywordTable<'_>,
     request: &SearchRequest,
     form: &RequestForm,
     key: &CursorKey,
@@ -110,7 +112,7 @@ fn answer_form(
         None => 0,
     };
     let terms = FormTerms::read(form);
-    let found = find(index, request, &terms)?;
+    let found = find(index, keywords, request, &terms)?;
     let ordered = order(index, &terms, &found.kept);
     if offset > ordered.len() {
         return Err(SearchError::BadCursor {
@@ -139,13 +141,18 @@ fn answer_form(
 
 /// Steps 2 to 7 of the answer: lookups, merge, drops, required skills, gaps
 /// and filters.
-fn find(index: &Index, request: &SearchRequest, terms: &FormTerms) -> Result<Found, SearchError> {
+fn find(
+    index: &Index,
+    keywords: &mut KeywordTable<'_>,
+    request: &SearchRequest,
+    terms: &FormTerms,
+) -> Result<Found, SearchError> {
     let declared = lookup_b(index, terms);
     let mut merged = Vec::new();
     let all = lookup_a(index, terms).candidates.into_iter();
     let all = all
         .chain(declared.candidates)
-        .chain(lookup_c(index, terms)?.candidates);
+        .chain(keywords.lookup_c(terms)?.candidates);
     for candidate in all {
         absorb(&mut merged, candidate);
     }

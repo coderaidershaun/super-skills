@@ -53,7 +53,7 @@ fn intent_index(skills: &[&Skill]) -> Result<Index, SkillsError> {
 /// One `M14` finding for each intent of the skill at `position` that does
 /// not find it among the first [`INTENT_TOP`] skills.
 fn intent_findings(
-    table: &KeywordTable,
+    table: &mut KeywordTable<'_>,
     index: &Index,
     position: usize,
 ) -> Result<Vec<Finding>, SkillsError> {
@@ -94,8 +94,8 @@ fn intent_findings(
 /// keyword search fails.
 pub(super) fn findings(skills: &[&Skill]) -> Result<Vec<Vec<Finding>>, SkillsError> {
     let index = intent_index(skills)?;
-    let table = KeywordTable::build(&index)?;
+    let mut table = KeywordTable::new(&index);
     (0..skills.len())
-        .map(|position| intent_findings(&table, &index, position))
+        .map(|position| intent_findings(&mut table, &index, position))
         .collect()
 }

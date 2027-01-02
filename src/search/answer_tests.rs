@@ -9,7 +9,7 @@ use super::answer::search;
 use super::index::{
     FileEntry, FileRole, Index, IndexVersion, Kind, OpenWhen, SkillEntry, SkillMetadata,
 };
-use super::keyword::lookup_c;
+use super::keyword::KeywordTable;
 use super::page::estimated_tokens;
 use super::request::{FormTerms, RequestForm, SearchRequest};
 
@@ -92,7 +92,7 @@ fn keyword_results_never_reorder_tier_a_or_b_items() {
     let form: RequestForm = serde_json::from_value(arguments["requests"][0].clone()).expect("form");
     let terms = FormTerms::read(&form);
     let keyword_names = |index: &Index| -> Vec<String> {
-        let found = lookup_c(index, &terms).expect("lookup C");
+        let found = KeywordTable::new(index).lookup_c(&terms).expect("lookup C");
         let skills = found.candidates.iter();
         skills
             .map(|candidate| index.skills[candidate.skill].name.clone())
@@ -158,7 +158,7 @@ fn a_skill_that_lookup_c_finds_never_pulls_a_declared_skill_forward() {
     let form: RequestForm = serde_json::from_value(arguments["requests"][0].clone()).expect("form");
     let terms = FormTerms::read(&form);
     let finds_sketch = |index: &Index| {
-        let found = lookup_c(index, &terms).expect("lookup C");
+        let found = KeywordTable::new(index).lookup_c(&terms).expect("lookup C");
         let mut skills = found.candidates.iter();
         skills.any(|candidate| index.skills[candidate.skill].name == "c-sketch")
     };
