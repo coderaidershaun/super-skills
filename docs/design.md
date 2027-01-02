@@ -135,6 +135,7 @@ The same `version`, the same `engine` and the same request give the same bytes o
 - A user-scope registration written by `init`: each harness has its own command for it.
 - A user-scope `add`, into a skills folder under the home folder: `add` writes only below the current folder.
 - A keyword scorer with no library statistics: it must be measured first, on a set of labelled tasks.
+- One form for a word of the keyword search, so that `test` finds `tests`: it was measured, and needs that fit no skill got about a sixth more skills back.
 - Rules for Python, Go, C# and other languages: the owner directs that text.
 - A placement function with a cap: it stays with each orchestrator. Every answer carries `tier`, `placement` and `confirm` for it.
 - Hosted libraries, follow and pin, a rule table: they are the work of an orchestrator, and this crate serves the embedded library and local folders.
